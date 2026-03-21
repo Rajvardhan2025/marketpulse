@@ -69,6 +69,9 @@ table{table-layout:fixed}
     <a class="sidebar-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] text-gray-500 cursor-pointer transition-all" data-target="sec-watchlist" onclick="navClick(this)">
       <span class="sidebar-icon text-gray-400"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg></span>Watchlist
     </a>
+    <a class="sidebar-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] text-gray-500 cursor-pointer transition-all" data-target="sec-watchlist-news" onclick="navClick(this)">
+      <span class="sidebar-icon text-gray-400"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10a2 2 0 012 2v1m2 13a2 2 0 01-2-2V7m2 13a2 2 0 002-2V9a2 2 0 00-2-2h-2"/></svg></span>Watchlist news
+    </a>
     <a class="sidebar-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] text-gray-500 cursor-pointer transition-all" data-target="sec-historical" onclick="navClick(this)">
       <span class="sidebar-icon text-gray-400"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 12l4-4 4 4 4-4"/></svg></span>Index history
     </a>
@@ -98,6 +101,9 @@ table{table-layout:fixed}
     <div class="text-[10px] font-semibold text-gray-400 tracking-wider px-3 pt-4 pb-1.5">SIGNALS</div>
     <a class="sidebar-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] text-gray-500 cursor-pointer transition-all" data-target="sec-matrix" onclick="navClick(this)">
       <span class="sidebar-icon text-gray-400"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg></span>Signal matrix
+    </a>
+    <a class="sidebar-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] text-gray-500 cursor-pointer transition-all" data-target="sec-watchlist-events" onclick="navClick(this)">
+      <span class="sidebar-icon text-gray-400"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></span>Watchlist events
     </a>
   </nav>
 
@@ -225,6 +231,22 @@ table{table-layout:fixed}
       </div>
       <div id="watchlist-cards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         <div id="watchlist-empty" class="col-span-full text-center py-6 text-[12px] text-gray-500 font-mono">No stocks in watchlist — add a symbol above</div>
+      </div>
+    </section>
+
+    <!-- ===== WATCHLIST NEWS ===== -->
+    <section id="sec-watchlist-news">
+      <div class="flex items-center gap-2 mb-3">
+        <div class="w-2 h-2 rounded-full bg-violet-500"></div>
+        <h2 class="text-xs font-semibold text-gray-400 tracking-wider uppercase">Watchlist news</h2>
+      </div>
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div id="wl-news-col1" class="bg-slate-800 rounded-xl border border-slate-700 divide-y divide-slate-700/50 overflow-hidden">
+          <div class="p-4 text-center text-[12px] text-gray-500 font-mono">Click refresh to load watchlist news</div>
+        </div>
+        <div id="wl-news-col2" class="bg-slate-800 rounded-xl border border-slate-700 divide-y divide-slate-700/50 overflow-hidden">
+          <div class="p-4 text-center text-[12px] text-gray-500 font-mono">&nbsp;</div>
+        </div>
       </div>
     </section>
 
@@ -519,6 +541,22 @@ table{table-layout:fixed}
             <tr class="hover:bg-blue-900/20 transition-colors"><td class="px-4 py-2.5 font-medium text-gray-200">Japan policy</td><td class="px-4 py-2.5 text-gray-300 font-mono">BOJ hold 0.75%</td><td class="px-4 py-2.5"><span class="text-[10px] font-semibold bg-amber-900/30 text-amber-400 px-2 py-0.5 rounded">Hawkish bias</span></td><td class="px-4 py-2.5 text-gray-500">April hike speculation building</td></tr>
           </tbody>
         </table>
+      </div>
+    </section>
+
+    <!-- ===== WATCHLIST EVENTS ===== -->
+    <section id="sec-watchlist-events">
+      <div class="flex items-center gap-2 mb-3">
+        <div class="w-2 h-2 rounded-full bg-amber-500"></div>
+        <h2 class="text-xs font-semibold text-gray-400 tracking-wider uppercase">Watchlist events</h2>
+      </div>
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div id="wl-events-col1" class="bg-slate-800 rounded-xl border border-slate-700 divide-y divide-slate-700/50 overflow-hidden">
+          <div class="p-4 text-center text-[12px] text-gray-500 font-mono">Click refresh to load upcoming events</div>
+        </div>
+        <div id="wl-events-col2" class="bg-slate-800 rounded-xl border border-slate-700 divide-y divide-slate-700/50 overflow-hidden">
+          <div class="p-4 text-center text-[12px] text-gray-500 font-mono">&nbsp;</div>
+        </div>
       </div>
     </section>
 
@@ -1202,6 +1240,114 @@ async function fetchWatchlistQuotes(){
 // Render watchlist on page load
 renderWatchlist();
 
+// ========== WATCHLIST NEWS & EARNINGS ==========
+async function fetchCompanyNews(sym){
+  if(!FINNHUB_KEY) return [];
+  const to=new Date().toISOString().split('T')[0];
+  const from=new Date(Date.now()-7*86400000).toISOString().split('T')[0];
+  const res=await fetchT(`https://finnhub.io/api/v1/company-news?symbol=${encodeURIComponent(sym)}&from=${from}&to=${to}&token=${FINNHUB_KEY}`,10000);
+  if(!res.ok) return [];
+  const articles=await res.json();
+  return (articles||[]).slice(0,3).map(a=>({
+    sym, title:a.headline||'', url:a.url||'#',
+    source:a.source||'', time:a.datetime?new Date(a.datetime*1000):null
+  }));
+}
+
+async function fetchEarningsDate(sym){
+  if(!FINNHUB_KEY) return null;
+  const from=new Date().toISOString().split('T')[0];
+  const to=new Date(Date.now()+90*86400000).toISOString().split('T')[0];
+  const res=await fetchT(`https://finnhub.io/api/v1/calendar/earnings?symbol=${encodeURIComponent(sym)}&from=${from}&to=${to}&token=${FINNHUB_KEY}`,10000);
+  if(!res.ok) return null;
+  const data=await res.json();
+  const ec=data.earningsCalendar||[];
+  if(!ec.length) return null;
+  const next=ec[0];
+  return {sym, date:next.date, epsEst:next.epsEstimate, revenueEst:next.revenueEstimate, quarter:next.quarter, year:next.year};
+}
+
+async function fetchAllWatchlistNewsAndEvents(){
+  const list=getWatchlist();
+  if(!list.length||!FINNHUB_KEY) return;
+
+  const newsCol1=document.getElementById('wl-news-col1');
+  const newsCol2=document.getElementById('wl-news-col2');
+  const evtCol1=document.getElementById('wl-events-col1');
+  const evtCol2=document.getElementById('wl-events-col2');
+
+  // Fetch news and earnings in parallel batches (2 at a time to avoid rate limits)
+  const allNews=[];
+  const allEarnings=[];
+
+  for(let i=0;i<list.length;i+=2){
+    const batch=list.slice(i,i+2);
+    const settled=await Promise.allSettled(
+      batch.flatMap(sym=>[
+        fetchCompanyNews(sym).then(news=>({type:'news',data:news})),
+        fetchEarningsDate(sym).then(earn=>({type:'earn',data:earn}))
+      ])
+    );
+    settled.forEach(s=>{
+      if(s.status!=='fulfilled') return;
+      if(s.value.type==='news') allNews.push(...s.value.data);
+      if(s.value.type==='earn'&&s.value.data) allEarnings.push(s.value.data);
+    });
+    if(i+2<list.length) await new Promise(r=>setTimeout(r,400));
+  }
+
+  // Render news — split across two columns
+  allNews.sort((a,b)=>(b.time||0)-(a.time||0));
+  const topNews=allNews.slice(0,16);
+  if(topNews.length){
+    const newsHTML=topNews.map(n=>{
+      const timeStr=n.time?n.time.toLocaleDateString('en-US',{month:'short',day:'numeric'}):'';
+      const src=[n.source,timeStr].filter(Boolean).join(' \u00b7 ');
+      return `<a href="${n.url}" target="_blank" rel="noopener" class="block px-3 sm:px-4 py-2.5 sm:py-3 hover:bg-slate-700/50 transition-colors">
+        <div class="flex items-start gap-2">
+          <span class="text-[10px] font-bold font-mono text-violet-400 bg-violet-900/30 px-1.5 py-0.5 rounded mt-0.5 shrink-0">${n.sym}</span>
+          <div>
+            <div class="text-[12px] text-gray-300 leading-relaxed">${n.title}</div>
+            <div class="text-[10px] text-gray-500 font-mono mt-1">${src}</div>
+          </div>
+        </div>
+      </a>`;
+    });
+    const half=Math.ceil(newsHTML.length/2);
+    newsCol1.innerHTML=newsHTML.slice(0,half).join('');
+    newsCol2.innerHTML=newsHTML.slice(half).join('')||'<div class="p-4 text-center text-[12px] text-gray-500 font-mono">&nbsp;</div>';
+  } else {
+    newsCol1.innerHTML='<div class="p-4 text-center text-[12px] text-gray-500 font-mono">No recent news found</div>';
+    newsCol2.innerHTML='<div class="p-4 text-center text-[12px] text-gray-500 font-mono">&nbsp;</div>';
+  }
+
+  // Render events (earnings) — split across two columns
+  allEarnings.sort((a,b)=>a.date.localeCompare(b.date));
+  if(allEarnings.length){
+    const evtHTML=allEarnings.map(e=>{
+      const d=new Date(e.date+'T00:00:00');
+      const dateStr=d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+      const qtr=e.quarter&&e.year?'Q'+e.quarter+' '+e.year:'';
+      const eps=e.epsEst!=null?'EPS est: $'+e.epsEst:'';
+      const rev=e.revenueEst!=null?'Rev est: $'+(e.revenueEst/1e9).toFixed(1)+'B':'';
+      const detail=[qtr,eps,rev].filter(Boolean).join(' \u00b7 ');
+      return `<div class="flex items-center justify-between flex-wrap gap-1 px-3 sm:px-4 py-2.5 sm:py-3 hover:bg-slate-700/50 transition-colors">
+        <div class="flex items-center gap-2">
+          <span class="text-[10px] font-bold font-mono text-amber-400 bg-amber-900/30 px-1.5 py-0.5 rounded">${e.sym}</span>
+          <span class="text-[12px] text-gray-300"><svg class="w-3 h-3 inline mr-1 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>Earnings: ${dateStr}</span>
+        </div>
+        <span class="text-[10px] font-mono text-gray-500">${detail}</span>
+      </div>`;
+    });
+    const half=Math.ceil(evtHTML.length/2);
+    evtCol1.innerHTML=evtHTML.slice(0,half).join('');
+    evtCol2.innerHTML=evtHTML.slice(half).join('')||'<div class="p-4 text-center text-[12px] text-gray-500 font-mono">&nbsp;</div>';
+  } else {
+    evtCol1.innerHTML='<div class="p-4 text-center text-[12px] text-gray-500 font-mono">No upcoming earnings found</div>';
+    evtCol2.innerHTML='<div class="p-4 text-center text-[12px] text-gray-500 font-mono">&nbsp;</div>';
+  }
+}
+
 // ========== UPDATE INTRADAY CHARTS ==========
 function updateIntradayChart(key, pts){
   const cfg=CHART_CONFIG[key];
@@ -1351,8 +1497,9 @@ async function refreshAll(){
   // News
   if(results.news) updateNews(results.news);
 
-  // Watchlist
+  // Watchlist quotes + news/earnings (news in background)
   await fetchWatchlistQuotes();
+  const wlNewsWork=fetchAllWatchlistNewsAndEvents();
 
   // Wait for Yahoo charts to finish (non-blocking for UI, but track completion)
   await yahooWork;
