@@ -1,0 +1,937 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SIGINT — Financial Intelligence Dashboard</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+tailwind.config={
+  theme:{
+    extend:{
+      fontFamily:{
+        sans:['Inter','system-ui','sans-serif'],
+        mono:['"JetBrains Mono"','monospace'],
+      },
+      colors:{
+        brand:{50:'#eff6ff',100:'#dbeafe',500:'#3b82f6',600:'#2563eb',700:'#1d4ed8'},
+        surface:{50:'#fafbfc',100:'#f4f5f7',200:'#e8eaed',300:'#d1d5db'},
+      }
+    }
+  }
+}
+</script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html{overflow-x:hidden}
+body{font-family:'Inter',system-ui,sans-serif;background:#0f172a;color:#e2e8f0;overflow-x:hidden;max-width:100vw}
+::-webkit-scrollbar{width:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:#4b5563;border-radius:3px}
+.sidebar-link.active{background:linear-gradient(135deg,#1e3a5f,#172554);color:#60a5fa;font-weight:600}
+.sidebar-link.active .sidebar-icon{color:#3b82f6}
+.sidebar-link:hover:not(.active){background:#1e293b}
+.metric-card{transition:all 0.15s ease}
+.metric-card:hover{box-shadow:0 4px 16px rgba(0,0,0,0.3);transform:translateY(-1px)}
+.news-item:hover{background:#1e293b}
+.tab-active{color:#2563eb;border-bottom-color:#2563eb;font-weight:600}
+@keyframes pulse-dot{0%,100%{opacity:1}50%{opacity:0.3}}
+.pulse-dot{animation:pulse-dot 1.5s ease-in-out infinite}
+@keyframes spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+.ticker-scroll{animation:ticker-move 55s linear infinite}
+@keyframes ticker-move{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
+.grid{min-width:0}
+.grid>*{min-width:0}
+table{table-layout:fixed}
+</style>
+</head>
+<body class="flex min-h-screen">
+
+<!-- ====== SIDEBAR ====== -->
+<aside class="w-[230px] bg-slate-900 border-r border-slate-700 flex flex-col fixed top-0 bottom-0 left-0 z-50">
+  <!-- Logo -->
+  <div class="flex items-center gap-2.5 px-5 py-4 border-b border-slate-700/50">
+    <div class="w-8 h-8 rounded-lg bg-blue-500 flex items-center justify-center text-white font-bold text-sm">S</div>
+    <div>
+      <div class="text-sm font-bold tracking-wide text-gray-100">SIGINT</div>
+      <div class="text-[10px] text-gray-400 font-medium tracking-wider">INTELLIGENCE</div>
+    </div>
+  </div>
+
+  <!-- Nav -->
+  <nav class="flex-1 py-3 px-3 space-y-0.5 overflow-y-auto">
+    <div class="text-[10px] font-semibold text-gray-400 tracking-wider px-3 pt-2 pb-1.5">OVERVIEW</div>
+    <a class="sidebar-link active flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] cursor-pointer transition-all" data-target="sec-fed" onclick="navClick(this)">
+      <span class="sidebar-icon text-blue-500">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+      </span>Dashboard
+    </a>
+    <a class="sidebar-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] text-gray-500 cursor-pointer transition-all" data-target="sec-yields" onclick="navClick(this)">
+      <span class="sidebar-icon text-gray-400"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 16l4-8 4 4 4-6"/></svg></span>Macro signals
+    </a>
+    <a class="sidebar-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] text-gray-500 cursor-pointer transition-all" data-target="sec-global" onclick="navClick(this)">
+      <span class="sidebar-icon text-gray-400"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z"/></svg></span>Global rates
+    </a>
+
+    <div class="text-[10px] font-semibold text-gray-400 tracking-wider px-3 pt-4 pb-1.5">MARKETS</div>
+    <a class="sidebar-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] text-gray-500 cursor-pointer transition-all" data-target="sec-yields" onclick="navClick(this)">
+      <span class="sidebar-icon text-gray-400"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></span>Bond yields
+    </a>
+    <a class="sidebar-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] text-gray-500 cursor-pointer transition-all" data-target="sec-crypto" onclick="navClick(this)">
+      <span class="sidebar-icon text-gray-400"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg></span>Crypto & metals
+    </a>
+    <a class="sidebar-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] text-gray-500 cursor-pointer transition-all" data-target="sec-vix" onclick="navClick(this)">
+      <span class="sidebar-icon text-gray-400"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></span>Volatility
+    </a>
+
+    <div class="text-[10px] font-semibold text-gray-400 tracking-wider px-3 pt-4 pb-1.5">INTELLIGENCE</div>
+    <a class="sidebar-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] text-gray-500 cursor-pointer transition-all" data-target="sec-news" onclick="navClick(this)">
+      <span class="sidebar-icon text-gray-400"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg></span>Predictions
+    </a>
+    <a class="sidebar-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] text-gray-500 cursor-pointer transition-all" data-target="sec-matrix" onclick="navClick(this)">
+      <span class="sidebar-icon text-gray-400"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg></span>Alerts & signals
+    </a>
+  </nav>
+
+  <!-- User -->
+  <div class="border-t border-slate-700/50 p-4">
+    <div class="flex items-center gap-2.5">
+      <div class="w-8 h-8 rounded-full bg-blue-900/30 border border-blue-800 flex items-center justify-center text-blue-600 font-semibold text-xs">OP</div>
+      <div>
+        <div class="text-xs font-semibold text-gray-200">Operator</div>
+        <div class="text-[10px] font-medium text-blue-500 tracking-wide">PRO PLAN</div>
+      </div>
+    </div>
+  </div>
+</aside>
+
+<!-- ====== MAIN ====== -->
+<div class="flex-1 ml-[230px] flex flex-col min-h-screen max-w-[calc(100vw-230px)] overflow-x-hidden">
+
+  <!-- TOPBAR -->
+  <header class="sticky top-0 z-40 bg-slate-900/80 backdrop-blur-lg border-b border-slate-700 px-6 py-3 flex items-center justify-between">
+    <div class="flex items-center gap-3">
+      <h1 class="text-lg font-semibold text-gray-100">Dashboard</h1>
+      <span class="inline-flex items-center gap-1.5 bg-emerald-900/30 text-emerald-400 text-[10px] font-semibold tracking-wide px-2.5 py-1 rounded-full">
+        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 pulse-dot"></span>LIVE
+      </span>
+    </div>
+    <div class="flex items-center gap-4">
+      <div class="relative">
+        <svg class="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+        <input type="text" placeholder="Search signals..." class="pl-9 pr-4 py-2 text-sm bg-slate-700 border border-slate-700 rounded-lg w-56 focus:outline-none focus:ring-2 focus:ring-blue-900 focus:border-blue-600 transition-all">
+      </div>
+      <div class="text-xs text-gray-400 font-mono" id="clock"></div>
+      <span id="refresh-status" class="text-[10px] text-gray-400 font-medium transition-colors"></span>
+      <button id="refresh-btn" onclick="refreshAll()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-900/30 border border-blue-700 text-blue-400 hover:bg-blue-800/40 transition-colors text-xs font-semibold" title="Refresh all data">
+        <svg id="refresh-icon" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+        Refresh
+      </button>
+      <button class="w-8 h-8 rounded-lg bg-slate-700 border border-slate-700 flex items-center justify-center text-gray-400 hover:text-gray-300 transition-colors">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- API KEY BANNER -->
+  <div id="api-key-banner" class="border-b border-amber-700 bg-amber-900/30 px-6 py-2.5 flex items-center justify-between gap-4" style="display:none">
+    <div class="flex items-center gap-2 shrink-0">
+      <svg class="w-4 h-4 text-amber-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"/></svg>
+      <span class="text-[11px] text-amber-300">For stocks, indices, gold, oil, VIX & news — add a free <a href="https://finnhub.io/register" target="_blank" class="underline font-semibold hover:text-amber-200">Finnhub API key</a> (takes 30s)</span>
+    </div>
+    <div class="flex items-center gap-2">
+      <input type="text" id="finnhub-key-input" placeholder="Paste API key here" class="text-xs px-3 py-1.5 rounded-lg border border-amber-600 bg-slate-700 text-gray-200 w-52 focus:outline-none focus:ring-2 focus:ring-amber-400 font-mono">
+      <button onclick="saveFinnhubKey()" class="text-[11px] font-semibold px-3 py-1.5 rounded-lg bg-amber-500 text-white hover:bg-amber-500 transition-colors">Save</button>
+      <button onclick="document.getElementById('api-key-banner').style.display='none'" class="text-amber-400 hover:text-amber-600 text-lg leading-none">&times;</button>
+    </div>
+  </div>
+
+  <!-- TICKER -->
+  <div class="border-b border-slate-700/50 bg-slate-700/60 px-6 py-1.5 flex items-center gap-4 overflow-hidden">
+    <span class="text-[10px] font-semibold tracking-wider text-blue-600 flex items-center gap-1.5 shrink-0">
+      <span class="w-1.5 h-1.5 rounded-full bg-blue-500 pulse-dot"></span>STREAM
+    </span>
+    <div class="overflow-hidden flex-1">
+      <div class="ticker-scroll flex gap-6 whitespace-nowrap" id="ticker-scroll">
+        <span class="text-[11px] text-gray-400 font-mono">S&P 500 <span class="text-gray-200 font-medium">6,594</span> <span class="text-red-500">-0.46%</span></span>
+        <span class="text-[11px] text-gray-400 font-mono">Dow <span class="text-gray-200 font-medium">45,935</span> <span class="text-red-500">-0.63%</span></span>
+        <span class="text-[11px] text-gray-400 font-mono">Nasdaq <span class="text-gray-200 font-medium">22,025</span> <span class="text-red-500">-0.57%</span></span>
+        <span class="text-[11px] text-gray-400 font-mono">BTC <span class="text-gray-200 font-medium">$69,513</span> <span class="text-red-500">-2.70%</span></span>
+        <span class="text-[11px] text-gray-400 font-mono">Gold <span class="text-gray-200 font-medium">$4,610</span> <span class="text-red-500">-5.84%</span></span>
+        <span class="text-[11px] text-gray-400 font-mono">WTI <span class="text-gray-200 font-medium">$93.33</span> <span class="text-red-500">-3.0%</span></span>
+        <span class="text-[11px] text-gray-400 font-mono">Brent <span class="text-gray-200 font-medium">$104.79</span> <span class="text-emerald-500">+4.1%</span></span>
+        <span class="text-[11px] text-gray-400 font-mono">VIX <span class="text-gray-200 font-medium">25.75</span> <span class="text-red-500">+2.63%</span></span>
+        <span class="text-[11px] text-gray-400 font-mono">10Y <span class="text-gray-200 font-medium">4.27%</span> <span class="text-red-500">+6bp</span></span>
+        <span class="text-[11px] text-gray-400 font-mono">Nifty <span class="text-gray-200 font-medium">23,091</span> <span class="text-red-500">-2.89%</span></span>
+        <span class="text-[11px] text-gray-400 font-mono">Nikkei <span class="text-gray-200 font-medium">36,820</span> <span class="text-red-500">-3.38%</span></span>
+        <span class="text-[11px] text-gray-400 font-mono">Shanghai <span class="text-gray-200 font-medium">4,007</span> <span class="text-red-500">-1.37%</span></span>
+        <!-- dup -->
+        <span class="text-[11px] text-gray-400 font-mono">S&P 500 <span class="text-gray-200 font-medium">6,594</span> <span class="text-red-500">-0.46%</span></span>
+        <span class="text-[11px] text-gray-400 font-mono">Dow <span class="text-gray-200 font-medium">45,935</span> <span class="text-red-500">-0.63%</span></span>
+        <span class="text-[11px] text-gray-400 font-mono">Nasdaq <span class="text-gray-200 font-medium">22,025</span> <span class="text-red-500">-0.57%</span></span>
+        <span class="text-[11px] text-gray-400 font-mono">BTC <span class="text-gray-200 font-medium">$69,513</span> <span class="text-red-500">-2.70%</span></span>
+        <span class="text-[11px] text-gray-400 font-mono">Gold <span class="text-gray-200 font-medium">$4,610</span> <span class="text-red-500">-5.84%</span></span>
+        <span class="text-[11px] text-gray-400 font-mono">WTI <span class="text-gray-200 font-medium">$93.33</span> <span class="text-red-500">-3.0%</span></span>
+        <span class="text-[11px] text-gray-400 font-mono">Brent <span class="text-gray-200 font-medium">$104.79</span> <span class="text-emerald-500">+4.1%</span></span>
+        <span class="text-[11px] text-gray-400 font-mono">VIX <span class="text-gray-200 font-medium">25.75</span> <span class="text-red-500">+2.63%</span></span>
+        <span class="text-[11px] text-gray-400 font-mono">10Y <span class="text-gray-200 font-medium">4.27%</span> <span class="text-red-500">+6bp</span></span>
+        <span class="text-[11px] text-gray-400 font-mono">Nifty <span class="text-gray-200 font-medium">23,091</span> <span class="text-red-500">-2.89%</span></span>
+        <span class="text-[11px] text-gray-400 font-mono">Nikkei <span class="text-gray-200 font-medium">36,820</span> <span class="text-red-500">-3.38%</span></span>
+        <span class="text-[11px] text-gray-400 font-mono">Shanghai <span class="text-gray-200 font-medium">4,007</span> <span class="text-red-500">-1.37%</span></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONTENT -->
+  <div class="flex-1 overflow-y-auto overflow-x-hidden p-6 space-y-6 min-w-0">
+
+    <!-- ===== SECTION: FED & MONETARY ===== -->
+    <section id="sec-fed">
+      <div class="flex items-center justify-between mb-3">
+        <div class="flex items-center gap-2">
+          <div class="w-2 h-2 rounded-full bg-blue-500"></div>
+          <h2 class="text-xs font-semibold text-gray-400 tracking-wider uppercase">US Federal Reserve & monetary policy</h2>
+        </div>
+        <span class="text-[10px] font-semibold tracking-wide bg-amber-900/30 text-amber-400 px-2.5 py-1 rounded-full">FOMC MAR 18</span>
+      </div>
+      <div class="grid grid-cols-4 gap-3">
+        <div class="metric-card bg-slate-800 rounded-xl border border-slate-700 p-4 relative overflow-hidden">
+          <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-blue-500 to-blue-400 rounded-t-xl"></div>
+          <div class="text-[10px] font-semibold text-gray-400 tracking-wide font-mono mb-1">FED FUNDS RATE</div>
+          <div class="text-2xl font-bold text-gray-100 flex items-baseline gap-2">3.75% <span class="text-[10px] font-semibold bg-amber-900/30 text-amber-400 px-2 py-0.5 rounded">HOLD</span></div>
+          <div class="text-[11px] text-gray-400 mt-1">Target: 3.50 – 3.75%</div>
+        </div>
+        <div class="metric-card bg-slate-800 rounded-xl border border-slate-700 p-4">
+          <div class="text-[10px] font-semibold text-gray-400 tracking-wide font-mono mb-1">CPI YOY (FEB)</div>
+          <div class="text-2xl font-bold text-gray-100">2.4%</div>
+          <div class="text-[11px] text-gray-400 mt-1">Core: 2.5% · MoM: +0.3%</div>
+        </div>
+        <div class="metric-card bg-slate-800 rounded-xl border border-slate-700 p-4">
+          <div class="text-[10px] font-semibold text-gray-400 tracking-wide font-mono mb-1">PCE INFLATION</div>
+          <div class="text-2xl font-bold text-gray-100 flex items-baseline gap-2">2.7% <span class="text-[10px] font-semibold bg-red-900/30 text-red-400 px-2 py-0.5 rounded">ABOVE</span></div>
+          <div class="text-[11px] text-gray-400 mt-1">Fed proj. 2026 · Core: 2.7%</div>
+        </div>
+        <div class="metric-card bg-slate-800 rounded-xl border border-slate-700 p-4">
+          <div class="text-[10px] font-semibold text-gray-400 tracking-wide font-mono mb-1">PPI YOY (FEB)</div>
+          <div class="text-2xl font-bold text-gray-100 flex items-baseline gap-2">3.4% <span class="text-[10px] font-semibold bg-red-900/30 text-red-400 px-2 py-0.5 rounded">HOT</span></div>
+          <div class="text-[11px] text-gray-400 mt-1">MoM: +0.7% vs 0.3% exp</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== SECTION: YIELDS ===== -->
+    <section id="sec-yields">
+      <div class="flex items-center justify-between mb-3">
+        <div class="flex items-center gap-2">
+          <div class="w-2 h-2 rounded-full bg-indigo-500"></div>
+          <h2 class="text-xs font-semibold text-gray-400 tracking-wider uppercase">US Treasury yields</h2>
+        </div>
+        <span class="text-[10px] font-semibold tracking-wide bg-red-900/30 text-red-400 px-2.5 py-1 rounded-full">YIELDS RISING</span>
+      </div>
+      <div class="grid grid-cols-4 gap-3">
+        <div class="metric-card bg-slate-800 rounded-xl border border-slate-700 p-4">
+          <div class="text-[10px] font-semibold text-gray-400 tracking-wide font-mono mb-1">2-YEAR</div>
+          <div class="text-xl font-bold text-gray-100 flex items-baseline gap-2">3.78% <span class="text-[10px] font-semibold bg-red-900/30 text-red-400 px-1.5 py-0.5 rounded">+10bp</span></div>
+        </div>
+        <div class="metric-card bg-slate-800 rounded-xl border border-slate-700 p-4">
+          <div class="text-[10px] font-semibold text-gray-400 tracking-wide font-mono mb-1">10-YEAR</div>
+          <div class="text-xl font-bold text-gray-100 flex items-baseline gap-2">4.27% <span class="text-[10px] font-semibold bg-red-900/30 text-red-400 px-1.5 py-0.5 rounded">+6bp</span></div>
+        </div>
+        <div class="metric-card bg-slate-800 rounded-xl border border-slate-700 p-4">
+          <div class="text-[10px] font-semibold text-gray-400 tracking-wide font-mono mb-1">20-YEAR</div>
+          <div class="text-xl font-bold text-gray-100 flex items-baseline gap-2">4.62% <span class="text-[10px] font-semibold bg-red-900/30 text-red-400 px-1.5 py-0.5 rounded">+5bp</span></div>
+        </div>
+        <div class="metric-card bg-slate-800 rounded-xl border border-slate-700 p-4">
+          <div class="text-[10px] font-semibold text-gray-400 tracking-wide font-mono mb-1">30-YEAR</div>
+          <div class="text-xl font-bold text-gray-100 flex items-baseline gap-2">4.90% <span class="text-[10px] font-semibold bg-red-900/30 text-red-400 px-1.5 py-0.5 rounded">+4bp</span></div>
+          <div class="text-[11px] text-gray-400 mt-1">Spread 10Y-2Y: +49bp</div>
+        </div>
+      </div>
+      <!-- Yield curve chart -->
+      <div class="bg-slate-800 rounded-xl border border-slate-700 p-5 mt-3">
+        <div class="text-[10px] font-semibold text-gray-400 tracking-wide font-mono mb-3">US TREASURY YIELD CURVE</div>
+        <div style="position:relative;height:240px"><canvas id="yieldChart"></canvas></div>
+      </div>
+    </section>
+
+    <!-- ===== SECTION: SAFE HAVENS ===== -->
+    <section id="sec-crypto">
+      <div class="flex items-center gap-2 mb-3">
+        <div class="w-2 h-2 rounded-full bg-amber-500"></div>
+        <h2 class="text-xs font-semibold text-gray-400 tracking-wider uppercase">Safe havens & crypto</h2>
+      </div>
+      <div class="grid grid-cols-4 gap-3">
+        <div class="metric-card bg-slate-800 rounded-xl border border-slate-700 p-4 relative overflow-hidden">
+          <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-amber-400 to-orange-400 rounded-t-xl"></div>
+          <div class="text-[10px] font-semibold text-gray-400 tracking-wide font-mono mb-1">BITCOIN / USD</div>
+          <div class="text-xl font-bold text-gray-100 flex items-baseline gap-2">$69,513 <span class="text-[10px] font-semibold bg-red-900/30 text-red-400 px-1.5 py-0.5 rounded">-2.7%</span></div>
+          <div class="text-[11px] text-gray-400 mt-1">Fear index: 15 · Extreme fear</div>
+          <div class="w-full h-1.5 bg-gray-700 rounded-full mt-2"><div class="h-full bg-red-400 rounded-full" style="width:15%"></div></div>
+        </div>
+        <div class="metric-card bg-slate-800 rounded-xl border border-slate-700 p-4">
+          <div class="text-[10px] font-semibold text-gray-400 tracking-wide font-mono mb-1">GOLD / USD</div>
+          <div class="text-xl font-bold text-gray-100 flex items-baseline gap-2">$4,610 <span class="text-[10px] font-semibold bg-red-900/30 text-red-400 px-1.5 py-0.5 rounded">-5.8%</span></div>
+          <div class="text-[11px] text-gray-400 mt-1">Selloff from $5,296 highs</div>
+        </div>
+        <div class="metric-card bg-slate-800 rounded-xl border border-slate-700 p-4">
+          <div class="text-[10px] font-semibold text-gray-400 tracking-wide font-mono mb-1">CRUDE OIL (WTI)</div>
+          <div class="text-xl font-bold text-gray-100 flex items-baseline gap-2">$93.33 <span class="text-[10px] font-semibold bg-red-900/30 text-red-400 px-1.5 py-0.5 rounded">-3.0%</span></div>
+          <div class="text-[11px] text-gray-400 mt-1">Brent: $104.79 · Hit $119</div>
+        </div>
+        <div class="metric-card bg-slate-800 rounded-xl border border-slate-700 p-4">
+          <div class="text-[10px] font-semibold text-gray-400 tracking-wide font-mono mb-1">DXY (USD INDEX)</div>
+          <div class="text-xl font-bold text-gray-100 flex items-baseline gap-2">103.8 <span class="text-[10px] font-semibold bg-emerald-900/30 text-emerald-400 px-1.5 py-0.5 rounded">+0.3%</span></div>
+          <div class="text-[11px] text-gray-400 mt-1">Strong on safe-haven flows</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== SECTION: VIX ===== -->
+    <section id="sec-vix">
+      <div class="flex items-center justify-between mb-3">
+        <div class="flex items-center gap-2">
+          <div class="w-2 h-2 rounded-full bg-red-500"></div>
+          <h2 class="text-xs font-semibold text-gray-400 tracking-wider uppercase">Volatility gauges</h2>
+        </div>
+        <span class="text-[10px] font-semibold tracking-wide bg-red-900/30 text-red-400 px-2.5 py-1 rounded-full">ELEVATED</span>
+      </div>
+      <div class="grid grid-cols-3 gap-3">
+        <div class="metric-card bg-slate-800 rounded-xl border border-slate-700 p-4">
+          <div class="text-[10px] font-semibold text-gray-400 tracking-wide font-mono mb-1">CBOE VIX (US)</div>
+          <div class="text-xl font-bold text-red-500 flex items-baseline gap-2">25.75 <span class="text-[10px] font-semibold bg-red-900/30 text-red-400 px-1.5 py-0.5 rounded">+2.6%</span></div>
+          <div class="text-[11px] text-gray-400 mt-1">Iran conflict uncertainty</div>
+          <div class="w-full h-1.5 bg-gray-700 rounded-full mt-2"><div class="h-full bg-red-400 rounded-full" style="width:51%"></div></div>
+        </div>
+        <div class="metric-card bg-slate-800 rounded-xl border border-slate-700 p-4">
+          <div class="text-[10px] font-semibold text-gray-400 tracking-wide font-mono mb-1">INDIA VIX</div>
+          <div class="text-xl font-bold text-amber-500 flex items-baseline gap-2">18.4 <span class="text-[10px] font-semibold bg-amber-900/30 text-amber-400 px-1.5 py-0.5 rounded">MOD</span></div>
+          <div class="text-[11px] text-gray-400 mt-1">Rising on oil import fears</div>
+          <div class="w-full h-1.5 bg-gray-700 rounded-full mt-2"><div class="h-full bg-amber-400 rounded-full" style="width:37%"></div></div>
+        </div>
+        <div class="metric-card bg-slate-800 rounded-xl border border-slate-700 p-4">
+          <div class="text-[10px] font-semibold text-gray-400 tracking-wide font-mono mb-1">BTC VOLATILITY (BVIV)</div>
+          <div class="text-xl font-bold text-gray-100 flex items-baseline gap-2">52.3 <span class="text-[10px] font-semibold bg-amber-900/30 text-amber-400 px-1.5 py-0.5 rounded">+4.1%</span></div>
+          <div class="text-[11px] text-gray-400 mt-1">Cooling from 96 spike in Feb</div>
+          <div class="w-full h-1.5 bg-gray-700 rounded-full mt-2"><div class="h-full bg-amber-400 rounded-full" style="width:52%"></div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== SECTION: GLOBAL ===== -->
+    <section id="sec-global">
+      <div class="flex items-center gap-2 mb-3">
+        <div class="w-2 h-2 rounded-full bg-violet-500"></div>
+        <h2 class="text-xs font-semibold text-gray-400 tracking-wider uppercase">Global central banks & indices</h2>
+      </div>
+      <div class="bg-slate-800 rounded-xl border border-slate-700 overflow-hidden">
+        <div class="flex border-b border-slate-700/50">
+          <button class="tab-btn-g px-5 py-2.5 text-sm font-medium border-b-2 transition-all tab-active" onclick="switchG('jp',this)">&#127471;&#127477; Japan</button>
+          <button class="tab-btn-g px-5 py-2.5 text-sm font-medium text-gray-400 border-b-2 border-transparent transition-all hover:text-gray-300" onclick="switchG('in',this)">&#127470;&#127475; India</button>
+          <button class="tab-btn-g px-5 py-2.5 text-sm font-medium text-gray-400 border-b-2 border-transparent transition-all hover:text-gray-300" onclick="switchG('cn',this)">&#127464;&#127475; China</button>
+        </div>
+        <div class="p-4" id="gp-jp">
+          <div class="grid grid-cols-3 gap-3">
+            <div class="bg-slate-700 rounded-lg p-3.5"><div class="text-[10px] font-semibold text-gray-400 tracking-wide font-mono mb-1">BOJ RATE</div><div class="text-lg font-bold text-gray-100">0.75% <span class="text-[10px] font-semibold bg-amber-900/30 text-amber-400 px-1.5 py-0.5 rounded">HOLD</span></div><div class="text-[11px] text-gray-400 mt-1">8-1 vote · Highest since '95</div></div>
+            <div class="bg-slate-700 rounded-lg p-3.5"><div class="text-[10px] font-semibold text-gray-400 tracking-wide font-mono mb-1">JGB 10-YEAR</div><div class="text-lg font-bold text-gray-100">2.23%</div><div class="text-[11px] text-gray-400 mt-1">30Y: 3.53% · 2Y: 1.28%</div></div>
+            <div class="bg-slate-700 rounded-lg p-3.5"><div class="text-[10px] font-semibold text-gray-400 tracking-wide font-mono mb-1">NIKKEI 225</div><div class="text-lg font-bold text-red-500">36,820 <span class="text-[10px] font-semibold bg-red-900/30 text-red-400 px-1.5 py-0.5 rounded">-3.4%</span></div><div class="text-[11px] text-gray-400 mt-1">Worst performer in Asia</div></div>
+          </div>
+        </div>
+        <div class="p-4 hidden" id="gp-in">
+          <div class="grid grid-cols-3 gap-3">
+            <div class="bg-slate-700 rounded-lg p-3.5"><div class="text-[10px] font-semibold text-gray-400 tracking-wide font-mono mb-1">RBI REPO RATE</div><div class="text-lg font-bold text-gray-100">5.25% <span class="text-[10px] font-semibold bg-amber-900/30 text-amber-400 px-1.5 py-0.5 rounded">HOLD</span></div><div class="text-[11px] text-gray-400 mt-1">After 125bp cuts since Feb '25</div></div>
+            <div class="bg-slate-700 rounded-lg p-3.5"><div class="text-[10px] font-semibold text-gray-400 tracking-wide font-mono mb-1">INDIA 10Y BOND</div><div class="text-lg font-bold text-gray-100">6.72%</div><div class="text-[11px] text-gray-400 mt-1">CPI: 1.33% · GDP: 7.4%</div></div>
+            <div class="bg-slate-700 rounded-lg p-3.5"><div class="text-[10px] font-semibold text-gray-400 tracking-wide font-mono mb-1">NIFTY 50</div><div class="text-lg font-bold text-red-500">23,091 <span class="text-[10px] font-semibold bg-red-900/30 text-red-400 px-1.5 py-0.5 rounded">-2.9%</span></div><div class="text-[11px] text-gray-400 mt-1">Gap-down · Oil import shock</div></div>
+          </div>
+        </div>
+        <div class="p-4 hidden" id="gp-cn">
+          <div class="grid grid-cols-3 gap-3">
+            <div class="bg-slate-700 rounded-lg p-3.5"><div class="text-[10px] font-semibold text-gray-400 tracking-wide font-mono mb-1">PBOC LPR (1Y)</div><div class="text-lg font-bold text-gray-100">3.00% <span class="text-[10px] font-semibold bg-blue-900/30 text-blue-400 px-1.5 py-0.5 rounded">HOLD</span></div><div class="text-[11px] text-gray-400 mt-1">5Y LPR: 3.50% · 9th month</div></div>
+            <div class="bg-slate-700 rounded-lg p-3.5"><div class="text-[10px] font-semibold text-gray-400 tracking-wide font-mono mb-1">CHINA 10Y BOND</div><div class="text-lg font-bold text-gray-100">1.82%</div><div class="text-[11px] text-gray-400 mt-1">Signaling RRR/rate cuts</div></div>
+            <div class="bg-slate-700 rounded-lg p-3.5"><div class="text-[10px] font-semibold text-gray-400 tracking-wide font-mono mb-1">SHANGHAI COMP.</div><div class="text-lg font-bold text-red-500">4,007 <span class="text-[10px] font-semibold bg-red-900/30 text-red-400 px-1.5 py-0.5 rounded">-1.4%</span></div><div class="text-[11px] text-gray-400 mt-1">Tapping strategic oil reserves</div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== SECTION: US EQUITIES + S&P CHART ===== -->
+    <section id="sec-equities">
+      <div class="flex items-center gap-2 mb-3">
+        <div class="w-2 h-2 rounded-full bg-emerald-500"></div>
+        <h2 class="text-xs font-semibold text-gray-400 tracking-wider uppercase">US equity indices</h2>
+      </div>
+      <div class="grid grid-cols-4 gap-3">
+        <div class="metric-card bg-slate-800 rounded-xl border border-slate-700 p-4"><div class="text-[10px] font-semibold text-gray-400 tracking-wide font-mono mb-1">S&P 500</div><div class="text-xl font-bold text-gray-100 flex items-baseline gap-2">6,594 <span class="text-[10px] font-semibold bg-red-900/30 text-red-400 px-1.5 py-0.5 rounded">-0.5%</span></div><div class="text-[11px] text-gray-400 mt-1">YTD: -3.2%</div></div>
+        <div class="metric-card bg-slate-800 rounded-xl border border-slate-700 p-4"><div class="text-[10px] font-semibold text-gray-400 tracking-wide font-mono mb-1">DOW 30</div><div class="text-xl font-bold text-gray-100 flex items-baseline gap-2">45,935 <span class="text-[10px] font-semibold bg-red-900/30 text-red-400 px-1.5 py-0.5 rounded">-0.6%</span></div></div>
+        <div class="metric-card bg-slate-800 rounded-xl border border-slate-700 p-4"><div class="text-[10px] font-semibold text-gray-400 tracking-wide font-mono mb-1">NASDAQ</div><div class="text-xl font-bold text-gray-100 flex items-baseline gap-2">22,025 <span class="text-[10px] font-semibold bg-red-900/30 text-red-400 px-1.5 py-0.5 rounded">-0.6%</span></div></div>
+        <div class="metric-card bg-slate-800 rounded-xl border border-slate-700 p-4"><div class="text-[10px] font-semibold text-gray-400 tracking-wide font-mono mb-1">RUSSELL 2000</div><div class="text-xl font-bold text-gray-100 flex items-baseline gap-2">2,465 <span class="text-[10px] font-semibold bg-red-900/30 text-red-400 px-1.5 py-0.5 rounded">-0.5%</span></div></div>
+      </div>
+      <div class="bg-slate-800 rounded-xl border border-slate-700 p-5 mt-3">
+        <div class="text-[10px] font-semibold text-gray-400 tracking-wide font-mono mb-3">S&P 500 — 30 DAY TREND</div>
+        <div style="position:relative;height:220px"><canvas id="spChart"></canvas></div>
+      </div>
+    </section>
+
+    <!-- ===== TWO COL: NEWS + POLYMARKET ===== -->
+    <section class="grid grid-cols-1 lg:grid-cols-2 gap-4" id="sec-news">
+      <!-- NEWS -->
+      <div>
+        <div class="flex items-center justify-between mb-3">
+          <div class="flex items-center gap-2">
+            <div class="w-2 h-2 rounded-full bg-red-500 pulse-dot"></div>
+            <h2 class="text-xs font-semibold text-gray-400 tracking-wider uppercase">Critical global news</h2>
+          </div>
+        </div>
+        <div id="news-container" class="bg-slate-800 rounded-xl border border-slate-700 divide-y divide-slate-700/50 overflow-hidden">
+          <div class="news-item p-3.5 border-l-[3px] border-l-red-400 cursor-pointer transition-colors">
+            <div class="text-[12.5px] text-gray-300 leading-relaxed"><span class="font-bold text-red-500">BREAKING</span> — Oil hits $119 as Iran strikes Qatar's Ras Laffan LNG facility. Israel hits South Pars. Strait of Hormuz largely blocked.</div>
+            <div class="text-[10px] text-gray-400 font-mono mt-1.5">CNBC / Al Jazeera · Mar 19-20</div>
+          </div>
+          <div class="news-item p-3.5 cursor-pointer transition-colors">
+            <div class="text-[12.5px] text-gray-300 leading-relaxed">Fed holds rates 3.50–3.75%. Dot plot: 1 cut in 2026. Powell says inflation not coming down as hoped. Warsh to replace in May.</div>
+            <div class="text-[10px] text-gray-400 font-mono mt-1.5">Federal Reserve / CNBC · Mar 18</div>
+          </div>
+          <div class="news-item p-3.5 cursor-pointer transition-colors">
+            <div class="text-[12.5px] text-gray-300 leading-relaxed">Asian markets crash: Nikkei -3.4%, KOSPI -3%, Shanghai -1.4%, Nifty -2.9%. Pentagon requests $200B additional war funding.</div>
+            <div class="text-[10px] text-gray-400 font-mono mt-1.5">Fortune / Business Standard · Mar 19-20</div>
+          </div>
+          <div class="news-item p-3.5 cursor-pointer transition-colors">
+            <div class="text-[12.5px] text-gray-300 leading-relaxed">BOJ holds rate at 0.75%. Takata dissents favoring 1% hike. Japan rejects Hormuz warship request from Trump.</div>
+            <div class="text-[10px] text-gray-400 font-mono mt-1.5">TradingEconomics · Mar 19</div>
+          </div>
+          <div class="news-item p-3.5 cursor-pointer transition-colors">
+            <div class="text-[12.5px] text-gray-300 leading-relaxed">IEA releases 400M barrels from strategic reserves. China taps own reserves processing 1M bbl/day over 6 weeks.</div>
+            <div class="text-[10px] text-gray-400 font-mono mt-1.5">Al Jazeera / Reuters · Mar 15-20</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- POLYMARKET -->
+      <div>
+        <div class="flex items-center justify-between mb-3">
+          <div class="flex items-center gap-2">
+            <div class="w-2 h-2 rounded-full bg-violet-500"></div>
+            <h2 class="text-xs font-semibold text-gray-400 tracking-wider uppercase">Polymarket predictions</h2>
+          </div>
+          <span class="text-[10px] font-semibold tracking-wide bg-blue-900/30 text-blue-400 px-2.5 py-1 rounded-full">$540M+ VOL</span>
+        </div>
+        <div class="bg-slate-800 rounded-xl border border-slate-700 divide-y divide-slate-700/50 overflow-hidden">
+          <div class="flex items-center justify-between px-4 py-3 hover:bg-slate-700 transition-colors"><span class="text-[12.5px] text-gray-300">Fed rate hike in 2026?</span><span class="text-[10px] font-semibold bg-red-900/30 text-red-400 px-2 py-0.5 rounded">17% Yes</span></div>
+          <div class="flex items-center justify-between px-4 py-3 hover:bg-slate-700 transition-colors"><span class="text-[12.5px] text-gray-300">Fed rate cuts in 2026?</span><div class="flex gap-1.5"><span class="text-[10px] font-semibold bg-amber-900/30 text-amber-400 px-2 py-0.5 rounded">0 cuts: 35%</span><span class="text-[10px] font-semibold bg-gray-700 text-gray-500 px-2 py-0.5 rounded">1 cut: 30%</span></div></div>
+          <div class="flex items-center justify-between px-4 py-3 hover:bg-slate-700 transition-colors"><span class="text-[12.5px] text-gray-300">Fed rate end of 2026?</span><div class="flex gap-1.5"><span class="text-[10px] font-semibold bg-blue-900/30 text-blue-400 px-2 py-0.5 rounded">3.50%: 28%</span><span class="text-[10px] font-semibold bg-gray-700 text-gray-500 px-2 py-0.5 rounded">3.25%: 24%</span></div></div>
+          <div class="flex items-center justify-between px-4 py-3 hover:bg-slate-700 transition-colors"><span class="text-[12.5px] text-gray-300">BTC hits $90K in 2026?</span><span class="text-[10px] font-semibold bg-emerald-900/30 text-emerald-400 px-2 py-0.5 rounded">87% Yes</span></div>
+          <div class="flex items-center justify-between px-4 py-3 hover:bg-slate-700 transition-colors"><span class="text-[12.5px] text-gray-300">BTC drops under $55K?</span><span class="text-[10px] font-semibold bg-red-900/30 text-red-400 px-2 py-0.5 rounded">73% Yes</span></div>
+          <div class="flex items-center justify-between px-4 py-3 hover:bg-slate-700 transition-colors"><span class="text-[12.5px] text-gray-300">Fed emergency cut before 2027?</span><span class="text-[10px] font-semibold bg-gray-700 text-gray-500 px-2 py-0.5 rounded">~9% Yes</span></div>
+          <div class="flex items-center justify-between px-4 py-3 hover:bg-slate-700 transition-colors"><span class="text-[12.5px] text-gray-300">US recession by Q4 2026?</span><span class="text-[10px] font-semibold bg-amber-900/30 text-amber-400 px-2 py-0.5 rounded">~12% Yes</span></div>
+          <div class="flex items-center justify-between px-4 py-3 hover:bg-slate-700 transition-colors"><span class="text-[12.5px] text-gray-300">Gold outperforms BTC in H1?</span><span class="text-[10px] font-semibold bg-amber-900/30 text-amber-400 px-2 py-0.5 rounded">59% Yes</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== SIGNAL MATRIX ===== -->
+    <section id="sec-matrix">
+      <div class="flex items-center justify-between mb-3">
+        <div class="flex items-center gap-2">
+          <div class="w-2 h-2 rounded-full bg-blue-500"></div>
+          <h2 class="text-xs font-semibold text-gray-400 tracking-wider uppercase">Macro signal matrix</h2>
+        </div>
+        <span class="text-[10px] font-semibold tracking-wide bg-red-900/30 text-red-400 px-2.5 py-1 rounded-full">RISK-OFF</span>
+      </div>
+      <div class="bg-slate-800 rounded-xl border border-slate-700 overflow-x-auto">
+        <table class="w-full text-[12.5px] min-w-[600px]">
+          <thead>
+            <tr class="border-b border-slate-700 bg-slate-700/70">
+              <th class="text-left px-4 py-2.5 text-[10px] font-semibold text-gray-400 tracking-wider font-mono">SIGNAL</th>
+              <th class="text-left px-4 py-2.5 text-[10px] font-semibold text-gray-400 tracking-wider font-mono">VALUE</th>
+              <th class="text-left px-4 py-2.5 text-[10px] font-semibold text-gray-400 tracking-wider font-mono">BIAS</th>
+              <th class="text-left px-4 py-2.5 text-[10px] font-semibold text-gray-400 tracking-wider font-mono">IMPLICATION</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-700/50">
+            <tr class="hover:bg-blue-900/20 transition-colors"><td class="px-4 py-2.5 font-medium text-gray-200">10Y-2Y spread</td><td class="px-4 py-2.5 text-gray-300 font-mono">+49bp</td><td class="px-4 py-2.5"><span class="text-[10px] font-semibold bg-emerald-900/30 text-emerald-400 px-2 py-0.5 rounded">Positive</span></td><td class="px-4 py-2.5 text-gray-500">Yield curve normal — no inversion</td></tr>
+            <tr class="hover:bg-blue-900/20 transition-colors"><td class="px-4 py-2.5 font-medium text-gray-200">Oil shock (WTI)</td><td class="px-4 py-2.5 text-gray-300 font-mono">$93→$119</td><td class="px-4 py-2.5"><span class="text-[10px] font-semibold bg-red-900/30 text-red-400 px-2 py-0.5 rounded">Bearish</span></td><td class="px-4 py-2.5 text-gray-500">Stagflation risk rising sharply</td></tr>
+            <tr class="hover:bg-blue-900/20 transition-colors"><td class="px-4 py-2.5 font-medium text-gray-200">Gold pullback</td><td class="px-4 py-2.5 text-gray-300 font-mono">$5,296→$4,610</td><td class="px-4 py-2.5"><span class="text-[10px] font-semibold bg-amber-900/30 text-amber-400 px-2 py-0.5 rounded">Neutral</span></td><td class="px-4 py-2.5 text-gray-500">Profit-taking after safe-haven surge</td></tr>
+            <tr class="hover:bg-blue-900/20 transition-colors"><td class="px-4 py-2.5 font-medium text-gray-200">Fed dot plot</td><td class="px-4 py-2.5 text-gray-300 font-mono">1 cut in '26</td><td class="px-4 py-2.5"><span class="text-[10px] font-semibold bg-amber-900/30 text-amber-400 px-2 py-0.5 rounded">Hawkish</span></td><td class="px-4 py-2.5 text-gray-500">7/19 members want no cuts this year</td></tr>
+            <tr class="hover:bg-blue-900/20 transition-colors"><td class="px-4 py-2.5 font-medium text-gray-200">BTC fear/greed</td><td class="px-4 py-2.5 text-gray-300 font-mono">15</td><td class="px-4 py-2.5"><span class="text-[10px] font-semibold bg-red-900/30 text-red-400 px-2 py-0.5 rounded">Extreme fear</span></td><td class="px-4 py-2.5 text-gray-500">Historically near bottom signals</td></tr>
+            <tr class="hover:bg-blue-900/20 transition-colors"><td class="px-4 py-2.5 font-medium text-gray-200">Hormuz blockade</td><td class="px-4 py-2.5 text-gray-300 font-mono">~20% supply</td><td class="px-4 py-2.5"><span class="text-[10px] font-semibold bg-red-900/30 text-red-400 px-2 py-0.5 rounded">Critical</span></td><td class="px-4 py-2.5 text-gray-500">Largest oil disruption since 1970s</td></tr>
+            <tr class="hover:bg-blue-900/20 transition-colors"><td class="px-4 py-2.5 font-medium text-gray-200">PPI surprise</td><td class="px-4 py-2.5 text-gray-300 font-mono">+0.7% vs 0.3%</td><td class="px-4 py-2.5"><span class="text-[10px] font-semibold bg-red-900/30 text-red-400 px-2 py-0.5 rounded">Hot</span></td><td class="px-4 py-2.5 text-gray-500">Pipeline inflation pressure building</td></tr>
+            <tr class="hover:bg-blue-900/20 transition-colors"><td class="px-4 py-2.5 font-medium text-gray-200">Global equities</td><td class="px-4 py-2.5 text-gray-300 font-mono">Asia -2 to -3%</td><td class="px-4 py-2.5"><span class="text-[10px] font-semibold bg-red-900/30 text-red-400 px-2 py-0.5 rounded">Sell-off</span></td><td class="px-4 py-2.5 text-gray-500">Energy shock contagion spreading</td></tr>
+            <tr class="hover:bg-blue-900/20 transition-colors"><td class="px-4 py-2.5 font-medium text-gray-200">USD strength</td><td class="px-4 py-2.5 text-gray-300 font-mono">DXY 103.8</td><td class="px-4 py-2.5"><span class="text-[10px] font-semibold bg-emerald-900/30 text-emerald-400 px-2 py-0.5 rounded">Safe haven</span></td><td class="px-4 py-2.5 text-gray-500">Dollar catching flight-to-safety bid</td></tr>
+            <tr class="hover:bg-blue-900/20 transition-colors"><td class="px-4 py-2.5 font-medium text-gray-200">Japan policy</td><td class="px-4 py-2.5 text-gray-300 font-mono">BOJ hold 0.75%</td><td class="px-4 py-2.5"><span class="text-[10px] font-semibold bg-amber-900/30 text-amber-400 px-2 py-0.5 rounded">Hawkish bias</span></td><td class="px-4 py-2.5 text-gray-500">April hike speculation building</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- FOOTER -->
+    <div class="text-center py-4 text-[11px] text-gray-400 border-t border-slate-700/50 mt-2">
+      Data sourced from Federal Reserve · BLS · CBOE · BOJ · RBI · PBOC · Polymarket · Yahoo Finance · TradingEconomics<br>
+      <span class="text-blue-500 font-medium">&copy; 2026 SIGINT</span> · All data as of latest close · Mar 20, 2026
+    </div>
+
+  </div><!-- /content -->
+</div><!-- /main -->
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+// ========== SIDEBAR NAV ==========
+function navClick(el){
+  document.querySelectorAll('.sidebar-link').forEach(a=>{
+    a.classList.remove('active');
+    a.querySelector('.sidebar-icon').classList.remove('text-blue-500');
+    a.querySelector('.sidebar-icon').classList.add('text-gray-400');
+    a.classList.add('text-gray-500');
+  });
+  el.classList.add('active');
+  el.classList.remove('text-gray-500');
+  el.querySelector('.sidebar-icon').classList.remove('text-gray-400');
+  el.querySelector('.sidebar-icon').classList.add('text-blue-500');
+  const target=el.getAttribute('data-target');
+  if(target){
+    const sec=document.getElementById(target);
+    if(sec) sec.scrollIntoView({behavior:'smooth',block:'start'});
+  }
+}
+
+// ========== CLOCK ==========
+function updateClock(){
+  const n=new Date();
+  document.getElementById('clock').textContent=n.toLocaleString('en-US',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false});
+}
+updateClock();setInterval(updateClock,1000);
+
+// ========== GLOBAL TABS ==========
+function switchG(id,btn){
+  ['jp','in','cn'].forEach(k=>{
+    document.getElementById('gp-'+k).classList.toggle('hidden',k!==id);
+  });
+  document.querySelectorAll('.tab-btn-g').forEach(b=>{
+    b.classList.remove('tab-active','text-blue-600','font-semibold');
+    b.classList.add('text-gray-400','border-transparent');
+  });
+  btn.classList.add('tab-active');
+  btn.classList.remove('text-gray-400','border-transparent');
+}
+
+// ========== CHARTS (stored for updating) ==========
+const yieldChart = new Chart(document.getElementById('yieldChart'),{
+  type:'line',
+  data:{
+    labels:['1M','3M','6M','1Y','2Y','3Y','5Y','7Y','10Y','20Y','30Y'],
+    datasets:[{
+      label:'Current',data:[3.52,3.48,3.50,3.55,3.78,3.95,4.08,4.18,4.27,4.62,4.90],
+      borderColor:'#2563eb',backgroundColor:'rgba(37,99,235,0.15)',fill:true,tension:0.35,
+      pointRadius:4,pointBackgroundColor:'#2563eb',pointBorderColor:'#fff',pointBorderWidth:2,borderWidth:2.5
+    },{
+      label:'1 Month Ago',data:[3.55,3.52,3.49,3.50,3.62,3.78,3.90,4.02,4.08,4.45,4.72],
+      borderColor:'#4b5563',backgroundColor:'transparent',borderDash:[5,5],tension:0.35,pointRadius:0,borderWidth:1.5
+    }]
+  },
+  options:{
+    responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:true,position:'top',align:'end',labels:{usePointStyle:true,pointStyle:'circle',boxWidth:6,font:{family:'Inter',size:11},color:'#9ca3af',padding:16}}},
+    scales:{
+      x:{grid:{color:'rgba(255,255,255,0.06)'},ticks:{color:'#9ca3af',font:{family:'JetBrains Mono',size:10}}},
+      y:{grid:{color:'rgba(255,255,255,0.06)'},ticks:{color:'#9ca3af',font:{family:'JetBrains Mono',size:10},callback:v=>v.toFixed(1)+'%'},min:3.2,max:5.2}
+    },
+    interaction:{intersect:false,mode:'index'}
+  }
+});
+
+const spLabels=[];for(let i=0;i<30;i++){const d=new Date(2026,1,19+i);spLabels.push(d.toLocaleDateString('en-US',{month:'short',day:'numeric'}));}
+const spChart = new Chart(document.getElementById('spChart'),{
+  type:'line',
+  data:{labels:spLabels,datasets:[{
+    data:[6820,6810,6795,6780,6750,6730,6720,6700,6680,6650,6640,6660,6680,6700,6710,6690,6670,6650,6620,6600,6580,6610,6630,6640,6660,6650,6630,6610,6594,6594],
+    borderColor:'#ef4444',
+    backgroundColor:function(ctx){const g=ctx.chart.ctx.createLinearGradient(0,0,0,220);g.addColorStop(0,'rgba(239,68,68,0.12)');g.addColorStop(1,'rgba(239,68,68,0)');return g;},
+    fill:true,tension:0.3,pointRadius:0,borderWidth:2
+  }]},
+  options:{
+    responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:false}},
+    scales:{
+      x:{grid:{display:false},ticks:{color:'#9ca3af'},ticks:{color:'#9ca3af',font:{family:'JetBrains Mono',size:9},maxTicksLimit:8}},
+      y:{grid:{color:'rgba(255,255,255,0.06)'},ticks:{color:'#9ca3af',font:{family:'JetBrains Mono',size:10},callback:v=>v.toLocaleString()},min:6500,max:6850}
+    },
+    interaction:{intersect:false,mode:'index'}
+  }
+});
+
+// ========== API CONFIG ==========
+let FINNHUB_KEY = localStorage.getItem('sigint_finnhub_key') || '';
+if(!FINNHUB_KEY){ document.getElementById('api-key-banner').style.display='flex'; }
+
+function saveFinnhubKey(){
+  const v=document.getElementById('finnhub-key-input').value.trim();
+  if(v){ localStorage.setItem('sigint_finnhub_key',v); FINNHUB_KEY=v;
+    document.getElementById('api-key-banner').style.display='none'; refreshAll(); }
+}
+
+// ETF tickers proxying indices on Finnhub free tier
+const FH_QUOTES = {
+  sp500:'SPY', dow:'DIA', nasdaq:'QQQ', russell:'IWM',
+  nikkei:'EWJ', nifty:'INDA', shanghai:'FXI'
+};
+
+// ========== CARD MAP (find cards by their label text) ==========
+const cardMap = {};
+(function initCardMap(){
+  document.querySelectorAll('.metric-card, #gp-jp .bg-slate-700, #gp-in .bg-slate-700, #gp-cn .bg-slate-700').forEach(card=>{
+    const label = card.querySelector('.tracking-wide');
+    if(label) cardMap[label.textContent.trim()] = card;
+  });
+})();
+
+// ========== FETCH HELPERS ==========
+let isRefreshing = false;
+
+// Fetch with timeout
+function fetchT(url, ms=8000){
+  const ctrl=new AbortController();
+  const tid=setTimeout(()=>ctrl.abort(),ms);
+  return fetch(url,{signal:ctrl.signal,credentials:'omit'}).finally(()=>clearTimeout(tid));
+}
+
+// Finnhub stock/ETF quote (CORS native, free tier)
+async function fetchFH(symbol){
+  if(!FINNHUB_KEY) throw new Error('No Finnhub key');
+  const res=await fetchT(`https://finnhub.io/api/v1/quote?symbol=${encodeURIComponent(symbol)}&token=${FINNHUB_KEY}`);
+  if(!res.ok) throw new Error('HTTP '+res.status);
+  const d=await res.json();
+  if(d.c===0&&d.d===null&&d.dp===null) throw new Error('No data for '+symbol);
+  return {price:d.c, prev:d.pc, change:d.d||0, changePct:d.dp||0};
+}
+
+// Finnhub forex/commodity candle (gold, oil via OANDA symbols)
+async function fetchFHForex(symbol){
+  if(!FINNHUB_KEY) throw new Error('No Finnhub key');
+  const now=Math.floor(Date.now()/1000); const from=now-5*86400;
+  const res=await fetchT(`https://finnhub.io/api/v1/forex/candle?symbol=${encodeURIComponent(symbol)}&resolution=D&from=${from}&to=${now}&token=${FINNHUB_KEY}`);
+  const d=await res.json();
+  if(d.s==='no_data'||!d.c||!d.c.length) throw new Error('No data');
+  const price=d.c[d.c.length-1];
+  const prev=d.c.length>1?d.c[d.c.length-2]:d.o[d.o.length-1];
+  return {price, prev, change:price-prev, changePct:((price-prev)/prev)*100};
+}
+
+// Finnhub market news (CORS native)
+async function fetchFHNews(){
+  if(!FINNHUB_KEY) throw new Error('No Finnhub key');
+  const res=await fetchT(`https://finnhub.io/api/v1/news?category=general&token=${FINNHUB_KEY}`);
+  const articles=await res.json();
+  return articles.slice(0,6).map(a=>({
+    title:a.headline||'', link:a.url||'#',
+    pubDate:new Date((a.datetime||0)*1000).toISOString(), source:a.source||'News'
+  }));
+}
+
+// S&P 500 chart history via Finnhub candle (SPY as proxy)
+async function fetchSPHistory(){
+  if(!FINNHUB_KEY) throw new Error('No Finnhub key');
+  const now=Math.floor(Date.now()/1000); const from=now-35*86400;
+  const res=await fetchT(`https://finnhub.io/api/v1/stock/candle?symbol=SPY&resolution=D&from=${from}&to=${now}&token=${FINNHUB_KEY}`);
+  const d=await res.json();
+  if(d.s==='no_data'||!d.c) throw new Error('No S&P history');
+  return {timestamps:d.t, closes:d.c};
+}
+
+// CoinGecko (no key, CORS native)
+async function fetchCrypto(){
+  const res=await fetchT('https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum&vs_currencies=usd&include_24hr_change=true');
+  if(!res.ok) throw new Error('CoinGecko HTTP '+res.status);
+  return await res.json();
+}
+
+// Alternative.me Fear & Greed (no key, CORS native)
+async function fetchFearGreed(){
+  const res=await fetchT('https://api.alternative.me/fng/?limit=1');
+  if(!res.ok) throw new Error('FnG HTTP '+res.status);
+  const data=await res.json(); return data.data[0];
+}
+
+// DXY from Frankfurter exchange rates (no key, CORS native)
+async function fetchDXY(){
+  const yd=new Date();yd.setDate(yd.getDate()-1);
+  while(yd.getDay()===0||yd.getDay()===6) yd.setDate(yd.getDate()-1);
+  const ydStr=yd.toISOString().split('T')[0];
+  const [tRes,yRes]=await Promise.all([
+    fetchT('https://api.frankfurter.app/latest?base=USD&symbols=EUR,JPY,GBP,CAD,SEK,CHF'),
+    fetchT(`https://api.frankfurter.app/${ydStr}?base=USD&symbols=EUR,JPY,GBP,CAD,SEK,CHF`)
+  ]);
+  const t=await tRes.json(), y=await yRes.json();
+  function calcDXY(r){
+    return 50.14348112*Math.pow(r.EUR,0.576)*Math.pow(r.JPY,0.136)*Math.pow(r.GBP,0.119)*Math.pow(r.CAD,0.091)*Math.pow(r.SEK,0.042)*Math.pow(r.CHF,0.036);
+  }
+  const now=calcDXY(t.rates), prev=calcDXY(y.rates);
+  return {price:now, prev, change:now-prev, changePct:((now-prev)/prev)*100};
+}
+
+// Batch Finnhub quotes (respects 60 calls/min rate limit)
+async function batchFHQuotes(){
+  const results={};
+  const entries=Object.entries(FH_QUOTES);
+  for(let i=0;i<entries.length;i+=4){
+    const batch=entries.slice(i,i+4);
+    const settled=await Promise.allSettled(batch.map(([k,sym])=>fetchFH(sym).then(d=>({key:k,data:d}))));
+    settled.forEach(s=>{
+      if(s.status==='fulfilled') results[s.value.key]=s.value.data;
+      else console.warn('[SIGINT] quote failed:',s.reason?.message);
+    });
+    if(i+4<entries.length) await new Promise(r=>setTimeout(r,400));
+  }
+  return results;
+}
+
+function updateNews(articles){
+  const container=document.getElementById('news-container');
+  if(!container||!articles||!articles.length) return;
+
+  container.innerHTML=articles.map((a,i)=>{
+    const date=a.pubDate?new Date(a.pubDate):'';
+    const dateStr=date?date.toLocaleDateString('en-US',{month:'short',day:'numeric'}):'';
+    const isFirst=i===0;
+    const borderCls=isFirst?'border-l-[3px] border-l-red-400':'';
+    const breakTag=isFirst?'<span class="font-bold text-red-500">LATEST</span> — ':'';
+    const sourceName=a.source||'News';
+    return `<a href="${a.link}" target="_blank" rel="noopener" class="news-item p-3.5 ${borderCls} cursor-pointer transition-colors block hover:bg-slate-700">
+      <div class="text-[12.5px] text-gray-300 leading-relaxed">${breakTag}${a.title.replace(/ - .+$/,'')}</div>
+      <div class="text-[10px] text-gray-400 font-mono mt-1.5">${sourceName} · ${dateStr}</div>
+    </a>`;
+  }).join('');
+}
+
+
+// ========== FORMAT HELPERS ==========
+function fmtNum(n){return n.toLocaleString('en-US',{maximumFractionDigits:0});}
+function pctBadge(pct,invert){
+  const sign=pct>=0?'+':'';
+  const good=invert?(pct<0):(pct>=0);
+  const cls=good?'bg-emerald-900/30 text-emerald-400':'bg-red-900/30 text-red-400';
+  return `<span class="text-[10px] font-semibold ${cls} px-1.5 py-0.5 rounded">${sign}${pct.toFixed(1)}%</span>`;
+}
+function bpBadge(price,prev){
+  const bp=Math.round((price-prev)*100);
+  const sign=bp>=0?'+':'';
+  const cls=bp>=0?'bg-red-900/30 text-red-400':'bg-emerald-900/30 text-emerald-400';
+  return `<span class="text-[10px] font-semibold ${cls} px-1.5 py-0.5 rounded">${sign}${bp}bp</span>`;
+}
+
+// ========== UPDATE CARD ==========
+function updateCard(labelKey, valueHTML, opts){
+  const card=cardMap[labelKey];
+  if(!card)return;
+  const el=card.querySelector('[class*="text-2xl"],[class*="text-xl"],[class*="text-lg"]');
+  if(!el)return;
+  if(!el.classList.contains('flex')){el.classList.add('flex','items-baseline','gap-2');}
+  el.innerHTML=valueHTML;
+  if(opts&&opts.color){
+    el.className=el.className.replace(/\btext-(red|amber|emerald|gray)-\d+\b/g,'').replace(/\s+/g,' ').trim();
+    el.classList.add(opts.color);
+  }
+}
+function updateSub(labelKey, text){
+  const card=cardMap[labelKey];
+  if(!card)return;
+  const sub=card.querySelector('.mt-1');
+  if(sub) sub.textContent=text;
+}
+
+// ========== UPDATE TICKER ==========
+function updateTicker(data){
+  const el=document.getElementById('ticker-scroll');
+  if(!el)return;
+  const items=[];
+  const add=(label,key,fmt,prefix,suffix)=>{
+    if(!data[key])return;
+    const d=data[key];
+    const val=(prefix||'')+fmt(d.price)+(suffix||'');
+    const pct=d.changePct;
+    const color=pct>=0?'text-emerald-500':'text-red-500';
+    const sign=pct>=0?'+':'';
+    items.push(`<span class="text-[11px] text-gray-400 font-mono">${label} <span class="text-gray-200 font-medium">${val}</span> <span class="${color}">${sign}${pct.toFixed(2)}%</span></span>`);
+  };
+  add('S&P 500','sp500',fmtNum);
+  add('Dow','dow',fmtNum);
+  add('Nasdaq','nasdaq',fmtNum);
+  if(data.crypto&&data.crypto.bitcoin){
+    const b=data.crypto.bitcoin;const pct=b.usd_24h_change||0;
+    const color=pct>=0?'text-emerald-500':'text-red-500';
+    const sign=pct>=0?'+':'';
+    items.push(`<span class="text-[11px] text-gray-400 font-mono">BTC <span class="text-gray-200 font-medium">$${fmtNum(b.usd)}</span> <span class="${color}">${sign}${pct.toFixed(2)}%</span></span>`);
+  }
+  add('Gold','gold',fmtNum,'$');
+  add('WTI','wti',v=>v.toFixed(2),'$');
+  add('Brent','brent',v=>v.toFixed(2),'$');
+  add('VIX','vix',v=>v.toFixed(2));
+  add('10Y','tnx',v=>v.toFixed(2),'','%');
+  add('Nifty','nifty',fmtNum);
+  add('Nikkei','nikkei',fmtNum);
+  add('Shanghai','shanghai',fmtNum);
+  const html=items.join('\n');
+  el.innerHTML=html+'\n'+html;
+}
+
+// ========== UPDATE CHARTS ==========
+function updateSPChartData(history){
+  const labels=history.timestamps.map(ts=>{
+    const d=new Date(ts*1000);
+    return d.toLocaleDateString('en-US',{month:'short',day:'numeric'});
+  });
+  const data=history.closes;
+  spChart.data.labels=labels;
+  spChart.data.datasets[0].data=data;
+  const mn=Math.min(...data),mx=Math.max(...data);
+  spChart.options.scales.y.min=Math.floor(mn/50)*50;
+  spChart.options.scales.y.max=Math.ceil(mx/50)*50;
+  const down=data[data.length-1]<data[0];
+  spChart.data.datasets[0].borderColor=down?'#ef4444':'#10b981';
+  spChart.data.datasets[0].backgroundColor=function(ctx){
+    const g=ctx.chart.ctx.createLinearGradient(0,0,0,220);
+    const c=down?'239,68,68':'16,185,129';
+    g.addColorStop(0,'rgba('+c+',0.12)');g.addColorStop(1,'rgba('+c+',0)');return g;
+  };
+  spChart.update();
+}
+
+function updateYieldCurveData(data){
+  const cur=[...yieldChart.data.datasets[0].data];
+  if(data.irx) cur[1]=data.irx.price;
+  if(data.fvx) cur[6]=data.fvx.price;
+  if(data.tnx) cur[8]=data.tnx.price;
+  if(data.tyx) cur[10]=data.tyx.price;
+  if(data.irx&&data.fvx){
+    const s=cur[1],e=cur[6];
+    for(let i=1;i<5;i++) cur[1+i]=+(s+(e-s)*i/5).toFixed(2);
+  }
+  if(data.fvx&&data.tnx) cur[7]=+((cur[6]+cur[8])/2).toFixed(2);
+  if(data.tnx&&data.tyx) cur[9]=+((cur[8]+cur[10])/2).toFixed(2);
+  yieldChart.data.datasets[0].data=cur;
+  const mn=Math.min(...cur),mx=Math.max(...cur);
+  yieldChart.options.scales.y.min=Math.floor(mn*5)/5-0.2;
+  yieldChart.options.scales.y.max=Math.ceil(mx*5)/5+0.2;
+  yieldChart.update();
+}
+
+// ========== MASTER REFRESH ==========
+async function refreshAll(){
+  if(isRefreshing)return;
+  isRefreshing=true;
+
+  const btn=document.getElementById('refresh-btn');
+  const icon=document.getElementById('refresh-icon');
+  const status=document.getElementById('refresh-status');
+
+  btn.disabled=true;
+  btn.style.opacity='0.6';
+  icon.style.animation='spin 1s linear infinite';
+  status.textContent='Fetching live data...';
+  status.className='text-[10px] text-blue-500 font-medium transition-colors';
+
+  let results={};
+  let ok=0;
+
+  // Phase 1: No-key APIs (crypto, fear&greed, DXY)
+  status.textContent='Fetching crypto, DXY & sentiment...';
+  const [cryptoRes,fgRes,dxyRes]=await Promise.allSettled([fetchCrypto(),fetchFearGreed(),fetchDXY()]);
+  if(cryptoRes.status==='fulfilled'){ results.crypto=cryptoRes.value; ok++; }
+  if(fgRes.status==='fulfilled'){ results.fearGreed=fgRes.value; ok++; }
+  if(dxyRes.status==='fulfilled'){ results.dxy=dxyRes.value; ok++; }
+
+  // Phase 2: Finnhub APIs (requires API key)
+  if(FINNHUB_KEY){
+    status.textContent='Fetching market quotes...';
+    const quotes=await batchFHQuotes();
+    Object.assign(results,quotes);
+    ok+=Object.keys(quotes).length;
+
+    status.textContent='Fetching commodities & news...';
+    const [goldRes,oilRes,newsRes,histRes]=await Promise.allSettled([
+      fetchFHForex('OANDA:XAU_USD'),
+      fetchFHForex('OANDA:WTICO_USD'),
+      fetchFHNews(),
+      fetchSPHistory()
+    ]);
+    if(goldRes.status==='fulfilled'){ results.gold=goldRes.value; ok++; }
+    if(oilRes.status==='fulfilled'){ results.wti=oilRes.value; ok++; }
+    if(newsRes.status==='fulfilled'){ results.news=newsRes.value; ok++; }
+    if(histRes.status==='fulfilled'){ results.spHistory=histRes.value; ok++; }
+  }
+
+  const total=Object.keys(FH_QUOTES).length+7; // +crypto+fg+dxy+gold+oil+news+spHistory
+
+  // ---- UPDATE UI ----
+
+  // Ticker
+  updateTicker(results);
+
+  // Crypto & Safe Havens
+  if(results.crypto&&results.crypto.bitcoin){
+    const btc=results.crypto.bitcoin;
+    const btcPct=btc.usd_24h_change||0;
+    updateCard('BITCOIN / USD','$'+fmtNum(btc.usd)+' '+pctBadge(btcPct));
+    if(results.fearGreed){
+      const fg=results.fearGreed;
+      updateSub('BITCOIN / USD','Fear index: '+fg.value+' \u00b7 '+fg.value_classification);
+      const bar=cardMap['BITCOIN / USD']&&cardMap['BITCOIN / USD'].querySelector('[style*="width"]');
+      if(bar){
+        bar.style.width=fg.value+'%';
+        const v=parseInt(fg.value);
+        bar.className=bar.className.replace(/bg-(red|amber|emerald)-400/g,'');
+        bar.classList.add(v<=25?'bg-red-400':v<=50?'bg-amber-400':'bg-emerald-400');
+      }
+    }
+    if(results.crypto.ethereum){
+      const eth=results.crypto.ethereum;
+      updateSub('BITCOIN / USD','ETH: $'+fmtNum(eth.usd)+' | Fear: '+(results.fearGreed?results.fearGreed.value:'--'));
+    }
+  }
+  if(results.gold) updateCard('GOLD / USD','$'+fmtNum(results.gold.price)+' '+pctBadge(results.gold.changePct));
+  if(results.wti) updateCard('CRUDE OIL (WTI)','$'+results.wti.price.toFixed(2)+' '+pctBadge(results.wti.changePct));
+  if(results.dxy) updateCard('DXY (USD INDEX)',results.dxy.price.toFixed(1)+' '+pctBadge(results.dxy.changePct));
+
+  // Equities (via ETF proxies)
+  if(results.sp500) updateCard('S&P 500',fmtNum(results.sp500.price)+' '+pctBadge(results.sp500.changePct));
+  if(results.dow) updateCard('DOW 30',fmtNum(results.dow.price)+' '+pctBadge(results.dow.changePct));
+  if(results.nasdaq) updateCard('NASDAQ',fmtNum(results.nasdaq.price)+' '+pctBadge(results.nasdaq.changePct));
+  if(results.russell) updateCard('RUSSELL 2000',fmtNum(results.russell.price)+' '+pctBadge(results.russell.changePct));
+
+  // Global indices
+  if(results.nikkei){
+    const c=results.nikkei.changePct<0?'text-red-500':'text-gray-100';
+    updateCard('NIKKEI 225',fmtNum(results.nikkei.price)+' '+pctBadge(results.nikkei.changePct),{color:c});
+  }
+  if(results.nifty){
+    const c=results.nifty.changePct<0?'text-red-500':'text-gray-100';
+    updateCard('NIFTY 50',fmtNum(results.nifty.price)+' '+pctBadge(results.nifty.changePct),{color:c});
+  }
+  if(results.shanghai){
+    const c=results.shanghai.changePct<0?'text-red-500':'text-gray-100';
+    updateCard('SHANGHAI COMP.',fmtNum(results.shanghai.price)+' '+pctBadge(results.shanghai.changePct),{color:c});
+  }
+
+  // News
+  if(results.news) updateNews(results.news);
+
+  // Charts
+  if(results.spHistory) updateSPChartData(results.spHistory);
+
+  // Status
+  const now=new Date();
+  const timeStr=now.toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false});
+  if(ok===0){
+    status.textContent='All sources failed'+(!FINNHUB_KEY?' — add Finnhub key':'');
+    status.className='text-[10px] text-red-500 font-medium';
+  } else {
+    status.textContent=ok+'/'+total+' updated \u00b7 '+timeStr;
+    status.className=ok===total?'text-[10px] text-emerald-500 font-medium':'text-[10px] text-amber-500 font-medium';
+  }
+
+  isRefreshing=false;
+  btn.disabled=false;
+  btn.style.opacity='1';
+  icon.style.animation='';
+}
+</script>
+</body>
+</html>
