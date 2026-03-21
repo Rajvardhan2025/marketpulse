@@ -194,6 +194,157 @@ table{table-layout:fixed}
   <!-- CONTENT -->
   <div class="flex-1 overflow-y-auto overflow-x-hidden p-3 sm:p-6 space-y-5 sm:space-y-6 min-w-0">
 
+    <!-- ===== SECTION: US EQUITIES + S&P CHART ===== -->
+    <section id="sec-equities">
+      <div class="flex items-center gap-2 mb-3">
+        <div class="w-2 h-2 rounded-full bg-emerald-500"></div>
+        <h2 class="text-xs font-semibold text-gray-400 tracking-wider uppercase">US equity indices</h2>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="metric-card bg-slate-800 rounded-xl border border-slate-700 p-4"><div class="text-[10px] font-semibold text-gray-400 tracking-wide font-mono mb-1">S&P 500</div><div class="text-xl font-bold text-gray-100 flex items-baseline gap-2">6,594 <span class="text-[10px] font-semibold bg-red-900/30 text-red-400 px-1.5 py-0.5 rounded">-0.5%</span></div><div class="text-[11px] text-gray-400 mt-1">YTD: -3.2%</div></div>
+        <div class="metric-card bg-slate-800 rounded-xl border border-slate-700 p-4"><div class="text-[10px] font-semibold text-gray-400 tracking-wide font-mono mb-1">DOW 30</div><div class="text-xl font-bold text-gray-100 flex items-baseline gap-2">45,935 <span class="text-[10px] font-semibold bg-red-900/30 text-red-400 px-1.5 py-0.5 rounded">-0.6%</span></div></div>
+        <div class="metric-card bg-slate-800 rounded-xl border border-slate-700 p-4"><div class="text-[10px] font-semibold text-gray-400 tracking-wide font-mono mb-1">NASDAQ</div><div class="text-xl font-bold text-gray-100 flex items-baseline gap-2">22,025 <span class="text-[10px] font-semibold bg-red-900/30 text-red-400 px-1.5 py-0.5 rounded">-0.6%</span></div></div>
+        <div class="metric-card bg-slate-800 rounded-xl border border-slate-700 p-4"><div class="text-[10px] font-semibold text-gray-400 tracking-wide font-mono mb-1">RUSSELL 2000</div><div class="text-xl font-bold text-gray-100 flex items-baseline gap-2">2,465 <span class="text-[10px] font-semibold bg-red-900/30 text-red-400 px-1.5 py-0.5 rounded">-0.5%</span></div></div>
+      </div>
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-3 mt-3">
+        <div class="bg-slate-800 rounded-xl border border-slate-700 p-4 sm:p-5">
+          <div class="flex items-center justify-between mb-3">
+            <div class="text-[10px] font-semibold text-gray-400 tracking-wide font-mono">S&P 500</div>
+            <span class="text-[9px] font-semibold font-mono bg-emerald-900/30 text-emerald-400 px-2 py-0.5 rounded flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>1D LIVE</span>
+          </div>
+          <div style="position:relative;height:200px"><canvas id="spChart"></canvas></div>
+        </div>
+        <div class="bg-slate-800 rounded-xl border border-slate-700 p-4 sm:p-5">
+          <div class="flex items-center justify-between mb-3">
+            <div class="text-[10px] font-semibold text-gray-400 tracking-wide font-mono">NASDAQ</div>
+            <span class="text-[9px] font-semibold font-mono bg-emerald-900/30 text-emerald-400 px-2 py-0.5 rounded flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>1D LIVE</span>
+          </div>
+          <div style="position:relative;height:200px"><canvas id="nasdaqChart"></canvas></div>
+        </div>
+        <div class="bg-slate-800 rounded-xl border border-slate-700 p-4 sm:p-5">
+          <div class="flex items-center justify-between mb-3">
+            <div class="text-[10px] font-semibold text-gray-400 tracking-wide font-mono">NIFTY 50</div>
+            <span class="text-[9px] font-semibold font-mono bg-emerald-900/30 text-emerald-400 px-2 py-0.5 rounded flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>1D LIVE</span>
+          </div>
+          <div style="position:relative;height:200px"><canvas id="niftyChart"></canvas></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== HISTORICAL INDEX CHARTS ===== -->
+    <section id="sec-historical">
+      <div class="flex items-center gap-2 mb-3">
+        <div class="w-2 h-2 rounded-full bg-blue-500"></div>
+        <h2 class="text-xs font-semibold text-gray-400 tracking-wider uppercase">Historical index charts</h2>
+      </div>
+      <div class="bg-slate-800 rounded-xl border border-slate-700 p-4 sm:p-5">
+        <!-- Index selector + Overlay toggle -->
+        <div class="flex items-center justify-between flex-wrap gap-2 mb-3">
+          <div class="flex gap-2" id="hist-index-btns">
+            <button onclick="setHistIndex('NASDAQ')" class="hist-idx-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-900/40 text-blue-400 border border-blue-800/50 cursor-pointer transition-colors">NASDAQ</button>
+            <button onclick="setHistIndex('SP500')" class="hist-idx-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-gray-500 hover:text-gray-300 cursor-pointer transition-colors">S&P 500</button>
+            <button onclick="setHistIndex('NIFTY50')" class="hist-idx-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-gray-500 hover:text-gray-300 cursor-pointer transition-colors">NIFTY 50</button>
+          </div>
+          <label class="flex items-center gap-2 cursor-pointer select-none">
+            <span class="text-[10px] font-mono text-gray-500">OVERLAY ALL</span>
+            <div class="relative">
+              <input type="checkbox" id="hist-overlay-toggle" class="sr-only peer" onchange="renderHistChart()">
+              <div class="w-8 h-4 bg-slate-700 rounded-full peer-checked:bg-blue-600 transition-colors"></div>
+              <div class="absolute left-0.5 top-0.5 w-3 h-3 bg-gray-400 rounded-full peer-checked:translate-x-4 peer-checked:bg-white transition-transform"></div>
+            </div>
+          </label>
+        </div>
+        <!-- Timeframe selector -->
+        <div class="flex gap-1.5 mb-4 flex-wrap" id="hist-tf-btns">
+          <button onclick="setHistTF('5y')" class="hist-tf-btn px-3 py-1 rounded text-[11px] font-semibold bg-blue-900/40 text-blue-400 border border-blue-800/50 cursor-pointer transition-colors">5Y</button>
+          <button onclick="setHistTF('4y')" class="hist-tf-btn px-3 py-1 rounded text-[11px] font-medium text-gray-500 hover:text-gray-300 cursor-pointer transition-colors">4Y</button>
+          <button onclick="setHistTF('3y')" class="hist-tf-btn px-3 py-1 rounded text-[11px] font-medium text-gray-500 hover:text-gray-300 cursor-pointer transition-colors">3Y</button>
+          <button onclick="setHistTF('2y')" class="hist-tf-btn px-3 py-1 rounded text-[11px] font-medium text-gray-500 hover:text-gray-300 cursor-pointer transition-colors">2Y</button>
+          <button onclick="setHistTF('1y')" class="hist-tf-btn px-3 py-1 rounded text-[11px] font-medium text-gray-500 hover:text-gray-300 cursor-pointer transition-colors">1Y</button>
+          <button onclick="setHistTF('6m')" class="hist-tf-btn px-3 py-1 rounded text-[11px] font-medium text-gray-500 hover:text-gray-300 cursor-pointer transition-colors">6M</button>
+          <button onclick="setHistTF('3m')" class="hist-tf-btn px-3 py-1 rounded text-[11px] font-medium text-gray-500 hover:text-gray-300 cursor-pointer transition-colors">3M</button>
+          <button onclick="setHistTF('30d')" class="hist-tf-btn px-3 py-1 rounded text-[11px] font-medium text-gray-500 hover:text-gray-300 cursor-pointer transition-colors">30D</button>
+        </div>
+        <!-- Stats cards -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4" id="hist-stats">
+          <div class="bg-slate-900/60 rounded-lg p-3 border border-slate-700/50">
+            <div class="text-[9px] font-mono text-gray-500 mb-1">CURRENT</div>
+            <div class="text-sm font-bold text-gray-100 font-mono" id="hist-stat-current">—</div>
+          </div>
+          <div class="bg-slate-900/60 rounded-lg p-3 border border-slate-700/50">
+            <div class="text-[9px] font-mono text-gray-500 mb-1">PERIOD RETURN</div>
+            <div class="text-sm font-bold text-gray-100 font-mono" id="hist-stat-return">—</div>
+          </div>
+          <div class="bg-slate-900/60 rounded-lg p-3 border border-slate-700/50">
+            <div class="text-[9px] font-mono text-gray-500 mb-1">PERIOD HIGH</div>
+            <div class="text-sm font-bold text-gray-100 font-mono" id="hist-stat-high">—</div>
+          </div>
+          <div class="bg-slate-900/60 rounded-lg p-3 border border-slate-700/50">
+            <div class="text-[9px] font-mono text-gray-500 mb-1">PERIOD LOW</div>
+            <div class="text-sm font-bold text-gray-100 font-mono" id="hist-stat-low">—</div>
+          </div>
+        </div>
+        <!-- Chart -->
+        <div style="position:relative;height:300px"><canvas id="histChart"></canvas></div>
+      </div>
+    </section>
+
+    <!-- ===== TWO COL: NEWS + POLYMARKET ===== -->
+    <section class="grid grid-cols-1 lg:grid-cols-2 gap-4" id="sec-news">
+      <!-- NEWS -->
+      <div>
+        <div class="flex items-center justify-between mb-3 flex-wrap gap-2">
+          <div class="flex items-center gap-2">
+            <div class="w-2 h-2 rounded-full bg-red-500 pulse-dot"></div>
+            <h2 class="text-xs font-semibold text-gray-400 tracking-wider uppercase">Critical global news</h2>
+          </div>
+        </div>
+        <div id="news-container" class="bg-slate-800 rounded-xl border border-slate-700 divide-y divide-slate-700/50 overflow-hidden">
+          <div class="news-item p-3.5 border-l-[3px] border-l-red-400 cursor-pointer transition-colors">
+            <div class="text-[12.5px] text-gray-300 leading-relaxed"><span class="font-bold text-red-500">BREAKING</span> — Oil hits $119 as Iran strikes Qatar's Ras Laffan LNG facility. Israel hits South Pars. Strait of Hormuz largely blocked.</div>
+            <div class="text-[10px] text-gray-400 font-mono mt-1.5">CNBC / Al Jazeera · Mar 19-20</div>
+          </div>
+          <div class="news-item p-3.5 cursor-pointer transition-colors">
+            <div class="text-[12.5px] text-gray-300 leading-relaxed">Fed holds rates 3.50–3.75%. Dot plot: 1 cut in 2026. Powell says inflation not coming down as hoped. Warsh to replace in May.</div>
+            <div class="text-[10px] text-gray-400 font-mono mt-1.5">Federal Reserve / CNBC · Mar 18</div>
+          </div>
+          <div class="news-item p-3.5 cursor-pointer transition-colors">
+            <div class="text-[12.5px] text-gray-300 leading-relaxed">Asian markets crash: Nikkei -3.4%, KOSPI -3%, Shanghai -1.4%, Nifty -2.9%. Pentagon requests $200B additional war funding.</div>
+            <div class="text-[10px] text-gray-400 font-mono mt-1.5">Fortune / Business Standard · Mar 19-20</div>
+          </div>
+          <div class="news-item p-3.5 cursor-pointer transition-colors">
+            <div class="text-[12.5px] text-gray-300 leading-relaxed">BOJ holds rate at 0.75%. Takata dissents favoring 1% hike. Japan rejects Hormuz warship request from Trump.</div>
+            <div class="text-[10px] text-gray-400 font-mono mt-1.5">TradingEconomics · Mar 19</div>
+          </div>
+          <div class="news-item p-3.5 cursor-pointer transition-colors">
+            <div class="text-[12.5px] text-gray-300 leading-relaxed">IEA releases 400M barrels from strategic reserves. China taps own reserves processing 1M bbl/day over 6 weeks.</div>
+            <div class="text-[10px] text-gray-400 font-mono mt-1.5">Al Jazeera / Reuters · Mar 15-20</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- POLYMARKET -->
+      <div>
+        <div class="flex items-center justify-between mb-3 flex-wrap gap-2">
+          <div class="flex items-center gap-2">
+            <div class="w-2 h-2 rounded-full bg-violet-500"></div>
+            <h2 class="text-xs font-semibold text-gray-400 tracking-wider uppercase">Polymarket predictions</h2>
+          </div>
+          <span class="text-[10px] font-semibold tracking-wide bg-blue-900/30 text-blue-400 px-2.5 py-1 rounded-full">$540M+ VOL</span>
+        </div>
+        <div class="bg-slate-800 rounded-xl border border-slate-700 divide-y divide-slate-700/50 overflow-hidden">
+          <div class="flex items-center justify-between flex-wrap gap-1 px-3 sm:px-4 py-2.5 sm:py-3 hover:bg-slate-700 transition-colors"><span class="text-[12.5px] text-gray-300">Fed rate hike in 2026?</span><span class="text-[10px] font-semibold bg-red-900/30 text-red-400 px-2 py-0.5 rounded">17% Yes</span></div>
+          <div class="flex items-center justify-between flex-wrap gap-1 px-3 sm:px-4 py-2.5 sm:py-3 hover:bg-slate-700 transition-colors"><span class="text-[12.5px] text-gray-300">Fed rate cuts in 2026?</span><div class="flex gap-1.5"><span class="text-[10px] font-semibold bg-amber-900/30 text-amber-400 px-2 py-0.5 rounded">0 cuts: 35%</span><span class="text-[10px] font-semibold bg-gray-700 text-gray-500 px-2 py-0.5 rounded">1 cut: 30%</span></div></div>
+          <div class="flex items-center justify-between flex-wrap gap-1 px-3 sm:px-4 py-2.5 sm:py-3 hover:bg-slate-700 transition-colors"><span class="text-[12.5px] text-gray-300">Fed rate end of 2026?</span><div class="flex gap-1.5"><span class="text-[10px] font-semibold bg-blue-900/30 text-blue-400 px-2 py-0.5 rounded">3.50%: 28%</span><span class="text-[10px] font-semibold bg-gray-700 text-gray-500 px-2 py-0.5 rounded">3.25%: 24%</span></div></div>
+          <div class="flex items-center justify-between flex-wrap gap-1 px-3 sm:px-4 py-2.5 sm:py-3 hover:bg-slate-700 transition-colors"><span class="text-[12.5px] text-gray-300">BTC hits $90K in 2026?</span><span class="text-[10px] font-semibold bg-emerald-900/30 text-emerald-400 px-2 py-0.5 rounded">87% Yes</span></div>
+          <div class="flex items-center justify-between flex-wrap gap-1 px-3 sm:px-4 py-2.5 sm:py-3 hover:bg-slate-700 transition-colors"><span class="text-[12.5px] text-gray-300">BTC drops under $55K?</span><span class="text-[10px] font-semibold bg-red-900/30 text-red-400 px-2 py-0.5 rounded">73% Yes</span></div>
+          <div class="flex items-center justify-between flex-wrap gap-1 px-3 sm:px-4 py-2.5 sm:py-3 hover:bg-slate-700 transition-colors"><span class="text-[12.5px] text-gray-300">Fed emergency cut before 2027?</span><span class="text-[10px] font-semibold bg-gray-700 text-gray-500 px-2 py-0.5 rounded">~9% Yes</span></div>
+          <div class="flex items-center justify-between flex-wrap gap-1 px-3 sm:px-4 py-2.5 sm:py-3 hover:bg-slate-700 transition-colors"><span class="text-[12.5px] text-gray-300">US recession by Q4 2026?</span><span class="text-[10px] font-semibold bg-amber-900/30 text-amber-400 px-2 py-0.5 rounded">~12% Yes</span></div>
+          <div class="flex items-center justify-between flex-wrap gap-1 px-3 sm:px-4 py-2.5 sm:py-3 hover:bg-slate-700 transition-colors"><span class="text-[12.5px] text-gray-300">Gold outperforms BTC in H1?</span><span class="text-[10px] font-semibold bg-amber-900/30 text-amber-400 px-2 py-0.5 rounded">59% Yes</span></div>
+        </div>
+      </div>
+    </section>
+
     <!-- ===== SECTION: FED & MONETARY ===== -->
     <section id="sec-fed">
       <div class="flex items-center justify-between mb-3 flex-wrap gap-2">
@@ -201,7 +352,7 @@ table{table-layout:fixed}
           <div class="w-2 h-2 rounded-full bg-blue-500"></div>
           <h2 class="text-xs font-semibold text-gray-400 tracking-wider uppercase">US Federal Reserve & monetary policy</h2>
         </div>
-        <span class="text-[10px] font-semibold tracking-wide bg-amber-900/30 text-amber-400 px-2.5 py-1 rounded-full">FOMC MAR 18</span>
+        <span class="text-[10px] font-semibold tracking-wide bg-amber-900/30 text-amber-400 px-2.5 py-1 rounded-full">NEXT FOMC: MAY 6–7</span>
       </div>
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         <div class="metric-card bg-slate-800 rounded-xl border border-slate-700 p-4 relative overflow-hidden">
@@ -362,184 +513,6 @@ table{table-layout:fixed}
       </div>
     </section>
 
-    <!-- ===== SECTION: US EQUITIES + S&P CHART ===== -->
-    <section id="sec-equities">
-      <div class="flex items-center gap-2 mb-3">
-        <div class="w-2 h-2 rounded-full bg-emerald-500"></div>
-        <h2 class="text-xs font-semibold text-gray-400 tracking-wider uppercase">US equity indices</h2>
-      </div>
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-        <div class="metric-card bg-slate-800 rounded-xl border border-slate-700 p-4"><div class="text-[10px] font-semibold text-gray-400 tracking-wide font-mono mb-1">S&P 500</div><div class="text-xl font-bold text-gray-100 flex items-baseline gap-2">6,594 <span class="text-[10px] font-semibold bg-red-900/30 text-red-400 px-1.5 py-0.5 rounded">-0.5%</span></div><div class="text-[11px] text-gray-400 mt-1">YTD: -3.2%</div></div>
-        <div class="metric-card bg-slate-800 rounded-xl border border-slate-700 p-4"><div class="text-[10px] font-semibold text-gray-400 tracking-wide font-mono mb-1">DOW 30</div><div class="text-xl font-bold text-gray-100 flex items-baseline gap-2">45,935 <span class="text-[10px] font-semibold bg-red-900/30 text-red-400 px-1.5 py-0.5 rounded">-0.6%</span></div></div>
-        <div class="metric-card bg-slate-800 rounded-xl border border-slate-700 p-4"><div class="text-[10px] font-semibold text-gray-400 tracking-wide font-mono mb-1">NASDAQ</div><div class="text-xl font-bold text-gray-100 flex items-baseline gap-2">22,025 <span class="text-[10px] font-semibold bg-red-900/30 text-red-400 px-1.5 py-0.5 rounded">-0.6%</span></div></div>
-        <div class="metric-card bg-slate-800 rounded-xl border border-slate-700 p-4"><div class="text-[10px] font-semibold text-gray-400 tracking-wide font-mono mb-1">RUSSELL 2000</div><div class="text-xl font-bold text-gray-100 flex items-baseline gap-2">2,465 <span class="text-[10px] font-semibold bg-red-900/30 text-red-400 px-1.5 py-0.5 rounded">-0.5%</span></div></div>
-      </div>
-      <div class="grid grid-cols-1 lg:grid-cols-3 gap-3 mt-3">
-        <div class="bg-slate-800 rounded-xl border border-slate-700 p-4 sm:p-5">
-          <div class="flex items-center justify-between mb-3">
-            <div class="text-[10px] font-semibold text-gray-400 tracking-wide font-mono">S&P 500 (SPY)</div>
-            <div class="flex gap-1 chart-range-btns" data-chart="sp">
-              <button onclick="loadChart('sp','30D')" class="range-btn active text-[9px] px-1.5 py-0.5 rounded font-mono font-semibold bg-blue-900/40 text-blue-400 border border-blue-800/50 cursor-pointer transition-colors">30D</button>
-              <button onclick="loadChart('sp','3M')" class="range-btn text-[9px] px-1.5 py-0.5 rounded font-mono font-semibold text-gray-500 hover:text-gray-300 cursor-pointer transition-colors">3M</button>
-              <button onclick="loadChart('sp','6M')" class="range-btn text-[9px] px-1.5 py-0.5 rounded font-mono font-semibold text-gray-500 hover:text-gray-300 cursor-pointer transition-colors">6M</button>
-              <button onclick="loadChart('sp','1Y')" class="range-btn text-[9px] px-1.5 py-0.5 rounded font-mono font-semibold text-gray-500 hover:text-gray-300 cursor-pointer transition-colors">1Y</button>
-              <button onclick="loadChart('sp','2Y')" class="range-btn text-[9px] px-1.5 py-0.5 rounded font-mono font-semibold text-gray-500 hover:text-gray-300 cursor-pointer transition-colors">2Y</button>
-              <button onclick="loadChart('sp','3Y')" class="range-btn text-[9px] px-1.5 py-0.5 rounded font-mono font-semibold text-gray-500 hover:text-gray-300 cursor-pointer transition-colors">3Y</button>
-              <button onclick="loadChart('sp','4Y')" class="range-btn text-[9px] px-1.5 py-0.5 rounded font-mono font-semibold text-gray-500 hover:text-gray-300 cursor-pointer transition-colors">4Y</button>
-              <button onclick="loadChart('sp','5Y')" class="range-btn text-[9px] px-1.5 py-0.5 rounded font-mono font-semibold text-gray-500 hover:text-gray-300 cursor-pointer transition-colors">5Y</button>
-            </div>
-          </div>
-          <div style="position:relative;height:200px"><canvas id="spChart"></canvas></div>
-        </div>
-        <div class="bg-slate-800 rounded-xl border border-slate-700 p-4 sm:p-5">
-          <div class="flex items-center justify-between mb-3">
-            <div class="text-[10px] font-semibold text-gray-400 tracking-wide font-mono">NASDAQ (QQQ)</div>
-            <div class="flex gap-1 chart-range-btns" data-chart="nasdaq">
-              <button onclick="loadChart('nasdaq','30D')" class="range-btn active text-[9px] px-1.5 py-0.5 rounded font-mono font-semibold bg-blue-900/40 text-blue-400 border border-blue-800/50 cursor-pointer transition-colors">30D</button>
-              <button onclick="loadChart('nasdaq','3M')" class="range-btn text-[9px] px-1.5 py-0.5 rounded font-mono font-semibold text-gray-500 hover:text-gray-300 cursor-pointer transition-colors">3M</button>
-              <button onclick="loadChart('nasdaq','6M')" class="range-btn text-[9px] px-1.5 py-0.5 rounded font-mono font-semibold text-gray-500 hover:text-gray-300 cursor-pointer transition-colors">6M</button>
-              <button onclick="loadChart('nasdaq','1Y')" class="range-btn text-[9px] px-1.5 py-0.5 rounded font-mono font-semibold text-gray-500 hover:text-gray-300 cursor-pointer transition-colors">1Y</button>
-              <button onclick="loadChart('nasdaq','2Y')" class="range-btn text-[9px] px-1.5 py-0.5 rounded font-mono font-semibold text-gray-500 hover:text-gray-300 cursor-pointer transition-colors">2Y</button>
-              <button onclick="loadChart('nasdaq','3Y')" class="range-btn text-[9px] px-1.5 py-0.5 rounded font-mono font-semibold text-gray-500 hover:text-gray-300 cursor-pointer transition-colors">3Y</button>
-              <button onclick="loadChart('nasdaq','4Y')" class="range-btn text-[9px] px-1.5 py-0.5 rounded font-mono font-semibold text-gray-500 hover:text-gray-300 cursor-pointer transition-colors">4Y</button>
-              <button onclick="loadChart('nasdaq','5Y')" class="range-btn text-[9px] px-1.5 py-0.5 rounded font-mono font-semibold text-gray-500 hover:text-gray-300 cursor-pointer transition-colors">5Y</button>
-            </div>
-          </div>
-          <div style="position:relative;height:200px"><canvas id="nasdaqChart"></canvas></div>
-        </div>
-        <div class="bg-slate-800 rounded-xl border border-slate-700 p-4 sm:p-5">
-          <div class="flex items-center justify-between mb-3">
-            <div class="text-[10px] font-semibold text-gray-400 tracking-wide font-mono">NIFTY 50 (INDA)</div>
-            <div class="flex gap-1 chart-range-btns" data-chart="nifty">
-              <button onclick="loadChart('nifty','30D')" class="range-btn active text-[9px] px-1.5 py-0.5 rounded font-mono font-semibold bg-blue-900/40 text-blue-400 border border-blue-800/50 cursor-pointer transition-colors">30D</button>
-              <button onclick="loadChart('nifty','3M')" class="range-btn text-[9px] px-1.5 py-0.5 rounded font-mono font-semibold text-gray-500 hover:text-gray-300 cursor-pointer transition-colors">3M</button>
-              <button onclick="loadChart('nifty','6M')" class="range-btn text-[9px] px-1.5 py-0.5 rounded font-mono font-semibold text-gray-500 hover:text-gray-300 cursor-pointer transition-colors">6M</button>
-              <button onclick="loadChart('nifty','1Y')" class="range-btn text-[9px] px-1.5 py-0.5 rounded font-mono font-semibold text-gray-500 hover:text-gray-300 cursor-pointer transition-colors">1Y</button>
-              <button onclick="loadChart('nifty','2Y')" class="range-btn text-[9px] px-1.5 py-0.5 rounded font-mono font-semibold text-gray-500 hover:text-gray-300 cursor-pointer transition-colors">2Y</button>
-              <button onclick="loadChart('nifty','3Y')" class="range-btn text-[9px] px-1.5 py-0.5 rounded font-mono font-semibold text-gray-500 hover:text-gray-300 cursor-pointer transition-colors">3Y</button>
-              <button onclick="loadChart('nifty','4Y')" class="range-btn text-[9px] px-1.5 py-0.5 rounded font-mono font-semibold text-gray-500 hover:text-gray-300 cursor-pointer transition-colors">4Y</button>
-              <button onclick="loadChart('nifty','5Y')" class="range-btn text-[9px] px-1.5 py-0.5 rounded font-mono font-semibold text-gray-500 hover:text-gray-300 cursor-pointer transition-colors">5Y</button>
-            </div>
-          </div>
-          <div style="position:relative;height:200px"><canvas id="niftyChart"></canvas></div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ===== HISTORICAL INDEX CHARTS ===== -->
-    <section id="sec-historical" class="mt-6">
-      <div class="flex items-center gap-2 mb-3">
-        <div class="w-2 h-2 rounded-full bg-blue-500"></div>
-        <h2 class="text-xs font-semibold text-gray-400 tracking-wider uppercase">Historical index charts</h2>
-      </div>
-      <div class="bg-slate-800 rounded-xl border border-slate-700 p-4 sm:p-5">
-        <!-- Index selector + Overlay toggle -->
-        <div class="flex items-center justify-between flex-wrap gap-2 mb-3">
-          <div class="flex gap-2" id="hist-index-btns">
-            <button onclick="setHistIndex('NASDAQ')" class="hist-idx-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-900/40 text-blue-400 border border-blue-800/50 cursor-pointer transition-colors">NASDAQ</button>
-            <button onclick="setHistIndex('SP500')" class="hist-idx-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-gray-500 hover:text-gray-300 cursor-pointer transition-colors">S&P 500</button>
-            <button onclick="setHistIndex('NIFTY50')" class="hist-idx-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-gray-500 hover:text-gray-300 cursor-pointer transition-colors">NIFTY 50</button>
-          </div>
-          <label class="flex items-center gap-2 cursor-pointer select-none">
-            <span class="text-[10px] font-mono text-gray-500">OVERLAY ALL</span>
-            <div class="relative">
-              <input type="checkbox" id="hist-overlay-toggle" class="sr-only peer" onchange="renderHistChart()">
-              <div class="w-8 h-4 bg-slate-700 rounded-full peer-checked:bg-blue-600 transition-colors"></div>
-              <div class="absolute left-0.5 top-0.5 w-3 h-3 bg-gray-400 rounded-full peer-checked:translate-x-4 peer-checked:bg-white transition-transform"></div>
-            </div>
-          </label>
-        </div>
-        <!-- Timeframe selector -->
-        <div class="flex gap-1.5 mb-4 flex-wrap" id="hist-tf-btns">
-          <button onclick="setHistTF('5y')" class="hist-tf-btn px-3 py-1 rounded text-[11px] font-semibold bg-blue-900/40 text-blue-400 border border-blue-800/50 cursor-pointer transition-colors">5Y</button>
-          <button onclick="setHistTF('4y')" class="hist-tf-btn px-3 py-1 rounded text-[11px] font-medium text-gray-500 hover:text-gray-300 cursor-pointer transition-colors">4Y</button>
-          <button onclick="setHistTF('3y')" class="hist-tf-btn px-3 py-1 rounded text-[11px] font-medium text-gray-500 hover:text-gray-300 cursor-pointer transition-colors">3Y</button>
-          <button onclick="setHistTF('2y')" class="hist-tf-btn px-3 py-1 rounded text-[11px] font-medium text-gray-500 hover:text-gray-300 cursor-pointer transition-colors">2Y</button>
-          <button onclick="setHistTF('1y')" class="hist-tf-btn px-3 py-1 rounded text-[11px] font-medium text-gray-500 hover:text-gray-300 cursor-pointer transition-colors">1Y</button>
-          <button onclick="setHistTF('6m')" class="hist-tf-btn px-3 py-1 rounded text-[11px] font-medium text-gray-500 hover:text-gray-300 cursor-pointer transition-colors">6M</button>
-          <button onclick="setHistTF('3m')" class="hist-tf-btn px-3 py-1 rounded text-[11px] font-medium text-gray-500 hover:text-gray-300 cursor-pointer transition-colors">3M</button>
-          <button onclick="setHistTF('30d')" class="hist-tf-btn px-3 py-1 rounded text-[11px] font-medium text-gray-500 hover:text-gray-300 cursor-pointer transition-colors">30D</button>
-        </div>
-        <!-- Stats cards -->
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4" id="hist-stats">
-          <div class="bg-slate-900/60 rounded-lg p-3 border border-slate-700/50">
-            <div class="text-[9px] font-mono text-gray-500 mb-1">CURRENT</div>
-            <div class="text-sm font-bold text-gray-100 font-mono" id="hist-stat-current">—</div>
-          </div>
-          <div class="bg-slate-900/60 rounded-lg p-3 border border-slate-700/50">
-            <div class="text-[9px] font-mono text-gray-500 mb-1">PERIOD RETURN</div>
-            <div class="text-sm font-bold text-gray-100 font-mono" id="hist-stat-return">—</div>
-          </div>
-          <div class="bg-slate-900/60 rounded-lg p-3 border border-slate-700/50">
-            <div class="text-[9px] font-mono text-gray-500 mb-1">PERIOD HIGH</div>
-            <div class="text-sm font-bold text-gray-100 font-mono" id="hist-stat-high">—</div>
-          </div>
-          <div class="bg-slate-900/60 rounded-lg p-3 border border-slate-700/50">
-            <div class="text-[9px] font-mono text-gray-500 mb-1">PERIOD LOW</div>
-            <div class="text-sm font-bold text-gray-100 font-mono" id="hist-stat-low">—</div>
-          </div>
-        </div>
-        <!-- Chart -->
-        <div style="position:relative;height:300px"><canvas id="histChart"></canvas></div>
-      </div>
-    </section>
-
-    <!-- ===== TWO COL: NEWS + POLYMARKET ===== -->
-    <section class="grid grid-cols-1 lg:grid-cols-2 gap-4" id="sec-news">
-      <!-- NEWS -->
-      <div>
-        <div class="flex items-center justify-between mb-3 flex-wrap gap-2">
-          <div class="flex items-center gap-2">
-            <div class="w-2 h-2 rounded-full bg-red-500 pulse-dot"></div>
-            <h2 class="text-xs font-semibold text-gray-400 tracking-wider uppercase">Critical global news</h2>
-          </div>
-        </div>
-        <div id="news-container" class="bg-slate-800 rounded-xl border border-slate-700 divide-y divide-slate-700/50 overflow-hidden">
-          <div class="news-item p-3.5 border-l-[3px] border-l-red-400 cursor-pointer transition-colors">
-            <div class="text-[12.5px] text-gray-300 leading-relaxed"><span class="font-bold text-red-500">BREAKING</span> — Oil hits $119 as Iran strikes Qatar's Ras Laffan LNG facility. Israel hits South Pars. Strait of Hormuz largely blocked.</div>
-            <div class="text-[10px] text-gray-400 font-mono mt-1.5">CNBC / Al Jazeera · Mar 19-20</div>
-          </div>
-          <div class="news-item p-3.5 cursor-pointer transition-colors">
-            <div class="text-[12.5px] text-gray-300 leading-relaxed">Fed holds rates 3.50–3.75%. Dot plot: 1 cut in 2026. Powell says inflation not coming down as hoped. Warsh to replace in May.</div>
-            <div class="text-[10px] text-gray-400 font-mono mt-1.5">Federal Reserve / CNBC · Mar 18</div>
-          </div>
-          <div class="news-item p-3.5 cursor-pointer transition-colors">
-            <div class="text-[12.5px] text-gray-300 leading-relaxed">Asian markets crash: Nikkei -3.4%, KOSPI -3%, Shanghai -1.4%, Nifty -2.9%. Pentagon requests $200B additional war funding.</div>
-            <div class="text-[10px] text-gray-400 font-mono mt-1.5">Fortune / Business Standard · Mar 19-20</div>
-          </div>
-          <div class="news-item p-3.5 cursor-pointer transition-colors">
-            <div class="text-[12.5px] text-gray-300 leading-relaxed">BOJ holds rate at 0.75%. Takata dissents favoring 1% hike. Japan rejects Hormuz warship request from Trump.</div>
-            <div class="text-[10px] text-gray-400 font-mono mt-1.5">TradingEconomics · Mar 19</div>
-          </div>
-          <div class="news-item p-3.5 cursor-pointer transition-colors">
-            <div class="text-[12.5px] text-gray-300 leading-relaxed">IEA releases 400M barrels from strategic reserves. China taps own reserves processing 1M bbl/day over 6 weeks.</div>
-            <div class="text-[10px] text-gray-400 font-mono mt-1.5">Al Jazeera / Reuters · Mar 15-20</div>
-          </div>
-        </div>
-      </div>
-
-      <!-- POLYMARKET -->
-      <div>
-        <div class="flex items-center justify-between mb-3 flex-wrap gap-2">
-          <div class="flex items-center gap-2">
-            <div class="w-2 h-2 rounded-full bg-violet-500"></div>
-            <h2 class="text-xs font-semibold text-gray-400 tracking-wider uppercase">Polymarket predictions</h2>
-          </div>
-          <span class="text-[10px] font-semibold tracking-wide bg-blue-900/30 text-blue-400 px-2.5 py-1 rounded-full">$540M+ VOL</span>
-        </div>
-        <div class="bg-slate-800 rounded-xl border border-slate-700 divide-y divide-slate-700/50 overflow-hidden">
-          <div class="flex items-center justify-between flex-wrap gap-1 px-3 sm:px-4 py-2.5 sm:py-3 hover:bg-slate-700 transition-colors"><span class="text-[12.5px] text-gray-300">Fed rate hike in 2026?</span><span class="text-[10px] font-semibold bg-red-900/30 text-red-400 px-2 py-0.5 rounded">17% Yes</span></div>
-          <div class="flex items-center justify-between flex-wrap gap-1 px-3 sm:px-4 py-2.5 sm:py-3 hover:bg-slate-700 transition-colors"><span class="text-[12.5px] text-gray-300">Fed rate cuts in 2026?</span><div class="flex gap-1.5"><span class="text-[10px] font-semibold bg-amber-900/30 text-amber-400 px-2 py-0.5 rounded">0 cuts: 35%</span><span class="text-[10px] font-semibold bg-gray-700 text-gray-500 px-2 py-0.5 rounded">1 cut: 30%</span></div></div>
-          <div class="flex items-center justify-between flex-wrap gap-1 px-3 sm:px-4 py-2.5 sm:py-3 hover:bg-slate-700 transition-colors"><span class="text-[12.5px] text-gray-300">Fed rate end of 2026?</span><div class="flex gap-1.5"><span class="text-[10px] font-semibold bg-blue-900/30 text-blue-400 px-2 py-0.5 rounded">3.50%: 28%</span><span class="text-[10px] font-semibold bg-gray-700 text-gray-500 px-2 py-0.5 rounded">3.25%: 24%</span></div></div>
-          <div class="flex items-center justify-between flex-wrap gap-1 px-3 sm:px-4 py-2.5 sm:py-3 hover:bg-slate-700 transition-colors"><span class="text-[12.5px] text-gray-300">BTC hits $90K in 2026?</span><span class="text-[10px] font-semibold bg-emerald-900/30 text-emerald-400 px-2 py-0.5 rounded">87% Yes</span></div>
-          <div class="flex items-center justify-between flex-wrap gap-1 px-3 sm:px-4 py-2.5 sm:py-3 hover:bg-slate-700 transition-colors"><span class="text-[12.5px] text-gray-300">BTC drops under $55K?</span><span class="text-[10px] font-semibold bg-red-900/30 text-red-400 px-2 py-0.5 rounded">73% Yes</span></div>
-          <div class="flex items-center justify-between flex-wrap gap-1 px-3 sm:px-4 py-2.5 sm:py-3 hover:bg-slate-700 transition-colors"><span class="text-[12.5px] text-gray-300">Fed emergency cut before 2027?</span><span class="text-[10px] font-semibold bg-gray-700 text-gray-500 px-2 py-0.5 rounded">~9% Yes</span></div>
-          <div class="flex items-center justify-between flex-wrap gap-1 px-3 sm:px-4 py-2.5 sm:py-3 hover:bg-slate-700 transition-colors"><span class="text-[12.5px] text-gray-300">US recession by Q4 2026?</span><span class="text-[10px] font-semibold bg-amber-900/30 text-amber-400 px-2 py-0.5 rounded">~12% Yes</span></div>
-          <div class="flex items-center justify-between flex-wrap gap-1 px-3 sm:px-4 py-2.5 sm:py-3 hover:bg-slate-700 transition-colors"><span class="text-[12.5px] text-gray-300">Gold outperforms BTC in H1?</span><span class="text-[10px] font-semibold bg-amber-900/30 text-amber-400 px-2 py-0.5 rounded">59% Yes</span></div>
-        </div>
-      </div>
-    </section>
-
     <!-- ===== SIGNAL MATRIX ===== -->
     <section id="sec-matrix">
       <div class="flex items-center justify-between mb-3 flex-wrap gap-2">
@@ -667,63 +640,29 @@ const yieldChart = new Chart(document.getElementById('yieldChart'),{
   }
 });
 
-const spLabels=[];for(let i=0;i<30;i++){const d=new Date(2026,1,19+i);spLabels.push(d.toLocaleDateString('en-US',{month:'short',day:'numeric'}));}
-const spChart = new Chart(document.getElementById('spChart'),{
-  type:'line',
-  data:{labels:spLabels,datasets:[{
-    data:[6820,6810,6795,6780,6750,6730,6720,6700,6680,6650,6640,6660,6680,6700,6710,6690,6670,6650,6620,6600,6580,6610,6630,6640,6660,6650,6630,6610,6594,6594],
-    borderColor:'#ef4444',
-    backgroundColor:function(ctx){const g=ctx.chart.ctx.createLinearGradient(0,0,0,220);g.addColorStop(0,'rgba(239,68,68,0.12)');g.addColorStop(1,'rgba(239,68,68,0)');return g;},
-    fill:true,tension:0.3,pointRadius:0,borderWidth:2
-  }]},
-  options:{
-    responsive:true,maintainAspectRatio:false,
-    plugins:{legend:{display:false}},
-    scales:{
-      x:{grid:{display:false},ticks:{color:'#9ca3af'},ticks:{color:'#9ca3af',font:{family:'JetBrains Mono',size:9},maxTicksLimit:8}},
-      y:{grid:{color:'rgba(255,255,255,0.06)'},ticks:{color:'#9ca3af',font:{family:'JetBrains Mono',size:10},callback:v=>v.toLocaleString()},min:6500,max:6850}
-    },
-    interaction:{intersect:false,mode:'index'}
-  }
-});
-
-const nasdaqChart = new Chart(document.getElementById('nasdaqChart'),{
-  type:'line',
-  data:{labels:spLabels,datasets:[{
-    data:[20200,20150,20050,19950,19850,19700,19650,19500,19400,19300,19250,19350,19450,19500,19550,19400,19300,19200,19050,18900,18800,18950,19050,19100,19200,19150,19050,18950,18850,18850],
-    borderColor:'#8b5cf6',
-    backgroundColor:function(ctx){const g=ctx.chart.ctx.createLinearGradient(0,0,0,220);g.addColorStop(0,'rgba(139,92,246,0.12)');g.addColorStop(1,'rgba(139,92,246,0)');return g;},
-    fill:true,tension:0.3,pointRadius:0,borderWidth:2
-  }]},
-  options:{
-    responsive:true,maintainAspectRatio:false,
-    plugins:{legend:{display:false}},
-    scales:{
-      x:{grid:{display:false},ticks:{color:'#9ca3af',font:{family:'JetBrains Mono',size:9},maxTicksLimit:8}},
-      y:{grid:{color:'rgba(255,255,255,0.06)'},ticks:{color:'#9ca3af',font:{family:'JetBrains Mono',size:10},callback:v=>v.toLocaleString()},min:18500,max:20500}
-    },
-    interaction:{intersect:false,mode:'index'}
-  }
-});
-
-const niftyChart = new Chart(document.getElementById('niftyChart'),{
-  type:'line',
-  data:{labels:spLabels,datasets:[{
-    data:[52,52,51.8,51.5,51.2,51,50.8,50.5,50.3,50,49.8,50,50.2,50.5,50.7,50.4,50.2,50,49.7,49.5,49.3,49.5,49.7,49.8,50,49.9,49.7,49.5,49.3,49.3],
-    borderColor:'#f59e0b',
-    backgroundColor:function(ctx){const g=ctx.chart.ctx.createLinearGradient(0,0,0,220);g.addColorStop(0,'rgba(245,158,11,0.12)');g.addColorStop(1,'rgba(245,158,11,0)');return g;},
-    fill:true,tension:0.3,pointRadius:0,borderWidth:2
-  }]},
-  options:{
-    responsive:true,maintainAspectRatio:false,
-    plugins:{legend:{display:false}},
-    scales:{
-      x:{grid:{display:false},ticks:{color:'#9ca3af',font:{family:'JetBrains Mono',size:9},maxTicksLimit:8}},
-      y:{grid:{color:'rgba(255,255,255,0.06)'},ticks:{color:'#9ca3af',font:{family:'JetBrains Mono',size:10},callback:v=>v.toLocaleString()},min:48,max:53}
-    },
-    interaction:{intersect:false,mode:'index'}
-  }
-});
+function makeIntradayChart(canvasId, color){
+  return new Chart(document.getElementById(canvasId),{
+    type:'line',
+    data:{labels:[],datasets:[{
+      data:[],
+      borderColor:color,
+      backgroundColor:'transparent',
+      fill:true,tension:0.3,pointRadius:0,borderWidth:2
+    }]},
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false}},
+      scales:{
+        x:{grid:{display:false},ticks:{color:'#9ca3af',font:{family:'JetBrains Mono',size:9},maxTicksLimit:8}},
+        y:{grid:{color:'rgba(255,255,255,0.06)'},ticks:{color:'#9ca3af',font:{family:'JetBrains Mono',size:10},callback:v=>v.toLocaleString()}}
+      },
+      interaction:{intersect:false,mode:'index'}
+    }
+  });
+}
+const spChart = makeIntradayChart('spChart','#10b981');
+const nasdaqChart = makeIntradayChart('nasdaqChart','#8b5cf6');
+const niftyChart = makeIntradayChart('niftyChart','#f59e0b');
 
 // ========== HISTORICAL INDEX CHARTS (Yahoo Finance data via yfinance) ==========
 const INDEX_DATA = {"NASDAQ":{"5y":[{"date":"2021-04-01","close":13962.68},{"date":"2021-05-01","close":13748.74},{"date":"2021-06-01","close":14503.95},{"date":"2021-07-01","close":14672.68},{"date":"2021-08-01","close":15259.24},{"date":"2021-09-01","close":14448.58},{"date":"2021-10-01","close":15498.39},{"date":"2021-11-01","close":15537.69},{"date":"2021-12-01","close":15644.97},{"date":"2022-01-01","close":14239.88},{"date":"2022-02-01","close":13751.4},{"date":"2022-03-01","close":14220.52},{"date":"2022-04-01","close":12334.64},{"date":"2022-05-01","close":12081.39},{"date":"2022-06-01","close":11028.74},{"date":"2022-07-01","close":12390.69},{"date":"2022-08-01","close":11816.2},{"date":"2022-09-01","close":10575.62},{"date":"2022-10-01","close":10988.15},{"date":"2022-11-01","close":11468.0},{"date":"2022-12-01","close":10466.48},{"date":"2023-01-01","close":11584.55},{"date":"2023-02-01","close":11455.54},{"date":"2023-03-01","close":12221.91},{"date":"2023-04-01","close":12226.58},{"date":"2023-05-01","close":12935.29},{"date":"2023-06-01","close":13787.92},{"date":"2023-07-01","close":14346.02},{"date":"2023-08-01","close":14034.97},{"date":"2023-09-01","close":13219.32},{"date":"2023-10-01","close":12851.24},{"date":"2023-11-01","close":14226.22},{"date":"2023-12-01","close":15011.35},{"date":"2024-01-01","close":15164.01},{"date":"2024-02-01","close":16091.92},{"date":"2024-03-01","close":16379.46},{"date":"2024-04-01","close":15657.82},{"date":"2024-05-01","close":16735.02},{"date":"2024-06-01","close":17732.6},{"date":"2024-07-01","close":17599.4},{"date":"2024-08-01","close":17713.62},{"date":"2024-09-01","close":18189.17},{"date":"2024-10-01","close":18095.15},{"date":"2024-11-01","close":19218.17},{"date":"2024-12-01","close":19310.79},{"date":"2025-01-01","close":19627.44},{"date":"2025-02-01","close":18847.28},{"date":"2025-03-01","close":17299.29},{"date":"2025-04-01","close":17446.34},{"date":"2025-05-01","close":19113.77},{"date":"2025-06-01","close":20369.73},{"date":"2025-07-01","close":21122.45},{"date":"2025-08-01","close":21455.55},{"date":"2025-09-01","close":22660.01},{"date":"2025-10-01","close":23724.96},{"date":"2025-11-01","close":23365.69},{"date":"2025-12-01","close":23241.99},{"date":"2026-01-01","close":23461.82},{"date":"2026-02-01","close":22668.21},{"date":"2026-03-01","close":21647.61}],"4y":[{"date":"2022-04-01","close":12334.64},{"date":"2022-05-01","close":12081.39},{"date":"2022-06-01","close":11028.74},{"date":"2022-07-01","close":12390.69},{"date":"2022-08-01","close":11816.2},{"date":"2022-09-01","close":10575.62},{"date":"2022-10-01","close":10988.15},{"date":"2022-11-01","close":11468.0},{"date":"2022-12-01","close":10466.48},{"date":"2023-01-01","close":11584.55},{"date":"2023-02-01","close":11455.54},{"date":"2023-03-01","close":12221.91},{"date":"2023-04-01","close":12226.58},{"date":"2023-05-01","close":12935.29},{"date":"2023-06-01","close":13787.92},{"date":"2023-07-01","close":14346.02},{"date":"2023-08-01","close":14034.97},{"date":"2023-09-01","close":13219.32},{"date":"2023-10-01","close":12851.24},{"date":"2023-11-01","close":14226.22},{"date":"2023-12-01","close":15011.35},{"date":"2024-01-01","close":15164.01},{"date":"2024-02-01","close":16091.92},{"date":"2024-03-01","close":16379.46},{"date":"2024-04-01","close":15657.82},{"date":"2024-05-01","close":16735.02},{"date":"2024-06-01","close":17732.6},{"date":"2024-07-01","close":17599.4},{"date":"2024-08-01","close":17713.62},{"date":"2024-09-01","close":18189.17},{"date":"2024-10-01","close":18095.15},{"date":"2024-11-01","close":19218.17},{"date":"2024-12-01","close":19310.79},{"date":"2025-01-01","close":19627.44},{"date":"2025-02-01","close":18847.28},{"date":"2025-03-01","close":17299.29},{"date":"2025-04-01","close":17446.34},{"date":"2025-05-01","close":19113.77},{"date":"2025-06-01","close":20369.73},{"date":"2025-07-01","close":21122.45},{"date":"2025-08-01","close":21455.55},{"date":"2025-09-01","close":22660.01},{"date":"2025-10-01","close":23724.96},{"date":"2025-11-01","close":23365.69},{"date":"2025-12-01","close":23241.99},{"date":"2026-01-01","close":23461.82},{"date":"2026-02-01","close":22668.21},{"date":"2026-03-01","close":21647.61}],"3y":[{"date":"2023-04-01","close":12226.58},{"date":"2023-05-01","close":12935.29},{"date":"2023-06-01","close":13787.92},{"date":"2023-07-01","close":14346.02},{"date":"2023-08-01","close":14034.97},{"date":"2023-09-01","close":13219.32},{"date":"2023-10-01","close":12851.24},{"date":"2023-11-01","close":14226.22},{"date":"2023-12-01","close":15011.35},{"date":"2024-01-01","close":15164.01},{"date":"2024-02-01","close":16091.92},{"date":"2024-03-01","close":16379.46},{"date":"2024-04-01","close":15657.82},{"date":"2024-05-01","close":16735.02},{"date":"2024-06-01","close":17732.6},{"date":"2024-07-01","close":17599.4},{"date":"2024-08-01","close":17713.62},{"date":"2024-09-01","close":18189.17},{"date":"2024-10-01","close":18095.15},{"date":"2024-11-01","close":19218.17},{"date":"2024-12-01","close":19310.79},{"date":"2025-01-01","close":19627.44},{"date":"2025-02-01","close":18847.28},{"date":"2025-03-01","close":17299.29},{"date":"2025-04-01","close":17446.34},{"date":"2025-05-01","close":19113.77},{"date":"2025-06-01","close":20369.73},{"date":"2025-07-01","close":21122.45},{"date":"2025-08-01","close":21455.55},{"date":"2025-09-01","close":22660.01},{"date":"2025-10-01","close":23724.96},{"date":"2025-11-01","close":23365.69},{"date":"2025-12-01","close":23241.99},{"date":"2026-01-01","close":23461.82},{"date":"2026-02-01","close":22668.21},{"date":"2026-03-01","close":21647.61}],"2y":[{"date":"2024-04-01","close":15657.82},{"date":"2024-05-01","close":16735.02},{"date":"2024-06-01","close":17732.6},{"date":"2024-07-01","close":17599.4},{"date":"2024-08-01","close":17713.62},{"date":"2024-09-01","close":18189.17},{"date":"2024-10-01","close":18095.15},{"date":"2024-11-01","close":19218.17},{"date":"2024-12-01","close":19310.79},{"date":"2025-01-01","close":19627.44},{"date":"2025-02-01","close":18847.28},{"date":"2025-03-01","close":17299.29},{"date":"2025-04-01","close":17446.34},{"date":"2025-05-01","close":19113.77},{"date":"2025-06-01","close":20369.73},{"date":"2025-07-01","close":21122.45},{"date":"2025-08-01","close":21455.55},{"date":"2025-09-01","close":22660.01},{"date":"2025-10-01","close":23724.96},{"date":"2025-11-01","close":23365.69},{"date":"2025-12-01","close":23241.99},{"date":"2026-01-01","close":23461.82},{"date":"2026-02-01","close":22668.21},{"date":"2026-03-01","close":21647.61}],"1y":[{"date":"2025-04-01","close":17446.34},{"date":"2025-05-01","close":19113.77},{"date":"2025-06-01","close":20369.73},{"date":"2025-07-01","close":21122.45},{"date":"2025-08-01","close":21455.55},{"date":"2025-09-01","close":22660.01},{"date":"2025-10-01","close":23724.96},{"date":"2025-11-01","close":23365.69},{"date":"2025-12-01","close":23241.99},{"date":"2026-01-01","close":23461.82},{"date":"2026-02-01","close":22668.21},{"date":"2026-03-01","close":21647.61}],"6m":[{"date":"2025-09-15","close":22631.48},{"date":"2025-09-22","close":22484.07},{"date":"2025-09-29","close":22780.51},{"date":"2025-10-06","close":22204.43},{"date":"2025-10-13","close":22679.97},{"date":"2025-10-20","close":23204.87},{"date":"2025-10-27","close":23724.96},{"date":"2025-11-03","close":23004.54},{"date":"2025-11-10","close":22900.59},{"date":"2025-11-17","close":22273.08},{"date":"2025-11-24","close":23365.69},{"date":"2025-12-01","close":23578.13},{"date":"2025-12-08","close":23195.17},{"date":"2025-12-15","close":23307.62},{"date":"2025-12-22","close":23593.1},{"date":"2025-12-29","close":23235.63},{"date":"2026-01-05","close":23671.35},{"date":"2026-01-12","close":23515.39},{"date":"2026-01-19","close":23501.24},{"date":"2026-01-26","close":23461.82},{"date":"2026-02-02","close":23031.21},{"date":"2026-02-09","close":22546.67},{"date":"2026-02-16","close":22886.07},{"date":"2026-02-23","close":22668.21},{"date":"2026-03-02","close":22387.68},{"date":"2026-03-09","close":22105.36},{"date":"2026-03-16","close":21647.61}],"3m":[{"date":"2025-12-22","close":23593.1},{"date":"2025-12-29","close":23235.63},{"date":"2026-01-05","close":23671.35},{"date":"2026-01-12","close":23515.39},{"date":"2026-01-19","close":23501.24},{"date":"2026-01-26","close":23461.82},{"date":"2026-02-02","close":23031.21},{"date":"2026-02-09","close":22546.67},{"date":"2026-02-16","close":22886.07},{"date":"2026-02-23","close":22668.21},{"date":"2026-03-02","close":22387.68},{"date":"2026-03-09","close":22105.36},{"date":"2026-03-16","close":21647.61}],"30d":[{"date":"2026-02-19","close":22682.73},{"date":"2026-02-20","close":22886.07},{"date":"2026-02-23","close":22627.27},{"date":"2026-02-24","close":22863.68},{"date":"2026-02-25","close":23152.08},{"date":"2026-02-26","close":22878.38},{"date":"2026-02-27","close":22668.21},{"date":"2026-03-02","close":22748.86},{"date":"2026-03-03","close":22516.69},{"date":"2026-03-04","close":22807.48},{"date":"2026-03-05","close":22748.99},{"date":"2026-03-06","close":22387.68},{"date":"2026-03-09","close":22695.95},{"date":"2026-03-10","close":22697.1},{"date":"2026-03-11","close":22716.13},{"date":"2026-03-12","close":22311.98},{"date":"2026-03-13","close":22105.36},{"date":"2026-03-16","close":22374.18},{"date":"2026-03-17","close":22479.53},{"date":"2026-03-18","close":22152.42},{"date":"2026-03-19","close":22090.69},{"date":"2026-03-20","close":21647.61}]},"SP500":{"5y":[{"date":"2021-04-01","close":4181.17},{"date":"2021-05-01","close":4204.11},{"date":"2021-06-01","close":4297.5},{"date":"2021-07-01","close":4395.26},{"date":"2021-08-01","close":4522.68},{"date":"2021-09-01","close":4307.54},{"date":"2021-10-01","close":4605.38},{"date":"2021-11-01","close":4567.0},{"date":"2021-12-01","close":4766.18},{"date":"2022-01-01","close":4515.55},{"date":"2022-02-01","close":4373.94},{"date":"2022-03-01","close":4530.41},{"date":"2022-04-01","close":4131.93},{"date":"2022-05-01","close":4132.15},{"date":"2022-06-01","close":3785.38},{"date":"2022-07-01","close":4130.29},{"date":"2022-08-01","close":3955.0},{"date":"2022-09-01","close":3585.62},{"date":"2022-10-01","close":3871.98},{"date":"2022-11-01","close":4080.11},{"date":"2022-12-01","close":3839.5},{"date":"2023-01-01","close":4076.6},{"date":"2023-02-01","close":3970.15},{"date":"2023-03-01","close":4109.31},{"date":"2023-04-01","close":4169.48},{"date":"2023-05-01","close":4179.83},{"date":"2023-06-01","close":4450.38},{"date":"2023-07-01","close":4588.96},{"date":"2023-08-01","close":4507.66},{"date":"2023-09-01","close":4288.05},{"date":"2023-10-01","close":4193.8},{"date":"2023-11-01","close":4567.8},{"date":"2023-12-01","close":4769.83},{"date":"2024-01-01","close":4845.65},{"date":"2024-02-01","close":5096.27},{"date":"2024-03-01","close":5254.35},{"date":"2024-04-01","close":5035.69},{"date":"2024-05-01","close":5277.51},{"date":"2024-06-01","close":5460.48},{"date":"2024-07-01","close":5522.3},{"date":"2024-08-01","close":5648.4},{"date":"2024-09-01","close":5762.48},{"date":"2024-10-01","close":5705.45},{"date":"2024-11-01","close":6032.38},{"date":"2024-12-01","close":5881.63},{"date":"2025-01-01","close":6040.53},{"date":"2025-02-01","close":5954.5},{"date":"2025-03-01","close":5611.85},{"date":"2025-04-01","close":5569.06},{"date":"2025-05-01","close":5911.69},{"date":"2025-06-01","close":6204.95},{"date":"2025-07-01","close":6339.39},{"date":"2025-08-01","close":6460.26},{"date":"2025-09-01","close":6688.46},{"date":"2025-10-01","close":6840.2},{"date":"2025-11-01","close":6849.09},{"date":"2025-12-01","close":6845.5},{"date":"2026-01-01","close":6939.03},{"date":"2026-02-01","close":6878.88},{"date":"2026-03-01","close":6506.48}],"4y":[{"date":"2022-04-01","close":4131.93},{"date":"2022-05-01","close":4132.15},{"date":"2022-06-01","close":3785.38},{"date":"2022-07-01","close":4130.29},{"date":"2022-08-01","close":3955.0},{"date":"2022-09-01","close":3585.62},{"date":"2022-10-01","close":3871.98},{"date":"2022-11-01","close":4080.11},{"date":"2022-12-01","close":3839.5},{"date":"2023-01-01","close":4076.6},{"date":"2023-02-01","close":3970.15},{"date":"2023-03-01","close":4109.31},{"date":"2023-04-01","close":4169.48},{"date":"2023-05-01","close":4179.83},{"date":"2023-06-01","close":4450.38},{"date":"2023-07-01","close":4588.96},{"date":"2023-08-01","close":4507.66},{"date":"2023-09-01","close":4288.05},{"date":"2023-10-01","close":4193.8},{"date":"2023-11-01","close":4567.8},{"date":"2023-12-01","close":4769.83},{"date":"2024-01-01","close":4845.65},{"date":"2024-02-01","close":5096.27},{"date":"2024-03-01","close":5254.35},{"date":"2024-04-01","close":5035.69},{"date":"2024-05-01","close":5277.51},{"date":"2024-06-01","close":5460.48},{"date":"2024-07-01","close":5522.3},{"date":"2024-08-01","close":5648.4},{"date":"2024-09-01","close":5762.48},{"date":"2024-10-01","close":5705.45},{"date":"2024-11-01","close":6032.38},{"date":"2024-12-01","close":5881.63},{"date":"2025-01-01","close":6040.53},{"date":"2025-02-01","close":5954.5},{"date":"2025-03-01","close":5611.85},{"date":"2025-04-01","close":5569.06},{"date":"2025-05-01","close":5911.69},{"date":"2025-06-01","close":6204.95},{"date":"2025-07-01","close":6339.39},{"date":"2025-08-01","close":6460.26},{"date":"2025-09-01","close":6688.46},{"date":"2025-10-01","close":6840.2},{"date":"2025-11-01","close":6849.09},{"date":"2025-12-01","close":6845.5},{"date":"2026-01-01","close":6939.03},{"date":"2026-02-01","close":6878.88},{"date":"2026-03-01","close":6506.48}],"3y":[{"date":"2023-04-01","close":4169.48},{"date":"2023-05-01","close":4179.83},{"date":"2023-06-01","close":4450.38},{"date":"2023-07-01","close":4588.96},{"date":"2023-08-01","close":4507.66},{"date":"2023-09-01","close":4288.05},{"date":"2023-10-01","close":4193.8},{"date":"2023-11-01","close":4567.8},{"date":"2023-12-01","close":4769.83},{"date":"2024-01-01","close":4845.65},{"date":"2024-02-01","close":5096.27},{"date":"2024-03-01","close":5254.35},{"date":"2024-04-01","close":5035.69},{"date":"2024-05-01","close":5277.51},{"date":"2024-06-01","close":5460.48},{"date":"2024-07-01","close":5522.3},{"date":"2024-08-01","close":5648.4},{"date":"2024-09-01","close":5762.48},{"date":"2024-10-01","close":5705.45},{"date":"2024-11-01","close":6032.38},{"date":"2024-12-01","close":5881.63},{"date":"2025-01-01","close":6040.53},{"date":"2025-02-01","close":5954.5},{"date":"2025-03-01","close":5611.85},{"date":"2025-04-01","close":5569.06},{"date":"2025-05-01","close":5911.69},{"date":"2025-06-01","close":6204.95},{"date":"2025-07-01","close":6339.39},{"date":"2025-08-01","close":6460.26},{"date":"2025-09-01","close":6688.46},{"date":"2025-10-01","close":6840.2},{"date":"2025-11-01","close":6849.09},{"date":"2025-12-01","close":6845.5},{"date":"2026-01-01","close":6939.03},{"date":"2026-02-01","close":6878.88},{"date":"2026-03-01","close":6506.48}],"2y":[{"date":"2024-04-01","close":5035.69},{"date":"2024-05-01","close":5277.51},{"date":"2024-06-01","close":5460.48},{"date":"2024-07-01","close":5522.3},{"date":"2024-08-01","close":5648.4},{"date":"2024-09-01","close":5762.48},{"date":"2024-10-01","close":5705.45},{"date":"2024-11-01","close":6032.38},{"date":"2024-12-01","close":5881.63},{"date":"2025-01-01","close":6040.53},{"date":"2025-02-01","close":5954.5},{"date":"2025-03-01","close":5611.85},{"date":"2025-04-01","close":5569.06},{"date":"2025-05-01","close":5911.69},{"date":"2025-06-01","close":6204.95},{"date":"2025-07-01","close":6339.39},{"date":"2025-08-01","close":6460.26},{"date":"2025-09-01","close":6688.46},{"date":"2025-10-01","close":6840.2},{"date":"2025-11-01","close":6849.09},{"date":"2025-12-01","close":6845.5},{"date":"2026-01-01","close":6939.03},{"date":"2026-02-01","close":6878.88},{"date":"2026-03-01","close":6506.48}],"1y":[{"date":"2025-04-01","close":5569.06},{"date":"2025-05-01","close":5911.69},{"date":"2025-06-01","close":6204.95},{"date":"2025-07-01","close":6339.39},{"date":"2025-08-01","close":6460.26},{"date":"2025-09-01","close":6688.46},{"date":"2025-10-01","close":6840.2},{"date":"2025-11-01","close":6849.09},{"date":"2025-12-01","close":6845.5},{"date":"2026-01-01","close":6939.03},{"date":"2026-02-01","close":6878.88},{"date":"2026-03-01","close":6506.48}],"6m":[{"date":"2025-09-15","close":6664.36},{"date":"2025-09-22","close":6643.7},{"date":"2025-09-29","close":6715.79},{"date":"2025-10-06","close":6552.51},{"date":"2025-10-13","close":6664.01},{"date":"2025-10-20","close":6791.69},{"date":"2025-10-27","close":6840.2},{"date":"2025-11-03","close":6728.8},{"date":"2025-11-10","close":6734.11},{"date":"2025-11-17","close":6602.99},{"date":"2025-11-24","close":6849.09},{"date":"2025-12-01","close":6870.4},{"date":"2025-12-08","close":6827.41},{"date":"2025-12-15","close":6834.5},{"date":"2025-12-22","close":6929.94},{"date":"2025-12-29","close":6858.47},{"date":"2026-01-05","close":6966.28},{"date":"2026-01-12","close":6940.01},{"date":"2026-01-19","close":6915.61},{"date":"2026-01-26","close":6939.03},{"date":"2026-02-02","close":6932.3},{"date":"2026-02-09","close":6836.17},{"date":"2026-02-16","close":6909.51},{"date":"2026-02-23","close":6878.88},{"date":"2026-03-02","close":6740.02},{"date":"2026-03-09","close":6632.19},{"date":"2026-03-16","close":6506.48}],"3m":[{"date":"2025-12-22","close":6929.94},{"date":"2025-12-29","close":6858.47},{"date":"2026-01-05","close":6966.28},{"date":"2026-01-12","close":6940.01},{"date":"2026-01-19","close":6915.61},{"date":"2026-01-26","close":6939.03},{"date":"2026-02-02","close":6932.3},{"date":"2026-02-09","close":6836.17},{"date":"2026-02-16","close":6909.51},{"date":"2026-02-23","close":6878.88},{"date":"2026-03-02","close":6740.02},{"date":"2026-03-09","close":6632.19},{"date":"2026-03-16","close":6506.48}],"30d":[{"date":"2026-02-19","close":6861.89},{"date":"2026-02-20","close":6909.51},{"date":"2026-02-23","close":6837.75},{"date":"2026-02-24","close":6890.07},{"date":"2026-02-25","close":6946.13},{"date":"2026-02-26","close":6908.86},{"date":"2026-02-27","close":6878.88},{"date":"2026-03-02","close":6881.62},{"date":"2026-03-03","close":6816.63},{"date":"2026-03-04","close":6869.5},{"date":"2026-03-05","close":6830.71},{"date":"2026-03-06","close":6740.02},{"date":"2026-03-09","close":6795.99},{"date":"2026-03-10","close":6781.48},{"date":"2026-03-11","close":6775.8},{"date":"2026-03-12","close":6672.62},{"date":"2026-03-13","close":6632.19},{"date":"2026-03-16","close":6699.38},{"date":"2026-03-17","close":6716.09},{"date":"2026-03-18","close":6624.7},{"date":"2026-03-19","close":6606.49},{"date":"2026-03-20","close":6506.48}]},"NIFTY50":{"5y":[{"date":"2021-04-01","close":14631.1},{"date":"2021-05-01","close":15582.8},{"date":"2021-06-01","close":15721.5},{"date":"2021-07-01","close":15763.05},{"date":"2021-08-01","close":17132.2},{"date":"2021-09-01","close":17618.15},{"date":"2021-10-01","close":17671.65},{"date":"2021-11-01","close":16983.2},{"date":"2021-12-01","close":17354.05},{"date":"2022-01-01","close":17339.85},{"date":"2022-02-01","close":16793.9},{"date":"2022-03-01","close":17464.75},{"date":"2022-04-01","close":17102.55},{"date":"2022-05-01","close":16584.55},{"date":"2022-06-01","close":15780.25},{"date":"2022-07-01","close":17158.25},{"date":"2022-08-01","close":17759.3},{"date":"2022-09-01","close":17094.35},{"date":"2022-10-01","close":18012.2},{"date":"2022-11-01","close":18758.35},{"date":"2022-12-01","close":18105.3},{"date":"2023-01-01","close":17662.15},{"date":"2023-02-01","close":17303.95},{"date":"2023-03-01","close":17359.75},{"date":"2023-04-01","close":18065.0},{"date":"2023-05-01","close":18534.4},{"date":"2023-06-01","close":19189.05},{"date":"2023-07-01","close":19753.8},{"date":"2023-08-01","close":19253.8},{"date":"2023-09-01","close":19638.3},{"date":"2023-10-01","close":19079.6},{"date":"2023-11-01","close":20133.15},{"date":"2023-12-01","close":21731.4},{"date":"2024-01-01","close":21725.7},{"date":"2024-02-01","close":21982.8},{"date":"2024-03-01","close":22326.9},{"date":"2024-04-01","close":22604.85},{"date":"2024-05-01","close":22530.7},{"date":"2024-06-01","close":24010.6},{"date":"2024-07-01","close":24951.15},{"date":"2024-08-01","close":25235.9},{"date":"2024-09-01","close":25810.85},{"date":"2024-10-01","close":24205.35},{"date":"2024-11-01","close":24131.1},{"date":"2024-12-01","close":23644.8},{"date":"2025-01-01","close":23508.4},{"date":"2025-02-01","close":22124.7},{"date":"2025-03-01","close":23519.35},{"date":"2025-04-01","close":24334.2},{"date":"2025-05-01","close":24750.7},{"date":"2025-06-01","close":25517.05},{"date":"2025-07-01","close":24768.35},{"date":"2025-08-01","close":24426.85},{"date":"2025-09-01","close":24611.1},{"date":"2025-10-01","close":25722.1},{"date":"2025-11-01","close":26202.95},{"date":"2025-12-01","close":26129.6},{"date":"2026-01-01","close":25320.65},{"date":"2026-02-01","close":25178.65},{"date":"2026-03-01","close":23114.5}],"4y":[{"date":"2022-04-01","close":17102.55},{"date":"2022-05-01","close":16584.55},{"date":"2022-06-01","close":15780.25},{"date":"2022-07-01","close":17158.25},{"date":"2022-08-01","close":17759.3},{"date":"2022-09-01","close":17094.35},{"date":"2022-10-01","close":18012.2},{"date":"2022-11-01","close":18758.35},{"date":"2022-12-01","close":18105.3},{"date":"2023-01-01","close":17662.15},{"date":"2023-02-01","close":17303.95},{"date":"2023-03-01","close":17359.75},{"date":"2023-04-01","close":18065.0},{"date":"2023-05-01","close":18534.4},{"date":"2023-06-01","close":19189.05},{"date":"2023-07-01","close":19753.8},{"date":"2023-08-01","close":19253.8},{"date":"2023-09-01","close":19638.3},{"date":"2023-10-01","close":19079.6},{"date":"2023-11-01","close":20133.15},{"date":"2023-12-01","close":21731.4},{"date":"2024-01-01","close":21725.7},{"date":"2024-02-01","close":21982.8},{"date":"2024-03-01","close":22326.9},{"date":"2024-04-01","close":22604.85},{"date":"2024-05-01","close":22530.7},{"date":"2024-06-01","close":24010.6},{"date":"2024-07-01","close":24951.15},{"date":"2024-08-01","close":25235.9},{"date":"2024-09-01","close":25810.85},{"date":"2024-10-01","close":24205.35},{"date":"2024-11-01","close":24131.1},{"date":"2024-12-01","close":23644.8},{"date":"2025-01-01","close":23508.4},{"date":"2025-02-01","close":22124.7},{"date":"2025-03-01","close":23519.35},{"date":"2025-04-01","close":24334.2},{"date":"2025-05-01","close":24750.7},{"date":"2025-06-01","close":25517.05},{"date":"2025-07-01","close":24768.35},{"date":"2025-08-01","close":24426.85},{"date":"2025-09-01","close":24611.1},{"date":"2025-10-01","close":25722.1},{"date":"2025-11-01","close":26202.95},{"date":"2025-12-01","close":26129.6},{"date":"2026-01-01","close":25320.65},{"date":"2026-02-01","close":25178.65},{"date":"2026-03-01","close":23114.5}],"3y":[{"date":"2023-04-01","close":18065.0},{"date":"2023-05-01","close":18534.4},{"date":"2023-06-01","close":19189.05},{"date":"2023-07-01","close":19753.8},{"date":"2023-08-01","close":19253.8},{"date":"2023-09-01","close":19638.3},{"date":"2023-10-01","close":19079.6},{"date":"2023-11-01","close":20133.15},{"date":"2023-12-01","close":21731.4},{"date":"2024-01-01","close":21725.7},{"date":"2024-02-01","close":21982.8},{"date":"2024-03-01","close":22326.9},{"date":"2024-04-01","close":22604.85},{"date":"2024-05-01","close":22530.7},{"date":"2024-06-01","close":24010.6},{"date":"2024-07-01","close":24951.15},{"date":"2024-08-01","close":25235.9},{"date":"2024-09-01","close":25810.85},{"date":"2024-10-01","close":24205.35},{"date":"2024-11-01","close":24131.1},{"date":"2024-12-01","close":23644.8},{"date":"2025-01-01","close":23508.4},{"date":"2025-02-01","close":22124.7},{"date":"2025-03-01","close":23519.35},{"date":"2025-04-01","close":24334.2},{"date":"2025-05-01","close":24750.7},{"date":"2025-06-01","close":25517.05},{"date":"2025-07-01","close":24768.35},{"date":"2025-08-01","close":24426.85},{"date":"2025-09-01","close":24611.1},{"date":"2025-10-01","close":25722.1},{"date":"2025-11-01","close":26202.95},{"date":"2025-12-01","close":26129.6},{"date":"2026-01-01","close":25320.65},{"date":"2026-02-01","close":25178.65},{"date":"2026-03-01","close":23114.5}],"2y":[{"date":"2024-04-01","close":22604.85},{"date":"2024-05-01","close":22530.7},{"date":"2024-06-01","close":24010.6},{"date":"2024-07-01","close":24951.15},{"date":"2024-08-01","close":25235.9},{"date":"2024-09-01","close":25810.85},{"date":"2024-10-01","close":24205.35},{"date":"2024-11-01","close":24131.1},{"date":"2024-12-01","close":23644.8},{"date":"2025-01-01","close":23508.4},{"date":"2025-02-01","close":22124.7},{"date":"2025-03-01","close":23519.35},{"date":"2025-04-01","close":24334.2},{"date":"2025-05-01","close":24750.7},{"date":"2025-06-01","close":25517.05},{"date":"2025-07-01","close":24768.35},{"date":"2025-08-01","close":24426.85},{"date":"2025-09-01","close":24611.1},{"date":"2025-10-01","close":25722.1},{"date":"2025-11-01","close":26202.95},{"date":"2025-12-01","close":26129.6},{"date":"2026-01-01","close":25320.65},{"date":"2026-02-01","close":25178.65},{"date":"2026-03-01","close":23114.5}],"1y":[{"date":"2025-04-01","close":24334.2},{"date":"2025-05-01","close":24750.7},{"date":"2025-06-01","close":25517.05},{"date":"2025-07-01","close":24768.35},{"date":"2025-08-01","close":24426.85},{"date":"2025-09-01","close":24611.1},{"date":"2025-10-01","close":25722.1},{"date":"2025-11-01","close":26202.95},{"date":"2025-12-01","close":26129.6},{"date":"2026-01-01","close":25320.65},{"date":"2026-02-01","close":25178.65},{"date":"2026-03-01","close":23114.5}],"6m":[{"date":"2025-09-15","close":25327.05},{"date":"2025-09-22","close":24654.7},{"date":"2025-09-29","close":24894.25},{"date":"2025-10-06","close":25285.35},{"date":"2025-10-13","close":25709.85},{"date":"2025-10-20","close":25795.15},{"date":"2025-10-27","close":25722.1},{"date":"2025-11-03","close":25492.3},{"date":"2025-11-10","close":25910.05},{"date":"2025-11-17","close":26068.15},{"date":"2025-11-24","close":26202.95},{"date":"2025-12-01","close":26186.45},{"date":"2025-12-08","close":26046.95},{"date":"2025-12-15","close":25966.4},{"date":"2025-12-22","close":26042.3},{"date":"2025-12-29","close":26328.55},{"date":"2026-01-05","close":25683.3},{"date":"2026-01-12","close":25694.35},{"date":"2026-01-19","close":25048.65},{"date":"2026-01-26","close":24825.45},{"date":"2026-02-02","close":25693.7},{"date":"2026-02-09","close":25471.1},{"date":"2026-02-16","close":25571.25},{"date":"2026-02-23","close":25178.65},{"date":"2026-03-02","close":24450.45},{"date":"2026-03-09","close":23151.1},{"date":"2026-03-16","close":23114.5}],"3m":[{"date":"2025-12-22","close":26042.3},{"date":"2025-12-29","close":26328.55},{"date":"2026-01-05","close":25683.3},{"date":"2026-01-12","close":25694.35},{"date":"2026-01-19","close":25048.65},{"date":"2026-01-26","close":24825.45},{"date":"2026-02-02","close":25693.7},{"date":"2026-02-09","close":25471.1},{"date":"2026-02-16","close":25571.25},{"date":"2026-02-23","close":25178.65},{"date":"2026-03-02","close":24450.45},{"date":"2026-03-09","close":23151.1},{"date":"2026-03-16","close":23114.5}],"30d":[{"date":"2026-02-19","close":25454.35},{"date":"2026-02-20","close":25571.25},{"date":"2026-02-23","close":25713.0},{"date":"2026-02-24","close":25424.65},{"date":"2026-02-25","close":25482.5},{"date":"2026-02-26","close":25496.55},{"date":"2026-02-27","close":25178.65},{"date":"2026-03-02","close":24865.7},{"date":"2026-03-04","close":24480.5},{"date":"2026-03-05","close":24765.9},{"date":"2026-03-06","close":24450.45},{"date":"2026-03-09","close":24028.05},{"date":"2026-03-10","close":24261.6},{"date":"2026-03-11","close":23866.85},{"date":"2026-03-12","close":23639.15},{"date":"2026-03-13","close":23151.1},{"date":"2026-03-16","close":23408.8},{"date":"2026-03-17","close":23581.15},{"date":"2026-03-18","close":23777.8},{"date":"2026-03-19","close":23002.15},{"date":"2026-03-20","close":23114.5}]}};
@@ -922,11 +861,10 @@ function updateHistStats(pts, isOverlay) {
 renderHistChart();
 
 // ========== CHART RANGE CONFIG ==========
-const RANGE_TO_TF = {'30D':'30d','3M':'3m','6M':'6m','1Y':'1y','2Y':'2y','3Y':'3y','4Y':'4y','5Y':'5y'};
 const CHART_CONFIG = {
-  sp:{dataKey:'SP500',yahoo:'^GSPC',chart:spChart,color:'16,185,129',colorHex:'#10b981',downColor:'239,68,68',downHex:'#ef4444',range:'30D'},
-  nasdaq:{dataKey:'NASDAQ',yahoo:'^IXIC',chart:nasdaqChart,color:'139,92,246',colorHex:'#8b5cf6',downColor:'239,68,68',downHex:'#ef4444',range:'30D'},
-  nifty:{dataKey:'NIFTY50',yahoo:'^NSEI',chart:niftyChart,color:'245,158,11',colorHex:'#f59e0b',downColor:'239,68,68',downHex:'#ef4444',range:'30D'}
+  sp:{dataKey:'SP500',yahoo:'^GSPC',chart:spChart,color:'16,185,129',colorHex:'#10b981',downColor:'239,68,68',downHex:'#ef4444'},
+  nasdaq:{dataKey:'NASDAQ',yahoo:'^IXIC',chart:nasdaqChart,color:'139,92,246',colorHex:'#8b5cf6',downColor:'239,68,68',downHex:'#ef4444'},
+  nifty:{dataKey:'NIFTY50',yahoo:'^NSEI',chart:niftyChart,color:'245,158,11',colorHex:'#f59e0b',downColor:'239,68,68',downHex:'#ef4444'}
 };
 
 // ========== API CONFIG ==========
@@ -998,32 +936,73 @@ async function fetchFHNews(){
 }
 
 // Yahoo Finance 30D chart data (via CORS proxy, no key needed)
-async function fetchYahoo30D(symbol){
-  const yUrl='https://query1.finance.yahoo.com/v8/finance/chart/'+encodeURIComponent(symbol)+'?range=1mo&interval=1d';
-  // Try multiple free CORS proxies in order
-  const proxies=[
-    url=>'https://api.allorigins.win/raw?url='+encodeURIComponent(url),
-    url=>'https://api.codetabs.com/v1/proxy?quest='+encodeURIComponent(url)
-  ];
-  let lastErr;
-  for(const mkUrl of proxies){
-    try{
-      const res=await fetchT(mkUrl(yUrl),12000);
-      if(!res.ok) throw new Error('HTTP '+res.status);
-      const json=await res.json();
-      const result=json.chart&&json.chart.result&&json.chart.result[0];
-      if(!result||!result.timestamp) throw new Error('No data');
-      const ts=result.timestamp;
-      const closes=result.indicators.quote[0].close;
-      const pts=[];
-      for(let i=0;i<ts.length;i++){
-        if(closes[i]!=null) pts.push({date:new Date(ts[i]*1000).toISOString().split('T')[0],close:Math.round(closes[i]*100)/100});
-      }
-      if(!pts.length) throw new Error('Empty data');
-      return pts;
-    }catch(e){lastErr=e;console.warn('[SIGINT] proxy failed:',e.message);}
+function parseYahooIntraday(json){
+  const result=json.chart&&json.chart.result&&json.chart.result[0];
+  if(!result||!result.timestamp) throw new Error('No data in response');
+  const ts=result.timestamp;
+  const closes=result.indicators.quote[0].close;
+  const pts=[];
+  for(let i=0;i<ts.length;i++){
+    if(closes[i]!=null){
+      const d=new Date(ts[i]*1000);
+      pts.push({time:d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',hour12:true}),close:Math.round(closes[i]*100)/100});
+    }
   }
-  throw lastErr||new Error('All proxies failed');
+  if(!pts.length) throw new Error('Empty data');
+  return pts;
+}
+
+async function fetchYahooIntraday(symbol){
+  const yUrl='https://query1.finance.yahoo.com/v8/finance/chart/'+encodeURIComponent(symbol)+'?range=1d&interval=5m';
+  let lastErr;
+
+  // Proxy 1: allorigins /get (wraps in {contents:"..."})
+  try{
+    console.log('[SIGINT] allorigins/get for',symbol);
+    const res=await fetchT('https://api.allorigins.win/get?url='+encodeURIComponent(yUrl),15000);
+    if(!res.ok) throw new Error('HTTP '+res.status);
+    const wrap=await res.json();
+    const json=JSON.parse(wrap.contents);
+    const pts=parseYahooIntraday(json);
+    console.log('[SIGINT] allorigins/get OK for',symbol,pts.length,'pts');
+    return pts;
+  }catch(e){lastErr=e;console.warn('[SIGINT] allorigins/get failed for',symbol+':',e.message);}
+
+  // Proxy 2: allorigins /raw
+  try{
+    console.log('[SIGINT] allorigins/raw for',symbol);
+    const res=await fetchT('https://api.allorigins.win/raw?url='+encodeURIComponent(yUrl),15000);
+    if(!res.ok) throw new Error('HTTP '+res.status);
+    const json=await res.json();
+    const pts=parseYahooIntraday(json);
+    console.log('[SIGINT] allorigins/raw OK for',symbol,pts.length,'pts');
+    return pts;
+  }catch(e){lastErr=e;console.warn('[SIGINT] allorigins/raw failed for',symbol+':',e.message);}
+
+  // Proxy 3: codetabs
+  try{
+    console.log('[SIGINT] codetabs for',symbol);
+    const res=await fetchT('https://api.codetabs.com/v1/proxy?quest='+encodeURIComponent(yUrl),15000);
+    if(!res.ok) throw new Error('HTTP '+res.status);
+    const json=await res.json();
+    const pts=parseYahooIntraday(json);
+    console.log('[SIGINT] codetabs OK for',symbol,pts.length,'pts');
+    return pts;
+  }catch(e){lastErr=e;console.warn('[SIGINT] codetabs failed for',symbol+':',e.message);}
+
+  // Proxy 4: jsonp-style via query2 (sometimes bypasses CORS)
+  try{
+    console.log('[SIGINT] query2 direct for',symbol);
+    const q2='https://query2.finance.yahoo.com/v8/finance/chart/'+encodeURIComponent(symbol)+'?range=1d&interval=5m';
+    const res=await fetchT(q2,15000);
+    if(!res.ok) throw new Error('HTTP '+res.status);
+    const json=await res.json();
+    const pts=parseYahooIntraday(json);
+    console.log('[SIGINT] query2 OK for',symbol,pts.length,'pts');
+    return pts;
+  }catch(e){lastErr=e;console.warn('[SIGINT] query2 failed for',symbol+':',e.message);}
+
+  throw lastErr||new Error('All proxies failed for '+symbol);
 }
 
 // CoinGecko (no key, CORS native)
@@ -1162,22 +1141,12 @@ function updateTicker(data){
   el.innerHTML=html+'\n'+html;
 }
 
-// ========== UPDATE CHARTS ==========
-function updateChartData(key, livePts){
+// ========== UPDATE INTRADAY CHARTS ==========
+function updateIntradayChart(key, pts){
   const cfg=CHART_CONFIG[key];
+  if(!cfg||!pts||!pts.length) return;
   const chart=cfg.chart;
-  const range=cfg.range;
-  const tf=RANGE_TO_TF[range];
-  const pts=livePts||(INDEX_DATA[cfg.dataKey]&&INDEX_DATA[cfg.dataKey][tf]);
-  if(!pts||!pts.length) return;
-
-  const isLong=['1Y','2Y','3Y','4Y','5Y'].includes(range);
-  const isMultiYear=['2Y','3Y','4Y','5Y'].includes(range);
-  const labels=pts.map(p=>{
-    const d=new Date(p.date+'T00:00:00');
-    if(isMultiYear||isLong) return d.toLocaleDateString('en-US',{month:'short',year:'2-digit'});
-    return d.toLocaleDateString('en-US',{month:'short',day:'numeric'});
-  });
+  const labels=pts.map(p=>p.time);
   const data=pts.map(p=>p.close);
   chart.data.labels=labels;
   chart.data.datasets[0].data=data;
@@ -1190,36 +1159,8 @@ function updateChartData(key, livePts){
     const c=down?cfg.downColor:cfg.color;
     g.addColorStop(0,'rgba('+c+',0.12)');g.addColorStop(1,'rgba('+c+',0)');return g;
   };
-  chart.options.scales.x.ticks.maxTicksLimit=isMultiYear?12:isLong?10:8;
+  chart.options.scales.x.ticks.maxTicksLimit=8;
   chart.update();
-}
-
-async function loadChart(key,range){
-  const cfg=CHART_CONFIG[key];
-  if(!cfg) return;
-  cfg.range=range;
-  // Update button states
-  const container=document.querySelector(`.chart-range-btns[data-chart="${key}"]`);
-  if(container){
-    container.querySelectorAll('.range-btn').forEach(b=>{
-      if(b.textContent===range){
-        b.classList.add('active','bg-blue-900/40','text-blue-400','border','border-blue-800/50');
-        b.classList.remove('text-gray-500');
-      } else {
-        b.classList.remove('active','bg-blue-900/40','text-blue-400','border','border-blue-800/50');
-        b.classList.add('text-gray-500');
-      }
-    });
-  }
-  // 30D: live from Yahoo Finance; rest: static INDEX_DATA
-  if(range==='30D'){
-    try{
-      const pts=await fetchYahoo30D(cfg.yahoo);
-      updateChartData(key, pts);
-      return;
-    }catch(e){console.warn('[SIGINT] Yahoo 30D failed for',key,e.message);}
-  }
-  updateChartData(key);
 }
 
 function updateYieldCurveData(data){
@@ -1259,18 +1200,22 @@ async function refreshAll(){
   let results={};
   let ok=0;
 
-  // Phase 1: No-key APIs (crypto, fear&greed, DXY, Yahoo 30D charts)
+  // Phase 1: No-key APIs (crypto, fear&greed, DXY) + fire Yahoo charts in background
   status.textContent='Fetching crypto, DXY, sentiment & charts...';
-  const [cryptoRes,fgRes,dxyRes,ySP,yNQ,yNF]=await Promise.allSettled([
-    fetchCrypto(),fetchFearGreed(),fetchDXY(),
-    fetchYahoo30D('^GSPC'),fetchYahoo30D('^IXIC'),fetchYahoo30D('^NSEI')
+
+  // Fire Yahoo intraday fetches in background — they update charts as they arrive
+  const yahooWork=(async()=>{
+    try{ const pts=await fetchYahooIntraday('^GSPC'); updateIntradayChart('sp',pts); }catch(e){ console.warn('[SIGINT] SP intraday:',e.message); }
+    try{ const pts=await fetchYahooIntraday('^IXIC'); updateIntradayChart('nasdaq',pts); }catch(e){ console.warn('[SIGINT] NQ intraday:',e.message); }
+    try{ const pts=await fetchYahooIntraday('^NSEI'); updateIntradayChart('nifty',pts); }catch(e){ console.warn('[SIGINT] NF intraday:',e.message); }
+  })();
+
+  const [cryptoRes,fgRes,dxyRes]=await Promise.allSettled([
+    fetchCrypto(),fetchFearGreed(),fetchDXY()
   ]);
   if(cryptoRes.status==='fulfilled'){ results.crypto=cryptoRes.value; ok++; }
   if(fgRes.status==='fulfilled'){ results.fearGreed=fgRes.value; ok++; }
   if(dxyRes.status==='fulfilled'){ results.dxy=dxyRes.value; ok++; }
-  if(ySP.status==='fulfilled'){ results.yahoo_sp=ySP.value; ok++; }
-  if(yNQ.status==='fulfilled'){ results.yahoo_nq=yNQ.value; ok++; }
-  if(yNF.status==='fulfilled'){ results.yahoo_nf=yNF.value; ok++; }
 
   // Phase 2: Finnhub APIs (requires API key)
   if(FINNHUB_KEY){
@@ -1345,10 +1290,8 @@ async function refreshAll(){
   // News
   if(results.news) updateNews(results.news);
 
-  // Charts: use live Yahoo 30D data when on 30D range, otherwise static INDEX_DATA
-  updateChartData('sp', CHART_CONFIG.sp.range==='30D'?results.yahoo_sp:undefined);
-  updateChartData('nasdaq', CHART_CONFIG.nasdaq.range==='30D'?results.yahoo_nq:undefined);
-  updateChartData('nifty', CHART_CONFIG.nifty.range==='30D'?results.yahoo_nf:undefined);
+  // Wait for Yahoo charts to finish (non-blocking for UI, but track completion)
+  await yahooWork;
 
   // Status
   const now=new Date();
