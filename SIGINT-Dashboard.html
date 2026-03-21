@@ -62,20 +62,23 @@ table{table-layout:fixed}
 
   <!-- Nav -->
   <nav class="flex-1 py-3 px-3 space-y-0.5 overflow-y-auto">
-    <div class="text-[10px] font-semibold text-gray-400 tracking-wider px-3 pt-2 pb-1.5">OVERVIEW</div>
-    <a class="sidebar-link active flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] cursor-pointer transition-all" data-target="sec-fed" onclick="navClick(this)">
-      <span class="sidebar-icon text-blue-500">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
-      </span>Dashboard
+    <div class="text-[10px] font-semibold text-gray-400 tracking-wider px-3 pt-2 pb-1.5">MARKETS</div>
+    <a class="sidebar-link active flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] cursor-pointer transition-all" data-target="sec-equities" onclick="navClick(this)">
+      <span class="sidebar-icon text-blue-500"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 16l4-8 4 4 4-6"/></svg></span>Equity indices
     </a>
-    <a class="sidebar-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] text-gray-500 cursor-pointer transition-all" data-target="sec-yields" onclick="navClick(this)">
-      <span class="sidebar-icon text-gray-400"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 16l4-8 4 4 4-6"/></svg></span>Macro signals
-    </a>
-    <a class="sidebar-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] text-gray-500 cursor-pointer transition-all" data-target="sec-global" onclick="navClick(this)">
-      <span class="sidebar-icon text-gray-400"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z"/></svg></span>Global rates
+    <a class="sidebar-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] text-gray-500 cursor-pointer transition-all" data-target="sec-historical" onclick="navClick(this)">
+      <span class="sidebar-icon text-gray-400"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 12l4-4 4 4 4-4"/></svg></span>Index history
     </a>
 
-    <div class="text-[10px] font-semibold text-gray-400 tracking-wider px-3 pt-4 pb-1.5">MARKETS</div>
+    <div class="text-[10px] font-semibold text-gray-400 tracking-wider px-3 pt-4 pb-1.5">INTELLIGENCE</div>
+    <a class="sidebar-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] text-gray-500 cursor-pointer transition-all" data-target="sec-news" onclick="navClick(this)">
+      <span class="sidebar-icon text-gray-400"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg></span>News & predictions
+    </a>
+
+    <div class="text-[10px] font-semibold text-gray-400 tracking-wider px-3 pt-4 pb-1.5">MACRO</div>
+    <a class="sidebar-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] text-gray-500 cursor-pointer transition-all" data-target="sec-fed" onclick="navClick(this)">
+      <span class="sidebar-icon text-gray-400"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></span>Fed & monetary
+    </a>
     <a class="sidebar-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] text-gray-500 cursor-pointer transition-all" data-target="sec-yields" onclick="navClick(this)">
       <span class="sidebar-icon text-gray-400"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></span>Bond yields
     </a>
@@ -85,17 +88,13 @@ table{table-layout:fixed}
     <a class="sidebar-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] text-gray-500 cursor-pointer transition-all" data-target="sec-vix" onclick="navClick(this)">
       <span class="sidebar-icon text-gray-400"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></span>Volatility
     </a>
-
-    <a class="sidebar-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] text-gray-500 cursor-pointer transition-all" data-target="sec-historical" onclick="navClick(this)">
-      <span class="sidebar-icon text-gray-400"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 12l4-4 4 4 4-4"/></svg></span>Index history
+    <a class="sidebar-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] text-gray-500 cursor-pointer transition-all" data-target="sec-global" onclick="navClick(this)">
+      <span class="sidebar-icon text-gray-400"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z"/></svg></span>Global rates
     </a>
 
-    <div class="text-[10px] font-semibold text-gray-400 tracking-wider px-3 pt-4 pb-1.5">INTELLIGENCE</div>
-    <a class="sidebar-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] text-gray-500 cursor-pointer transition-all" data-target="sec-news" onclick="navClick(this)">
-      <span class="sidebar-icon text-gray-400"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg></span>Predictions
-    </a>
+    <div class="text-[10px] font-semibold text-gray-400 tracking-wider px-3 pt-4 pb-1.5">SIGNALS</div>
     <a class="sidebar-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] text-gray-500 cursor-pointer transition-all" data-target="sec-matrix" onclick="navClick(this)">
-      <span class="sidebar-icon text-gray-400"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg></span>Alerts & signals
+      <span class="sidebar-icon text-gray-400"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg></span>Signal matrix
     </a>
   </nav>
 
@@ -162,31 +161,7 @@ table{table-layout:fixed}
     </span>
     <div class="overflow-hidden flex-1">
       <div class="ticker-scroll flex gap-6 whitespace-nowrap" id="ticker-scroll">
-        <span class="text-[11px] text-gray-400 font-mono">S&P 500 <span class="text-gray-200 font-medium">6,594</span> <span class="text-red-500">-0.46%</span></span>
-        <span class="text-[11px] text-gray-400 font-mono">Dow <span class="text-gray-200 font-medium">45,935</span> <span class="text-red-500">-0.63%</span></span>
-        <span class="text-[11px] text-gray-400 font-mono">Nasdaq <span class="text-gray-200 font-medium">22,025</span> <span class="text-red-500">-0.57%</span></span>
-        <span class="text-[11px] text-gray-400 font-mono">BTC <span class="text-gray-200 font-medium">$69,513</span> <span class="text-red-500">-2.70%</span></span>
-        <span class="text-[11px] text-gray-400 font-mono">Gold <span class="text-gray-200 font-medium">$4,610</span> <span class="text-red-500">-5.84%</span></span>
-        <span class="text-[11px] text-gray-400 font-mono">WTI <span class="text-gray-200 font-medium">$93.33</span> <span class="text-red-500">-3.0%</span></span>
-        <span class="text-[11px] text-gray-400 font-mono">Brent <span class="text-gray-200 font-medium">$104.79</span> <span class="text-emerald-500">+4.1%</span></span>
-        <span class="text-[11px] text-gray-400 font-mono">VIX <span class="text-gray-200 font-medium">25.75</span> <span class="text-red-500">+2.63%</span></span>
-        <span class="text-[11px] text-gray-400 font-mono">10Y <span class="text-gray-200 font-medium">4.27%</span> <span class="text-red-500">+6bp</span></span>
-        <span class="text-[11px] text-gray-400 font-mono">Nifty <span class="text-gray-200 font-medium">23,091</span> <span class="text-red-500">-2.89%</span></span>
-        <span class="text-[11px] text-gray-400 font-mono">Nikkei <span class="text-gray-200 font-medium">36,820</span> <span class="text-red-500">-3.38%</span></span>
-        <span class="text-[11px] text-gray-400 font-mono">Shanghai <span class="text-gray-200 font-medium">4,007</span> <span class="text-red-500">-1.37%</span></span>
-        <!-- dup -->
-        <span class="text-[11px] text-gray-400 font-mono">S&P 500 <span class="text-gray-200 font-medium">6,594</span> <span class="text-red-500">-0.46%</span></span>
-        <span class="text-[11px] text-gray-400 font-mono">Dow <span class="text-gray-200 font-medium">45,935</span> <span class="text-red-500">-0.63%</span></span>
-        <span class="text-[11px] text-gray-400 font-mono">Nasdaq <span class="text-gray-200 font-medium">22,025</span> <span class="text-red-500">-0.57%</span></span>
-        <span class="text-[11px] text-gray-400 font-mono">BTC <span class="text-gray-200 font-medium">$69,513</span> <span class="text-red-500">-2.70%</span></span>
-        <span class="text-[11px] text-gray-400 font-mono">Gold <span class="text-gray-200 font-medium">$4,610</span> <span class="text-red-500">-5.84%</span></span>
-        <span class="text-[11px] text-gray-400 font-mono">WTI <span class="text-gray-200 font-medium">$93.33</span> <span class="text-red-500">-3.0%</span></span>
-        <span class="text-[11px] text-gray-400 font-mono">Brent <span class="text-gray-200 font-medium">$104.79</span> <span class="text-emerald-500">+4.1%</span></span>
-        <span class="text-[11px] text-gray-400 font-mono">VIX <span class="text-gray-200 font-medium">25.75</span> <span class="text-red-500">+2.63%</span></span>
-        <span class="text-[11px] text-gray-400 font-mono">10Y <span class="text-gray-200 font-medium">4.27%</span> <span class="text-red-500">+6bp</span></span>
-        <span class="text-[11px] text-gray-400 font-mono">Nifty <span class="text-gray-200 font-medium">23,091</span> <span class="text-red-500">-2.89%</span></span>
-        <span class="text-[11px] text-gray-400 font-mono">Nikkei <span class="text-gray-200 font-medium">36,820</span> <span class="text-red-500">-3.38%</span></span>
-        <span class="text-[11px] text-gray-400 font-mono">Shanghai <span class="text-gray-200 font-medium">4,007</span> <span class="text-red-500">-1.37%</span></span>
+        <span class="text-[11px] text-gray-500 font-mono">Awaiting data — click refresh</span>
       </div>
     </div>
   </div>
@@ -201,10 +176,10 @@ table{table-layout:fixed}
         <h2 class="text-xs font-semibold text-gray-400 tracking-wider uppercase">US equity indices</h2>
       </div>
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-        <div class="metric-card bg-slate-800 rounded-xl border border-slate-700 p-4"><div class="text-[10px] font-semibold text-gray-400 tracking-wide font-mono mb-1">S&P 500</div><div class="text-xl font-bold text-gray-100 flex items-baseline gap-2">6,594 <span class="text-[10px] font-semibold bg-red-900/30 text-red-400 px-1.5 py-0.5 rounded">-0.5%</span></div><div class="text-[11px] text-gray-400 mt-1">YTD: -3.2%</div></div>
-        <div class="metric-card bg-slate-800 rounded-xl border border-slate-700 p-4"><div class="text-[10px] font-semibold text-gray-400 tracking-wide font-mono mb-1">DOW 30</div><div class="text-xl font-bold text-gray-100 flex items-baseline gap-2">45,935 <span class="text-[10px] font-semibold bg-red-900/30 text-red-400 px-1.5 py-0.5 rounded">-0.6%</span></div></div>
-        <div class="metric-card bg-slate-800 rounded-xl border border-slate-700 p-4"><div class="text-[10px] font-semibold text-gray-400 tracking-wide font-mono mb-1">NASDAQ</div><div class="text-xl font-bold text-gray-100 flex items-baseline gap-2">22,025 <span class="text-[10px] font-semibold bg-red-900/30 text-red-400 px-1.5 py-0.5 rounded">-0.6%</span></div></div>
-        <div class="metric-card bg-slate-800 rounded-xl border border-slate-700 p-4"><div class="text-[10px] font-semibold text-gray-400 tracking-wide font-mono mb-1">RUSSELL 2000</div><div class="text-xl font-bold text-gray-100 flex items-baseline gap-2">2,465 <span class="text-[10px] font-semibold bg-red-900/30 text-red-400 px-1.5 py-0.5 rounded">-0.5%</span></div></div>
+        <div class="metric-card bg-slate-800 rounded-xl border border-slate-700 p-4"><div class="text-[10px] font-semibold text-gray-400 tracking-wide font-mono mb-1">S&P 500</div><div class="text-xl font-bold text-gray-500">—</div></div>
+        <div class="metric-card bg-slate-800 rounded-xl border border-slate-700 p-4"><div class="text-[10px] font-semibold text-gray-400 tracking-wide font-mono mb-1">DOW 30</div><div class="text-xl font-bold text-gray-500">—</div></div>
+        <div class="metric-card bg-slate-800 rounded-xl border border-slate-700 p-4"><div class="text-[10px] font-semibold text-gray-400 tracking-wide font-mono mb-1">NASDAQ</div><div class="text-xl font-bold text-gray-500">—</div></div>
+        <div class="metric-card bg-slate-800 rounded-xl border border-slate-700 p-4"><div class="text-[10px] font-semibold text-gray-400 tracking-wide font-mono mb-1">RUSSELL 2000</div><div class="text-xl font-bold text-gray-500">—</div></div>
       </div>
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-3 mt-3">
         <div class="bg-slate-800 rounded-xl border border-slate-700 p-4 sm:p-5">
@@ -300,26 +275,7 @@ table{table-layout:fixed}
           </div>
         </div>
         <div id="news-container" class="bg-slate-800 rounded-xl border border-slate-700 divide-y divide-slate-700/50 overflow-hidden">
-          <div class="news-item p-3.5 border-l-[3px] border-l-red-400 cursor-pointer transition-colors">
-            <div class="text-[12.5px] text-gray-300 leading-relaxed"><span class="font-bold text-red-500">BREAKING</span> — Oil hits $119 as Iran strikes Qatar's Ras Laffan LNG facility. Israel hits South Pars. Strait of Hormuz largely blocked.</div>
-            <div class="text-[10px] text-gray-400 font-mono mt-1.5">CNBC / Al Jazeera · Mar 19-20</div>
-          </div>
-          <div class="news-item p-3.5 cursor-pointer transition-colors">
-            <div class="text-[12.5px] text-gray-300 leading-relaxed">Fed holds rates 3.50–3.75%. Dot plot: 1 cut in 2026. Powell says inflation not coming down as hoped. Warsh to replace in May.</div>
-            <div class="text-[10px] text-gray-400 font-mono mt-1.5">Federal Reserve / CNBC · Mar 18</div>
-          </div>
-          <div class="news-item p-3.5 cursor-pointer transition-colors">
-            <div class="text-[12.5px] text-gray-300 leading-relaxed">Asian markets crash: Nikkei -3.4%, KOSPI -3%, Shanghai -1.4%, Nifty -2.9%. Pentagon requests $200B additional war funding.</div>
-            <div class="text-[10px] text-gray-400 font-mono mt-1.5">Fortune / Business Standard · Mar 19-20</div>
-          </div>
-          <div class="news-item p-3.5 cursor-pointer transition-colors">
-            <div class="text-[12.5px] text-gray-300 leading-relaxed">BOJ holds rate at 0.75%. Takata dissents favoring 1% hike. Japan rejects Hormuz warship request from Trump.</div>
-            <div class="text-[10px] text-gray-400 font-mono mt-1.5">TradingEconomics · Mar 19</div>
-          </div>
-          <div class="news-item p-3.5 cursor-pointer transition-colors">
-            <div class="text-[12.5px] text-gray-300 leading-relaxed">IEA releases 400M barrels from strategic reserves. China taps own reserves processing 1M bbl/day over 6 weeks.</div>
-            <div class="text-[10px] text-gray-400 font-mono mt-1.5">Al Jazeera / Reuters · Mar 15-20</div>
-          </div>
+          <div class="p-6 text-center text-[12px] text-gray-500 font-mono">Click refresh to load latest news</div>
         </div>
       </div>
 
@@ -391,20 +347,19 @@ table{table-layout:fixed}
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         <div class="metric-card bg-slate-800 rounded-xl border border-slate-700 p-4">
           <div class="text-[10px] font-semibold text-gray-400 tracking-wide font-mono mb-1">2-YEAR</div>
-          <div class="text-xl font-bold text-gray-100 flex items-baseline gap-2">3.78% <span class="text-[10px] font-semibold bg-red-900/30 text-red-400 px-1.5 py-0.5 rounded">+10bp</span></div>
+          <div class="text-xl font-bold text-gray-500">—</div>
         </div>
         <div class="metric-card bg-slate-800 rounded-xl border border-slate-700 p-4">
           <div class="text-[10px] font-semibold text-gray-400 tracking-wide font-mono mb-1">10-YEAR</div>
-          <div class="text-xl font-bold text-gray-100 flex items-baseline gap-2">4.27% <span class="text-[10px] font-semibold bg-red-900/30 text-red-400 px-1.5 py-0.5 rounded">+6bp</span></div>
+          <div class="text-xl font-bold text-gray-500">—</div>
         </div>
         <div class="metric-card bg-slate-800 rounded-xl border border-slate-700 p-4">
           <div class="text-[10px] font-semibold text-gray-400 tracking-wide font-mono mb-1">20-YEAR</div>
-          <div class="text-xl font-bold text-gray-100 flex items-baseline gap-2">4.62% <span class="text-[10px] font-semibold bg-red-900/30 text-red-400 px-1.5 py-0.5 rounded">+5bp</span></div>
+          <div class="text-xl font-bold text-gray-500">—</div>
         </div>
         <div class="metric-card bg-slate-800 rounded-xl border border-slate-700 p-4">
           <div class="text-[10px] font-semibold text-gray-400 tracking-wide font-mono mb-1">30-YEAR</div>
-          <div class="text-xl font-bold text-gray-100 flex items-baseline gap-2">4.90% <span class="text-[10px] font-semibold bg-red-900/30 text-red-400 px-1.5 py-0.5 rounded">+4bp</span></div>
-          <div class="text-[11px] text-gray-400 mt-1">Spread 10Y-2Y: +49bp</div>
+          <div class="text-xl font-bold text-gray-500">—</div>
         </div>
       </div>
       <!-- Yield curve chart -->
@@ -424,24 +379,21 @@ table{table-layout:fixed}
         <div class="metric-card bg-slate-800 rounded-xl border border-slate-700 p-4 relative overflow-hidden">
           <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-amber-400 to-orange-400 rounded-t-xl"></div>
           <div class="text-[10px] font-semibold text-gray-400 tracking-wide font-mono mb-1">BITCOIN / USD</div>
-          <div class="text-xl font-bold text-gray-100 flex items-baseline gap-2">$69,513 <span class="text-[10px] font-semibold bg-red-900/30 text-red-400 px-1.5 py-0.5 rounded">-2.7%</span></div>
-          <div class="text-[11px] text-gray-400 mt-1">Fear index: 15 · Extreme fear</div>
-          <div class="w-full h-1.5 bg-gray-700 rounded-full mt-2"><div class="h-full bg-red-400 rounded-full" style="width:15%"></div></div>
+          <div class="text-xl font-bold text-gray-500">—</div>
+          <div class="text-[11px] text-gray-400 mt-1">—</div>
+          <div class="w-full h-1.5 bg-gray-700 rounded-full mt-2"><div class="h-full bg-gray-600 rounded-full" style="width:0%"></div></div>
         </div>
         <div class="metric-card bg-slate-800 rounded-xl border border-slate-700 p-4">
           <div class="text-[10px] font-semibold text-gray-400 tracking-wide font-mono mb-1">GOLD / USD</div>
-          <div class="text-xl font-bold text-gray-100 flex items-baseline gap-2">$4,610 <span class="text-[10px] font-semibold bg-red-900/30 text-red-400 px-1.5 py-0.5 rounded">-5.8%</span></div>
-          <div class="text-[11px] text-gray-400 mt-1">Selloff from $5,296 highs</div>
+          <div class="text-xl font-bold text-gray-500">—</div>
         </div>
         <div class="metric-card bg-slate-800 rounded-xl border border-slate-700 p-4">
           <div class="text-[10px] font-semibold text-gray-400 tracking-wide font-mono mb-1">CRUDE OIL (WTI)</div>
-          <div class="text-xl font-bold text-gray-100 flex items-baseline gap-2">$93.33 <span class="text-[10px] font-semibold bg-red-900/30 text-red-400 px-1.5 py-0.5 rounded">-3.0%</span></div>
-          <div class="text-[11px] text-gray-400 mt-1">Brent: $104.79 · Hit $119</div>
+          <div class="text-xl font-bold text-gray-500">—</div>
         </div>
         <div class="metric-card bg-slate-800 rounded-xl border border-slate-700 p-4">
           <div class="text-[10px] font-semibold text-gray-400 tracking-wide font-mono mb-1">DXY (USD INDEX)</div>
-          <div class="text-xl font-bold text-gray-100 flex items-baseline gap-2">103.8 <span class="text-[10px] font-semibold bg-emerald-900/30 text-emerald-400 px-1.5 py-0.5 rounded">+0.3%</span></div>
-          <div class="text-[11px] text-gray-400 mt-1">Strong on safe-haven flows</div>
+          <div class="text-xl font-bold text-gray-500">—</div>
         </div>
       </div>
     </section>
@@ -493,21 +445,21 @@ table{table-layout:fixed}
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div class="bg-slate-700 rounded-lg p-3.5"><div class="text-[10px] font-semibold text-gray-400 tracking-wide font-mono mb-1">BOJ RATE</div><div class="text-lg font-bold text-gray-100">0.75% <span class="text-[10px] font-semibold bg-amber-900/30 text-amber-400 px-1.5 py-0.5 rounded">HOLD</span></div><div class="text-[11px] text-gray-400 mt-1">8-1 vote · Highest since '95</div></div>
             <div class="bg-slate-700 rounded-lg p-3.5"><div class="text-[10px] font-semibold text-gray-400 tracking-wide font-mono mb-1">JGB 10-YEAR</div><div class="text-lg font-bold text-gray-100">2.23%</div><div class="text-[11px] text-gray-400 mt-1">30Y: 3.53% · 2Y: 1.28%</div></div>
-            <div class="bg-slate-700 rounded-lg p-3.5"><div class="text-[10px] font-semibold text-gray-400 tracking-wide font-mono mb-1">NIKKEI 225</div><div class="text-lg font-bold text-red-500">36,820 <span class="text-[10px] font-semibold bg-red-900/30 text-red-400 px-1.5 py-0.5 rounded">-3.4%</span></div><div class="text-[11px] text-gray-400 mt-1">Worst performer in Asia</div></div>
+            <div class="bg-slate-700 rounded-lg p-3.5"><div class="text-[10px] font-semibold text-gray-400 tracking-wide font-mono mb-1">NIKKEI 225</div><div class="text-lg font-bold text-gray-500">—</div></div>
           </div>
         </div>
         <div class="p-4 hidden" id="gp-in">
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div class="bg-slate-700 rounded-lg p-3.5"><div class="text-[10px] font-semibold text-gray-400 tracking-wide font-mono mb-1">RBI REPO RATE</div><div class="text-lg font-bold text-gray-100">5.25% <span class="text-[10px] font-semibold bg-amber-900/30 text-amber-400 px-1.5 py-0.5 rounded">HOLD</span></div><div class="text-[11px] text-gray-400 mt-1">After 125bp cuts since Feb '25</div></div>
             <div class="bg-slate-700 rounded-lg p-3.5"><div class="text-[10px] font-semibold text-gray-400 tracking-wide font-mono mb-1">INDIA 10Y BOND</div><div class="text-lg font-bold text-gray-100">6.72%</div><div class="text-[11px] text-gray-400 mt-1">CPI: 1.33% · GDP: 7.4%</div></div>
-            <div class="bg-slate-700 rounded-lg p-3.5"><div class="text-[10px] font-semibold text-gray-400 tracking-wide font-mono mb-1">NIFTY 50</div><div class="text-lg font-bold text-red-500">23,091 <span class="text-[10px] font-semibold bg-red-900/30 text-red-400 px-1.5 py-0.5 rounded">-2.9%</span></div><div class="text-[11px] text-gray-400 mt-1">Gap-down · Oil import shock</div></div>
+            <div class="bg-slate-700 rounded-lg p-3.5"><div class="text-[10px] font-semibold text-gray-400 tracking-wide font-mono mb-1">NIFTY 50</div><div class="text-lg font-bold text-gray-500">—</div></div>
           </div>
         </div>
         <div class="p-4 hidden" id="gp-cn">
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div class="bg-slate-700 rounded-lg p-3.5"><div class="text-[10px] font-semibold text-gray-400 tracking-wide font-mono mb-1">PBOC LPR (1Y)</div><div class="text-lg font-bold text-gray-100">3.00% <span class="text-[10px] font-semibold bg-blue-900/30 text-blue-400 px-1.5 py-0.5 rounded">HOLD</span></div><div class="text-[11px] text-gray-400 mt-1">5Y LPR: 3.50% · 9th month</div></div>
             <div class="bg-slate-700 rounded-lg p-3.5"><div class="text-[10px] font-semibold text-gray-400 tracking-wide font-mono mb-1">CHINA 10Y BOND</div><div class="text-lg font-bold text-gray-100">1.82%</div><div class="text-[11px] text-gray-400 mt-1">Signaling RRR/rate cuts</div></div>
-            <div class="bg-slate-700 rounded-lg p-3.5"><div class="text-[10px] font-semibold text-gray-400 tracking-wide font-mono mb-1">SHANGHAI COMP.</div><div class="text-lg font-bold text-red-500">4,007 <span class="text-[10px] font-semibold bg-red-900/30 text-red-400 px-1.5 py-0.5 rounded">-1.4%</span></div><div class="text-[11px] text-gray-400 mt-1">Tapping strategic oil reserves</div></div>
+            <div class="bg-slate-700 rounded-lg p-3.5"><div class="text-[10px] font-semibold text-gray-400 tracking-wide font-mono mb-1">SHANGHAI COMP.</div><div class="text-lg font-bold text-gray-500">—</div></div>
           </div>
         </div>
       </div>
