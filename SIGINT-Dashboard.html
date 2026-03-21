@@ -80,6 +80,9 @@ table{table-layout:fixed}
     <a class="sidebar-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] text-gray-500 cursor-pointer transition-all" data-target="sec-news" onclick="navClick(this)">
       <span class="sidebar-icon text-gray-400"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg></span>News & predictions
     </a>
+    <a class="sidebar-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] text-gray-500 cursor-pointer transition-all" data-target="sec-truth" onclick="navClick(this)">
+      <span class="sidebar-icon text-gray-400"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z"/></svg></span>Truth Social
+    </a>
 
     <div class="text-[10px] font-semibold text-gray-400 tracking-wider px-3 pt-4 pb-1.5">MACRO</div>
     <a class="sidebar-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] text-gray-500 cursor-pointer transition-all" data-target="sec-fed" onclick="navClick(this)">
@@ -342,6 +345,20 @@ table{table-layout:fixed}
           <div class="flex items-center justify-between flex-wrap gap-1 px-3 sm:px-4 py-2.5 sm:py-3 hover:bg-slate-700 transition-colors"><span class="text-[12.5px] text-gray-300">US recession by Q4 2026?</span><span class="text-[10px] font-semibold bg-amber-900/30 text-amber-400 px-2 py-0.5 rounded">~12% Yes</span></div>
           <div class="flex items-center justify-between flex-wrap gap-1 px-3 sm:px-4 py-2.5 sm:py-3 hover:bg-slate-700 transition-colors"><span class="text-[12.5px] text-gray-300">Gold outperforms BTC in H1?</span><span class="text-[10px] font-semibold bg-amber-900/30 text-amber-400 px-2 py-0.5 rounded">59% Yes</span></div>
         </div>
+      </div>
+    </section>
+
+    <!-- ===== TRUTH SOCIAL ===== -->
+    <section id="sec-truth">
+      <div class="flex items-center justify-between mb-3 flex-wrap gap-2">
+        <div class="flex items-center gap-2">
+          <div class="w-2 h-2 rounded-full bg-red-500"></div>
+          <h2 class="text-xs font-semibold text-gray-400 tracking-wider uppercase">Trump — Truth Social</h2>
+        </div>
+        <span class="text-[10px] font-semibold tracking-wide bg-red-900/30 text-red-400 px-2.5 py-1 rounded-full">@realDonaldTrump</span>
+      </div>
+      <div id="truth-posts" class="grid grid-cols-1 lg:grid-cols-2 gap-3">
+        <div class="col-span-full text-center py-6 text-[12px] text-gray-500 font-mono">Click refresh to load latest posts</div>
       </div>
     </section>
 
@@ -924,18 +941,6 @@ async function fetchFH(symbol){
   return {price:d.c, prev:d.pc, change:d.d||0, changePct:d.dp||0};
 }
 
-// Finnhub forex/commodity candle (gold, oil via OANDA symbols)
-async function fetchFHForex(symbol){
-  if(!FINNHUB_KEY) throw new Error('No Finnhub key');
-  const now=Math.floor(Date.now()/1000); const from=now-5*86400;
-  const res=await fetchT(`https://finnhub.io/api/v1/forex/candle?symbol=${encodeURIComponent(symbol)}&resolution=D&from=${from}&to=${now}&token=${FINNHUB_KEY}`);
-  const d=await res.json();
-  if(d.s==='no_data'||!d.c||!d.c.length) throw new Error('No data');
-  const price=d.c[d.c.length-1];
-  const prev=d.c.length>1?d.c[d.c.length-2]:d.o[d.o.length-1];
-  return {price, prev, change:price-prev, changePct:((price-prev)/prev)*100};
-}
-
 // Finnhub market news (CORS native)
 async function fetchFHNews(){
   if(!FINNHUB_KEY) throw new Error('No Finnhub key');
@@ -1082,6 +1087,59 @@ function updateNews(articles){
   }).join('');
 }
 
+// ========== TRUTH SOCIAL ==========
+async function fetchTruthSocial(){
+  const container=document.getElementById('truth-posts');
+  if(!container) return;
+  try{
+    let posts;
+
+    // rss2json.com converts trumpstruth.org RSS to JSON with CORS headers
+    try{
+      const res=await fetchT('https://api.rss2json.com/v1/api.json?rss_url='+encodeURIComponent('https://www.trumpstruth.org/feed'),8000);
+      if(!res.ok) throw new Error('HTTP '+res.status);
+      const data=await res.json();
+      if(data.status==='ok'&&data.items&&data.items.length){
+        posts=data.items.slice(0,4).map(item=>{
+          const raw=item.description||item.content||item.title||'';
+          const text=raw.replace(/<br\s*\/?>/gi,'\n').replace(/<[^>]+>/g,'').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#39;/g,"'").trim();
+          return {text, link:item.link||item.guid||'', date:item.pubDate?new Date(item.pubDate):null};
+        });
+      }
+    }catch(e){ console.warn('[SIGINT] rss2json:',e.message); }
+
+    if(!posts||!posts.length) throw new Error('All sources failed');
+
+    container.innerHTML=posts.map(p=>{
+      const ago=p.date?getTimeAgo(p.date):'';
+      const truncated=p.text.length>300?p.text.slice(0,300)+'…':p.text;
+      return `<a href="${p.link}" target="_blank" rel="noopener" class="bg-slate-800 rounded-xl border border-slate-700 p-4 hover:bg-slate-700/50 transition-colors block">
+        <div class="flex items-center justify-between mb-2">
+          <div class="flex items-center gap-2">
+            <div class="w-5 h-5 rounded-full bg-red-900/40 flex items-center justify-center text-red-400 text-[9px] font-bold">T</div>
+            <span class="text-[10px] font-semibold text-gray-400 font-mono">@realDonaldTrump</span>
+          </div>
+          <span class="text-[10px] text-gray-500 font-mono">${ago}</span>
+        </div>
+        <div class="text-[12.5px] text-gray-300 leading-relaxed whitespace-pre-line">${truncated}</div>
+      </a>`;
+    }).join('');
+  }catch(e){
+    console.warn('[SIGINT] Truth Social:',e.message);
+    container.innerHTML='<div class="col-span-full text-center py-6 text-[12px] text-gray-500 font-mono">Failed to load Truth Social posts</div>';
+  }
+}
+
+function getTimeAgo(date){
+  const s=Math.floor((Date.now()-date.getTime())/1000);
+  if(s<60) return s+'s ago';
+  const m=Math.floor(s/60);
+  if(m<60) return m+'m ago';
+  const h=Math.floor(m/60);
+  if(h<24) return h+'h ago';
+  const d=Math.floor(h/24);
+  return d+'d ago';
+}
 
 // ========== FORMAT HELPERS ==========
 function fmtNum(n){return n.toLocaleString('en-US',{maximumFractionDigits:0});}
@@ -1431,14 +1489,8 @@ async function refreshAll(){
     Object.assign(results,quotes);
     ok+=Object.keys(quotes).length;
 
-    status.textContent='Fetching commodities & news...';
-    const [goldRes,oilRes,newsRes]=await Promise.allSettled([
-      fetchFHForex('OANDA:XAU_USD'),
-      fetchFHForex('OANDA:WTICO_USD'),
-      fetchFHNews()
-    ]);
-    if(goldRes.status==='fulfilled'){ results.gold=goldRes.value; ok++; }
-    if(oilRes.status==='fulfilled'){ results.wti=oilRes.value; ok++; }
+    status.textContent='Fetching news...';
+    const [newsRes]=await Promise.allSettled([fetchFHNews()]);
     if(newsRes.status==='fulfilled'){ results.news=newsRes.value; ok++; }
   }
 
@@ -1496,6 +1548,9 @@ async function refreshAll(){
 
   // News
   if(results.news) updateNews(results.news);
+
+  // Truth Social (background — self-updating)
+  fetchTruthSocial();
 
   // Watchlist quotes + news/earnings (news in background)
   await fetchWatchlistQuotes();
