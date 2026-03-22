@@ -76,6 +76,89 @@ table{table-layout:fixed}
 
 /* Subtle noise texture overlay */
 .content-area{background-image:radial-gradient(ellipse at top,rgba(59,130,246,0.03) 0%,transparent 60%)}
+
+/* === Critical Tailwind fallbacks (ensures theme renders even if CDN fails) === */
+.bg-\[\#0c1222\]{background:#0c1222}
+.bg-\[\#0a0e19\]{background:#0a0e19}
+.border-slate-800\/80{border-color:rgba(30,41,59,0.8)}
+.border-slate-800\/60{border-color:rgba(30,41,59,0.6)}
+.border-slate-700{border-color:#334155}
+.border-slate-700\/50{border-color:rgba(51,65,85,0.5)}
+.border-slate-700\/40{border-color:rgba(51,65,85,0.4)}
+.border-slate-600{border-color:#475569}
+.text-gray-100{color:#f3f4f6}
+.text-gray-200{color:#e5e7eb}
+.text-gray-300{color:#d1d5db}
+.text-gray-400{color:#9ca3af}
+.text-gray-500{color:#6b7280}
+.text-blue-400{color:#60a5fa}
+.text-blue-400\/60{color:rgba(96,165,250,0.6)}
+.text-emerald-400{color:#34d399}
+.text-red-400{color:#f87171}
+.text-amber-400{color:#fbbf24}
+.bg-amber-900\/30{background:rgba(120,53,15,0.3)}
+.bg-emerald-900\/30{background:rgba(6,78,59,0.3)}
+.bg-red-900\/30{background:rgba(127,29,29,0.3)}
+.bg-blue-900\/30{background:rgba(30,58,138,0.3)}
+.bg-gray-700{background:#374151}
+.rounded-xl{border-radius:0.75rem}
+.rounded-lg{border-radius:0.5rem}
+.rounded{border-radius:0.25rem}
+.font-mono{font-family:'JetBrains Mono',monospace}
+.font-bold{font-weight:700}
+.font-semibold{font-weight:600}
+.font-medium{font-weight:500}
+.tracking-wide{letter-spacing:0.025em}
+.hidden{display:none}
+.flex{display:flex}
+.grid{display:grid}
+.block{display:block}
+.inline-flex{display:inline-flex}
+.items-center{align-items:center}
+.justify-between{justify-content:space-between}
+.gap-1{gap:0.25rem}
+.gap-1\.5{gap:0.375rem}
+.gap-2{gap:0.5rem}
+.gap-3{gap:0.75rem}
+.gap-4{gap:1rem}
+.p-3{padding:0.75rem}
+.p-4{padding:1rem}
+.p-5{padding:1.25rem}
+.px-3{padding-left:0.75rem;padding-right:0.75rem}
+.px-4{padding-left:1rem;padding-right:1rem}
+.px-5{padding-left:1.25rem;padding-right:1.25rem}
+.py-1{padding-top:0.25rem;padding-bottom:0.25rem}
+.py-1\.5{padding-top:0.375rem;padding-bottom:0.375rem}
+.py-2{padding-top:0.5rem;padding-bottom:0.5rem}
+.py-2\.5{padding-top:0.625rem;padding-bottom:0.625rem}
+.py-3{padding-top:0.75rem;padding-bottom:0.75rem}
+.py-4{padding-top:1rem;padding-bottom:1rem}
+.mb-1{margin-bottom:0.25rem}
+.mb-2{margin-bottom:0.5rem}
+.mb-3{margin-bottom:0.75rem}
+.mb-4{margin-bottom:1rem}
+.mt-1{margin-top:0.25rem}
+.text-xs{font-size:0.75rem;line-height:1rem}
+.text-sm{font-size:0.875rem;line-height:1.25rem}
+.text-lg{font-size:1.125rem;line-height:1.75rem}
+.text-xl{font-size:1.25rem;line-height:1.75rem}
+.text-\[10px\]{font-size:10px}
+.text-\[11px\]{font-size:11px}
+.text-\[12\.5px\]{font-size:12.5px}
+.w-full{width:100%}
+.w-8{width:2rem}
+.h-8{height:2rem}
+.h-4{height:1rem}
+.min-h-screen{min-height:100vh}
+.overflow-hidden{overflow:hidden}
+.overflow-x-auto{overflow-x:auto}
+.relative{position:relative}
+.absolute{position:absolute}
+.fixed{position:fixed}
+.border-b{border-bottom-width:1px;border-bottom-style:solid}
+.border{border-width:1px;border-style:solid}
+.transition-colors{transition:color 0.15s,background-color 0.15s,border-color 0.15s}
+.transition-all{transition:all 0.15s}
 </style>
 </head>
 <body class="flex min-h-screen">
@@ -260,6 +343,31 @@ table{table-layout:fixed}
           <button onclick="addWatchlistSymbol()" class="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-violet-900/30 border border-violet-700 text-violet-400 hover:bg-violet-800/40 transition-colors text-xs font-semibold">
             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Add
           </button>
+        </div>
+      </div>
+      <!-- Portfolio Summary -->
+      <div id="portfolio-summary" class="panel-card rounded-xl p-4 mb-4 hidden">
+        <div class="flex items-center gap-2 mb-3">
+          <svg class="w-4 h-4 text-violet-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1"/></svg>
+          <span class="text-xs font-semibold text-gray-300 tracking-wider uppercase">Portfolio Overview</span>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div class="sub-card text-center">
+            <div class="text-[10px] font-semibold text-gray-400 tracking-wide font-mono mb-1">TOTAL VALUE</div>
+            <div id="pf-total-value" class="text-lg font-bold text-gray-100">—</div>
+          </div>
+          <div class="sub-card text-center">
+            <div class="text-[10px] font-semibold text-gray-400 tracking-wide font-mono mb-1">COST BASIS</div>
+            <div id="pf-cost-basis" class="text-lg font-bold text-gray-100">—</div>
+          </div>
+          <div class="sub-card text-center">
+            <div class="text-[10px] font-semibold text-gray-400 tracking-wide font-mono mb-1">TOTAL P&L</div>
+            <div id="pf-total-pl" class="text-lg font-bold text-gray-100">—</div>
+          </div>
+          <div class="sub-card text-center">
+            <div class="text-[10px] font-semibold text-gray-400 tracking-wide font-mono mb-1">TODAY'S P&L</div>
+            <div id="pf-day-pl" class="text-lg font-bold text-gray-100">—</div>
+          </div>
         </div>
       </div>
       <div id="watchlist-cards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
@@ -1236,14 +1344,79 @@ function updateTicker(data){
 function getWatchlist(){ return JSON.parse(localStorage.getItem('sigint_watchlist')||'[]'); }
 function saveWatchlist(list){ localStorage.setItem('sigint_watchlist',JSON.stringify(list)); }
 
+// Portfolio holdings: { AAPL: {shares:10, avgPrice:150.25}, ... }
+function getPortfolio(){ return JSON.parse(localStorage.getItem('sigint_portfolio')||'{}'); }
+function savePortfolio(pf){ localStorage.setItem('sigint_portfolio',JSON.stringify(pf)); }
+
+// Live price cache for portfolio calculations
+const wlPriceCache={};
+
 function makeWatchlistCardHTML(sym){
+  const pf=getPortfolio();
+  const holding=pf[sym];
+  const hasHolding=holding&&holding.shares>0;
+  const sharesVal=hasHolding?holding.shares:'';
+  const avgVal=hasHolding?holding.avgPrice:'';
   return `<div class="metric-card rounded-xl p-4 relative group" id="wl-${sym}">
       <button onclick="removeWatchlistSymbol('${sym}')" class="absolute top-2 right-2 w-5 h-5 rounded flex items-center justify-center text-gray-600 hover:text-red-400 hover:bg-red-900/20 transition-colors opacity-0 group-hover:opacity-100" title="Remove">
         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg>
       </button>
-      <div class="text-[10px] font-semibold text-gray-400 tracking-wide font-mono mb-1">${sym}</div>
+      <button onclick="toggleHoldingEdit('${sym}')" class="absolute top-2 left-2 w-5 h-5 rounded flex items-center justify-center text-gray-600 hover:text-violet-400 hover:bg-violet-900/20 transition-colors opacity-0 group-hover:opacity-100" title="Edit holdings">
+          <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+      </button>
+      <div class="text-[10px] font-semibold text-gray-400 tracking-wide font-mono mb-1 text-center">${sym}</div>
       <div class="text-xl font-bold text-gray-500 wl-value">\u2014</div>
+      ${hasHolding?`<div class="wl-holding mt-2 pt-2 border-t border-slate-700/40">
+        <div class="flex justify-between text-[10px] text-gray-400 font-mono"><span>${holding.shares} shares @ $${holding.avgPrice.toFixed(2)}</span></div>
+        <div class="flex justify-between items-baseline mt-1"><span class="text-[10px] text-gray-500 font-mono">Position</span><span class="text-xs font-bold text-gray-300 wl-position">\u2014</span></div>
+        <div class="flex justify-between items-baseline mt-0.5"><span class="text-[10px] text-gray-500 font-mono">P&L</span><span class="text-xs font-bold wl-pl text-gray-500">\u2014</span></div>
+      </div>`:`<div class="wl-holding mt-2 pt-2 border-t border-slate-700/40 hidden">
+        <div class="flex justify-between text-[10px] text-gray-400 font-mono wl-holding-info"></div>
+        <div class="flex justify-between items-baseline mt-1"><span class="text-[10px] text-gray-500 font-mono">Position</span><span class="text-xs font-bold text-gray-300 wl-position">\u2014</span></div>
+        <div class="flex justify-between items-baseline mt-0.5"><span class="text-[10px] text-gray-500 font-mono">P&L</span><span class="text-xs font-bold wl-pl text-gray-500">\u2014</span></div>
+      </div>`}
+      <div class="wl-edit hidden mt-2 pt-2 border-t border-slate-700/40">
+        <div class="flex gap-2 mb-2">
+          <div class="flex-1">
+            <label class="text-[9px] text-gray-500 font-mono block mb-0.5">SHARES</label>
+            <input type="number" min="0" step="any" value="${sharesVal}" class="wl-shares-input w-full text-xs px-2 py-1 rounded border border-slate-600 bg-slate-700/50 text-gray-200 font-mono focus:outline-none focus:ring-1 focus:ring-violet-500 focus:border-violet-500" placeholder="0">
+          </div>
+          <div class="flex-1">
+            <label class="text-[9px] text-gray-500 font-mono block mb-0.5">AVG PRICE</label>
+            <input type="number" min="0" step="any" value="${avgVal}" class="wl-avg-input w-full text-xs px-2 py-1 rounded border border-slate-600 bg-slate-700/50 text-gray-200 font-mono focus:outline-none focus:ring-1 focus:ring-violet-500 focus:border-violet-500" placeholder="0.00">
+          </div>
+        </div>
+        <button onclick="saveHolding('${sym}')" class="w-full text-[10px] font-semibold py-1 rounded bg-violet-900/40 border border-violet-700/50 text-violet-400 hover:bg-violet-800/50 transition-colors">Save</button>
+      </div>
     </div>`;
+}
+
+function toggleHoldingEdit(sym){
+  const card=document.getElementById('wl-'+sym);
+  if(!card) return;
+  const editDiv=card.querySelector('.wl-edit');
+  if(editDiv) editDiv.classList.toggle('hidden');
+}
+
+function saveHolding(sym){
+  const card=document.getElementById('wl-'+sym);
+  if(!card) return;
+  const shares=parseFloat(card.querySelector('.wl-shares-input').value)||0;
+  const avgPrice=parseFloat(card.querySelector('.wl-avg-input').value)||0;
+  const pf=getPortfolio();
+  if(shares>0&&avgPrice>0){
+    pf[sym]={shares,avgPrice};
+  } else {
+    delete pf[sym];
+  }
+  savePortfolio(pf);
+  // Re-render this card and refresh portfolio summary
+  renderWatchlist();
+  // Re-fetch quotes to update P&L
+  if(FINNHUB_KEY && wlPriceCache[sym]){
+    updateWatchlistCard(sym,wlPriceCache[sym]);
+  }
+  updatePortfolioSummary();
 }
 
 function addWatchlistSymbol(){
@@ -1255,28 +1428,31 @@ function addWatchlistSymbol(){
   list.push(sym);
   saveWatchlist(list);
   inp.value='';
-  // Remove empty placeholder if present
   const empty=document.getElementById('watchlist-empty');
   if(empty) empty.remove();
-  // Append new card without touching existing ones
   const container=document.getElementById('watchlist-cards');
   container.insertAdjacentHTML('beforeend', makeWatchlistCardHTML(sym));
-  // Fetch quote immediately if we have a key
   if(FINNHUB_KEY){
     fetchFH(sym).then(d=>updateWatchlistCard(sym,d)).catch(e=>console.warn('[SIGINT] watchlist quote failed:',sym,e.message));
   }
+  updatePortfolioSummary();
 }
 
 function removeWatchlistSymbol(sym){
   const list=getWatchlist().filter(s=>s!==sym);
   saveWatchlist(list);
+  // Also remove portfolio holding
+  const pf=getPortfolio();
+  delete pf[sym];
+  savePortfolio(pf);
+  delete wlPriceCache[sym];
   const card=document.getElementById('wl-'+sym);
   if(card) card.remove();
-  // Show empty placeholder if list is now empty
   if(!list.length){
     const container=document.getElementById('watchlist-cards');
     container.innerHTML='<div id="watchlist-empty" class="col-span-full text-center py-6 text-[12px] text-gray-500 font-mono">No stocks in watchlist \u2014 add a symbol above</div>';
   }
+  updatePortfolioSummary();
 }
 
 function renderWatchlist(){
@@ -1284,22 +1460,93 @@ function renderWatchlist(){
   const list=getWatchlist();
   if(!list.length){
     container.innerHTML='<div id="watchlist-empty" class="col-span-full text-center py-6 text-[12px] text-gray-500 font-mono">No stocks in watchlist \u2014 add a symbol above</div>';
+    updatePortfolioSummary();
     return;
   }
   container.innerHTML=list.map(sym=>makeWatchlistCardHTML(sym)).join('');
+  updatePortfolioSummary();
 }
 
 function updateWatchlistCard(sym,data){
   const card=document.getElementById('wl-'+sym);
   if(!card) return;
+  // Cache price for portfolio calculations
+  wlPriceCache[sym]=data;
+  // Update price display
   const el=card.querySelector('.wl-value');
-  if(!el) return;
-  const pct=data.changePct||0;
-  const down=pct<0;
-  const color=down?'text-red-500':'text-gray-100';
-  const badge=pctBadge(pct);
-  el.className='text-xl font-bold flex items-baseline gap-2 '+color;
-  el.innerHTML='$'+fmtNum(data.price)+' '+badge;
+  if(el){
+    const pct=data.changePct||0;
+    const down=pct<0;
+    const color=down?'text-red-500':'text-gray-100';
+    const badge=pctBadge(pct);
+    el.className='text-xl font-bold flex items-baseline gap-2 '+color;
+    el.innerHTML='$'+fmtNum(data.price)+' '+badge;
+  }
+  // Update holdings P&L if portfolio data exists
+  const pf=getPortfolio();
+  const holding=pf[sym];
+  if(holding&&holding.shares>0){
+    const holdingDiv=card.querySelector('.wl-holding');
+    if(holdingDiv) holdingDiv.classList.remove('hidden');
+    const posEl=card.querySelector('.wl-position');
+    const plEl=card.querySelector('.wl-pl');
+    const posValue=data.price*holding.shares;
+    const costBasis=holding.avgPrice*holding.shares;
+    const pl=posValue-costBasis;
+    const plPct=costBasis>0?((pl/costBasis)*100):0;
+    if(posEl) posEl.textContent='$'+posValue.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+    if(plEl){
+      const sign=pl>=0?'+':'';
+      const plColor=pl>=0?'text-emerald-400':'text-red-400';
+      plEl.className='text-xs font-bold wl-pl '+plColor;
+      plEl.innerHTML=sign+'$'+Math.abs(pl).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})+' <span class="text-[9px] font-semibold">('+sign+plPct.toFixed(1)+'%)</span>';
+    }
+  }
+  // Recalculate portfolio summary
+  updatePortfolioSummary();
+}
+
+function updatePortfolioSummary(){
+  const pf=getPortfolio();
+  const syms=Object.keys(pf).filter(s=>pf[s].shares>0);
+  const summaryEl=document.getElementById('portfolio-summary');
+  if(!syms.length){
+    if(summaryEl) summaryEl.classList.add('hidden');
+    return;
+  }
+  // Only show if at least one holding has a cached price
+  const hasAnyPrice=syms.some(s=>wlPriceCache[s]);
+  if(!hasAnyPrice){
+    if(summaryEl) summaryEl.classList.add('hidden');
+    return;
+  }
+  if(summaryEl) summaryEl.classList.remove('hidden');
+  let totalValue=0, totalCost=0, dayPL=0;
+  syms.forEach(sym=>{
+    const h=pf[sym];
+    const d=wlPriceCache[sym];
+    if(!d) return;
+    const mv=d.price*h.shares;
+    const cb=h.avgPrice*h.shares;
+    totalValue+=mv;
+    totalCost+=cb;
+    // Day's P&L = (price - prev) * shares
+    const prev=d.prev||d.price;
+    dayPL+=(d.price-prev)*h.shares;
+  });
+  const totalPL=totalValue-totalCost;
+  const totalPLPct=totalCost>0?((totalPL/totalCost)*100):0;
+  const dayPLPct=totalCost>0?((dayPL/totalCost)*100):0;
+  const fmt=v=>'$'+Math.abs(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+  const signedFmt=(v,pct)=>{
+    const s=v>=0?'+':'−';
+    const c=v>=0?'text-emerald-400':'text-red-400';
+    return `<span class="${c}">${s}${fmt(v)}</span><div class="text-[10px] font-mono ${c}">${v>=0?'+':''}${pct.toFixed(2)}%</div>`;
+  };
+  document.getElementById('pf-total-value').innerHTML='$'+totalValue.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+  document.getElementById('pf-cost-basis').innerHTML='$'+totalCost.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+  document.getElementById('pf-total-pl').innerHTML=signedFmt(totalPL,totalPLPct);
+  document.getElementById('pf-day-pl').innerHTML=signedFmt(dayPL,dayPLPct);
 }
 
 async function fetchWatchlistQuotes(){
