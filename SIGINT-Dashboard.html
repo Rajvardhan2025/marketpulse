@@ -345,30 +345,44 @@ table{table-layout:fixed}
           </button>
         </div>
       </div>
-      <!-- Portfolio Summary -->
-      <div id="portfolio-summary" class="panel-card rounded-xl p-4 mb-4 hidden">
-        <div class="flex items-center gap-2 mb-3">
-          <svg class="w-4 h-4 text-violet-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1"/></svg>
-          <span class="text-xs font-semibold text-gray-300 tracking-wider uppercase">Portfolio Overview</span>
-        </div>
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <div class="sub-card text-center">
-            <div class="text-[10px] font-semibold text-gray-400 tracking-wide font-mono mb-1">TOTAL VALUE</div>
-            <div id="pf-total-value" class="text-lg font-bold text-gray-100">—</div>
+      <!-- Portfolio Selector + Summary -->
+      <div id="portfolio-section" class="panel-card rounded-xl p-4 mb-4">
+        <div class="flex items-center justify-between mb-3 flex-wrap gap-2">
+          <div class="flex items-center gap-2">
+            <svg class="w-4 h-4 text-violet-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1"/></svg>
+            <span class="text-xs font-semibold text-gray-300 tracking-wider uppercase">Portfolio</span>
           </div>
-          <div class="sub-card text-center">
-            <div class="text-[10px] font-semibold text-gray-400 tracking-wide font-mono mb-1">COST BASIS</div>
-            <div id="pf-cost-basis" class="text-lg font-bold text-gray-100">—</div>
-          </div>
-          <div class="sub-card text-center">
-            <div class="text-[10px] font-semibold text-gray-400 tracking-wide font-mono mb-1">TOTAL P&L</div>
-            <div id="pf-total-pl" class="text-lg font-bold text-gray-100">—</div>
-          </div>
-          <div class="sub-card text-center">
-            <div class="text-[10px] font-semibold text-gray-400 tracking-wide font-mono mb-1">TODAY'S P&L</div>
-            <div id="pf-day-pl" class="text-lg font-bold text-gray-100">—</div>
+          <div class="flex items-center gap-2">
+            <input type="text" id="pf-new-name" placeholder="New portfolio name" class="text-xs px-2.5 py-1 rounded-lg border border-slate-600 bg-slate-700/50 text-gray-200 w-36 focus:outline-none focus:ring-1 focus:ring-violet-500 focus:border-violet-500 font-mono" onkeydown="if(event.key==='Enter')createPortfolio()">
+            <button onclick="createPortfolio()" class="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-violet-900/30 border border-violet-700/50 text-violet-400 hover:bg-violet-800/40 transition-colors text-[10px] font-semibold">
+              <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Create
+            </button>
           </div>
         </div>
+        <!-- Portfolio tabs -->
+        <div id="pf-tabs" class="flex gap-1.5 mb-3 flex-wrap"></div>
+        <!-- Portfolio summary stats -->
+        <div id="portfolio-summary" class="hidden">
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div class="sub-card text-center">
+              <div class="text-[10px] font-semibold text-gray-400 tracking-wide font-mono mb-1">TOTAL VALUE</div>
+              <div id="pf-total-value" class="text-lg font-bold text-gray-100">—</div>
+            </div>
+            <div class="sub-card text-center">
+              <div class="text-[10px] font-semibold text-gray-400 tracking-wide font-mono mb-1">COST BASIS</div>
+              <div id="pf-cost-basis" class="text-lg font-bold text-gray-100">—</div>
+            </div>
+            <div class="sub-card text-center">
+              <div class="text-[10px] font-semibold text-gray-400 tracking-wide font-mono mb-1">TOTAL P&L</div>
+              <div id="pf-total-pl" class="text-lg font-bold text-gray-100">—</div>
+            </div>
+            <div class="sub-card text-center">
+              <div class="text-[10px] font-semibold text-gray-400 tracking-wide font-mono mb-1">TODAY'S P&L</div>
+              <div id="pf-day-pl" class="text-lg font-bold text-gray-100">—</div>
+            </div>
+          </div>
+        </div>
+        <div id="pf-no-holdings" class="text-center py-3 text-[11px] text-gray-500 font-mono">No holdings in this portfolio — click the <span class="text-violet-400">pencil icon</span> on a stock card to add</div>
       </div>
       <div id="watchlist-cards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         <div id="watchlist-empty" class="col-span-full text-center py-6 text-[12px] text-gray-500 font-mono">No stocks in watchlist — add a symbol above</div>
@@ -1344,12 +1358,106 @@ function updateTicker(data){
 function getWatchlist(){ return JSON.parse(localStorage.getItem('sigint_watchlist')||'[]'); }
 function saveWatchlist(list){ localStorage.setItem('sigint_watchlist',JSON.stringify(list)); }
 
-// Portfolio holdings: { AAPL: {shares:10, avgPrice:150.25}, ... }
-function getPortfolio(){ return JSON.parse(localStorage.getItem('sigint_portfolio')||'{}'); }
-function savePortfolio(pf){ localStorage.setItem('sigint_portfolio',JSON.stringify(pf)); }
+// ========== MULTI-PORTFOLIO ==========
+// Structure: { "Default": { AAPL: {shares,avgPrice}, ... }, "Retirement": {...}, ... }
+function getAllPortfolios(){ return JSON.parse(localStorage.getItem('sigint_portfolios')||'{}'); }
+function saveAllPortfolios(all){ localStorage.setItem('sigint_portfolios',JSON.stringify(all)); }
+function getActivePortfolioName(){ return localStorage.getItem('sigint_active_portfolio')||'Default'; }
+function setActivePortfolioName(n){ localStorage.setItem('sigint_active_portfolio',n); }
+
+// Migrate old single-portfolio data if present
+(function migratePortfolio(){
+  const old=localStorage.getItem('sigint_portfolio');
+  if(!old) return;
+  const oldData=JSON.parse(old);
+  if(!Object.keys(oldData).length){ localStorage.removeItem('sigint_portfolio'); return; }
+  const all=getAllPortfolios();
+  if(!all['Default']||!Object.keys(all['Default']).length){
+    all['Default']=oldData;
+    saveAllPortfolios(all);
+  }
+  localStorage.removeItem('sigint_portfolio');
+})();
+
+// Ensure at least one portfolio exists
+function ensureDefaultPortfolio(){
+  const all=getAllPortfolios();
+  if(!Object.keys(all).length){ all['Default']={}; saveAllPortfolios(all); }
+  if(!all[getActivePortfolioName()]){ setActivePortfolioName(Object.keys(all)[0]); }
+}
+ensureDefaultPortfolio();
+
+function getPortfolio(){ return getAllPortfolios()[getActivePortfolioName()]||{}; }
+function savePortfolio(pf){
+  const all=getAllPortfolios();
+  all[getActivePortfolioName()]=pf;
+  saveAllPortfolios(all);
+}
 
 // Live price cache for portfolio calculations
 const wlPriceCache={};
+
+function createPortfolio(){
+  const inp=document.getElementById('pf-new-name');
+  const name=inp.value.trim();
+  if(!name){ return; }
+  const all=getAllPortfolios();
+  if(all[name]){ inp.value=''; switchPortfolio(name); return; }
+  all[name]={};
+  saveAllPortfolios(all);
+  inp.value='';
+  setActivePortfolioName(name);
+  renderPortfolioTabs();
+  renderWatchlist();
+  // Re-apply cached prices
+  reapplyCachedPrices();
+}
+
+function deletePortfolio(name){
+  const all=getAllPortfolios();
+  if(Object.keys(all).length<=1) return; // keep at least one
+  delete all[name];
+  saveAllPortfolios(all);
+  if(getActivePortfolioName()===name){
+    setActivePortfolioName(Object.keys(all)[0]);
+  }
+  renderPortfolioTabs();
+  renderWatchlist();
+  reapplyCachedPrices();
+}
+
+function switchPortfolio(name){
+  setActivePortfolioName(name);
+  renderPortfolioTabs();
+  renderWatchlist();
+  reapplyCachedPrices();
+}
+
+function reapplyCachedPrices(){
+  const list=getWatchlist();
+  list.forEach(sym=>{ if(wlPriceCache[sym]) updateWatchlistCard(sym,wlPriceCache[sym]); });
+  updatePortfolioSummary();
+}
+
+function renderPortfolioTabs(){
+  const container=document.getElementById('pf-tabs');
+  if(!container) return;
+  const all=getAllPortfolios();
+  const active=getActivePortfolioName();
+  const names=Object.keys(all);
+  container.innerHTML=names.map(name=>{
+    const isActive=name===active;
+    const activeCls=isActive?'bg-violet-900/40 text-violet-300 border-violet-600':'bg-slate-700/30 text-gray-500 border-slate-600/50 hover:bg-slate-700/60 hover:text-gray-300';
+    const count=Object.keys(all[name]).filter(s=>all[name][s].shares>0).length;
+    return `<div class="flex items-center gap-0.5">
+      <button onclick="switchPortfolio('${name.replace(/'/g,"\\'")}')" class="px-3 py-1 rounded-l-lg text-[11px] font-semibold border ${activeCls} transition-colors">
+        ${name}<span class="ml-1 text-[9px] opacity-60">${count?'('+count+')':''}</span>
+      </button>${names.length>1?`<button onclick="deletePortfolio('${name.replace(/'/g,"\\'")}')" class="px-1.5 py-1 rounded-r-lg text-[11px] border border-l-0 ${isActive?'border-violet-600 text-violet-500 hover:text-red-400 hover:bg-red-900/20':'border-slate-600/50 text-gray-600 hover:text-red-400 hover:bg-red-900/20'} transition-colors" title="Delete ${name}">
+        <svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button>`:`<span class="px-1.5 py-1 rounded-r-lg text-[11px] border border-l-0 ${isActive?'border-violet-600':'border-slate-600/50'}"></span>`}
+    </div>`;
+  }).join('');
+}
 
 function makeWatchlistCardHTML(sym){
   const pf=getPortfolio();
@@ -1410,13 +1518,10 @@ function saveHolding(sym){
     delete pf[sym];
   }
   savePortfolio(pf);
-  // Re-render this card and refresh portfolio summary
   renderWatchlist();
-  // Re-fetch quotes to update P&L
-  if(FINNHUB_KEY && wlPriceCache[sym]){
-    updateWatchlistCard(sym,wlPriceCache[sym]);
-  }
+  if(wlPriceCache[sym]) updateWatchlistCard(sym,wlPriceCache[sym]);
   updatePortfolioSummary();
+  renderPortfolioTabs();
 }
 
 function addWatchlistSymbol(){
@@ -1441,10 +1546,6 @@ function addWatchlistSymbol(){
 function removeWatchlistSymbol(sym){
   const list=getWatchlist().filter(s=>s!==sym);
   saveWatchlist(list);
-  // Also remove portfolio holding
-  const pf=getPortfolio();
-  delete pf[sym];
-  savePortfolio(pf);
   delete wlPriceCache[sym];
   const card=document.getElementById('wl-'+sym);
   if(card) card.remove();
@@ -1470,9 +1571,7 @@ function renderWatchlist(){
 function updateWatchlistCard(sym,data){
   const card=document.getElementById('wl-'+sym);
   if(!card) return;
-  // Cache price for portfolio calculations
   wlPriceCache[sym]=data;
-  // Update price display
   const el=card.querySelector('.wl-value');
   if(el){
     const pct=data.changePct||0;
@@ -1482,7 +1581,6 @@ function updateWatchlistCard(sym,data){
     el.className='text-xl font-bold flex items-baseline gap-2 '+color;
     el.innerHTML='$'+fmtNum(data.price)+' '+badge;
   }
-  // Update holdings P&L if portfolio data exists
   const pf=getPortfolio();
   const holding=pf[sym];
   if(holding&&holding.shares>0){
@@ -1502,7 +1600,6 @@ function updateWatchlistCard(sym,data){
       plEl.innerHTML=sign+'$'+Math.abs(pl).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})+' <span class="text-[9px] font-semibold">('+sign+plPct.toFixed(1)+'%)</span>';
     }
   }
-  // Recalculate portfolio summary
   updatePortfolioSummary();
 }
 
@@ -1510,17 +1607,20 @@ function updatePortfolioSummary(){
   const pf=getPortfolio();
   const syms=Object.keys(pf).filter(s=>pf[s].shares>0);
   const summaryEl=document.getElementById('portfolio-summary');
+  const noHoldingsEl=document.getElementById('pf-no-holdings');
   if(!syms.length){
     if(summaryEl) summaryEl.classList.add('hidden');
+    if(noHoldingsEl) noHoldingsEl.classList.remove('hidden');
     return;
   }
-  // Only show if at least one holding has a cached price
   const hasAnyPrice=syms.some(s=>wlPriceCache[s]);
   if(!hasAnyPrice){
     if(summaryEl) summaryEl.classList.add('hidden');
+    if(noHoldingsEl) noHoldingsEl.classList.remove('hidden');
     return;
   }
   if(summaryEl) summaryEl.classList.remove('hidden');
+  if(noHoldingsEl) noHoldingsEl.classList.add('hidden');
   let totalValue=0, totalCost=0, dayPL=0;
   syms.forEach(sym=>{
     const h=pf[sym];
@@ -1530,7 +1630,6 @@ function updatePortfolioSummary(){
     const cb=h.avgPrice*h.shares;
     totalValue+=mv;
     totalCost+=cb;
-    // Day's P&L = (price - prev) * shares
     const prev=d.prev||d.price;
     dayPL+=(d.price-prev)*h.shares;
   });
@@ -1539,7 +1638,7 @@ function updatePortfolioSummary(){
   const dayPLPct=totalCost>0?((dayPL/totalCost)*100):0;
   const fmt=v=>'$'+Math.abs(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
   const signedFmt=(v,pct)=>{
-    const s=v>=0?'+':'−';
+    const s=v>=0?'+':'\u2212';
     const c=v>=0?'text-emerald-400':'text-red-400';
     return `<span class="${c}">${s}${fmt(v)}</span><div class="text-[10px] font-mono ${c}">${v>=0?'+':''}${pct.toFixed(2)}%</div>`;
   };
@@ -1548,6 +1647,9 @@ function updatePortfolioSummary(){
   document.getElementById('pf-total-pl').innerHTML=signedFmt(totalPL,totalPLPct);
   document.getElementById('pf-day-pl').innerHTML=signedFmt(dayPL,dayPLPct);
 }
+
+// Init portfolio tabs
+renderPortfolioTabs();
 
 async function fetchWatchlistQuotes(){
   const list=getWatchlist();
