@@ -1619,6 +1619,7 @@ function getAllWatchlistSymbols(){
 
 // Live price cache for portfolio calculations
 const wlPriceCache={};
+let liveUsdInrRate=null;
 
 function createPortfolio(){
   const inp=document.getElementById('pf-new-name');
@@ -1823,12 +1824,25 @@ function updateWatchlistCard(sym,data){
     const costBasis=holding.avgPrice*holding.shares;
     const pl=posValue-costBasis;
     const plPct=costBasis>0?((pl/costBasis)*100):0;
-    if(posEl) posEl.textContent='$'+posValue.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+    const isInr=data.currency==='INR';
+    const canConvertInr=isInr&&typeof liveUsdInrRate==='number'&&liveUsdInrRate>0;
+    const positionDisplay=canConvertInr
+      ? '$'+(posValue/liveUsdInrRate).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})
+      : (isInr
+        ? '₹'+posValue.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})
+        : '$'+posValue.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}));
+    if(posEl) posEl.textContent=positionDisplay;
     if(plEl){
       const sign=pl>=0?'+':'';
       const plColor=pl>=0?'text-emerald-400':'text-red-400';
       plEl.className='text-xs font-bold wl-pl '+plColor;
-      plEl.innerHTML=sign+'$'+Math.abs(pl).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})+' <span class="text-[9px] font-semibold">('+sign+plPct.toFixed(1)+'%)</span>';
+      const absPl=Math.abs(pl);
+      const plDisplay=canConvertInr
+        ? sign+'$'+(absPl/liveUsdInrRate).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})
+        : (isInr
+          ? sign+'₹'+absPl.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})
+          : sign+'$'+absPl.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}));
+      plEl.innerHTML=plDisplay+' <span class="text-[9px] font-semibold">('+sign+plPct.toFixed(1)+'%)</span>';
     }
   }
   updatePortfolioSummary();
@@ -2130,7 +2144,11 @@ async function refreshAll(){
   if(results.gold) updateCard('GOLD / USD','$'+fmtNum(results.gold.price)+' '+pctBadge(results.gold.changePct));
   if(results.wti) updateCard('CRUDE OIL (WTI)','$'+results.wti.price.toFixed(2)+' '+pctBadge(results.wti.changePct));
   if(results.dxy) updateCard('DXY (USD INDEX)',results.dxy.price.toFixed(1)+' '+pctBadge(results.dxy.changePct));
-  if(results.usdInr) updateCard('USD / INR','₹'+results.usdInr.price.toFixed(2)+' '+pctBadge(results.usdInr.changePct));
+  if(results.usdInr){
+    liveUsdInrRate=results.usdInr.price;
+    updateCard('USD / INR','₹'+results.usdInr.price.toFixed(2)+' '+pctBadge(results.usdInr.changePct));
+    reapplyCachedPrices();
+  }
 
   // Fetch slower FX/commodity quotes in the background so they never block the main refresh.
   const safeHavenWork=(async()=>{
@@ -2140,7 +2158,9 @@ async function refreshAll(){
     if(usdInrRes.status==='fulfilled'){
       results.usdInr=usdInrRes.value;
       ok++;
+      liveUsdInrRate=results.usdInr.price;
       updateCard('USD / INR','₹'+results.usdInr.price.toFixed(2)+' '+pctBadge(results.usdInr.changePct));
+      reapplyCachedPrices();
     }else{
       console.warn('[SIGINT] USD/INR quote failed:',usdInrRes.reason?.message);
     }
