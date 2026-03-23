@@ -1867,16 +1867,22 @@ function updatePortfolioSummary(){
   if(summaryEl) summaryEl.classList.remove('hidden');
   if(noHoldingsEl) noHoldingsEl.classList.add('hidden');
   let totalValue=0, totalCost=0, dayPL=0;
+  const normalizeToUsd=(value,currency)=>{
+    if(currency==='INR'&&typeof liveUsdInrRate==='number'&&liveUsdInrRate>0){
+      return value/liveUsdInrRate;
+    }
+    return value;
+  };
   syms.forEach(sym=>{
     const h=pf[sym];
     const d=wlPriceCache[sym];
     if(!d) return;
-    const mv=d.price*h.shares;
-    const cb=h.avgPrice*h.shares;
+    const mv=normalizeToUsd(d.price*h.shares,d.currency);
+    const cb=normalizeToUsd(h.avgPrice*h.shares,d.currency);
     totalValue+=mv;
     totalCost+=cb;
     const prev=d.prev||d.price;
-    dayPL+=(d.price-prev)*h.shares;
+    dayPL+=normalizeToUsd((d.price-prev)*h.shares,d.currency);
   });
   const totalPL=totalValue-totalCost;
   const totalPLPct=totalCost>0?((totalPL/totalCost)*100):0;
