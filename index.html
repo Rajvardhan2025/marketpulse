@@ -203,11 +203,11 @@ table{table-layout:fixed}
     <a class="sidebar-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] text-gray-500 cursor-pointer transition-all" data-target="sec-fed" onclick="navClick(this)">
       <span class="sidebar-icon text-gray-400"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></span>Fed & monetary
     </a>
-    <a class="sidebar-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] text-gray-500 cursor-pointer transition-all" data-target="sec-yields" onclick="navClick(this)">
-      <span class="sidebar-icon text-gray-400"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></span>Bond yields
-    </a>
     <a class="sidebar-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] text-gray-500 cursor-pointer transition-all" data-target="sec-crypto" onclick="navClick(this)">
       <span class="sidebar-icon text-gray-400"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg></span>Crypto & metals
+    </a>
+    <a class="sidebar-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] text-gray-500 cursor-pointer transition-all" data-target="sec-yields" onclick="navClick(this)">
+      <span class="sidebar-icon text-gray-400"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></span>Bond yields
     </a>
     <a class="sidebar-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] text-gray-500 cursor-pointer transition-all" data-target="sec-vix" onclick="navClick(this)">
       <span class="sidebar-icon text-gray-400"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></span>Volatility
@@ -226,13 +226,21 @@ table{table-layout:fixed}
   </nav>
 
   <!-- User -->
-  <div class="border-t border-slate-800/60 p-4">
-    <div class="flex items-center gap-2.5">
-      <div class="w-8 h-8 rounded-full bg-gradient-to-br from-blue-600 to-violet-600 flex items-center justify-center text-white font-semibold text-xs shadow-lg shadow-blue-500/15">OP</div>
-      <div>
-        <div class="text-xs font-semibold text-gray-200">Operator</div>
-        <div class="text-[10px] font-semibold text-blue-400 tracking-wide flex items-center gap-1"><span class="w-1 h-1 rounded-full bg-blue-400"></span>PRO PLAN</div>
+  <div class="border-t border-slate-800/60 p-4 relative">
+    <button id="user-menu-button" onclick="toggleUserMenu(event)" class="w-full flex items-center justify-between gap-2.5 rounded-lg px-2 py-2 hover:bg-slate-800/60 transition-colors text-left">
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-full bg-gradient-to-br from-blue-600 to-violet-600 flex items-center justify-center text-white font-semibold text-xs shadow-lg shadow-blue-500/15">U</div>
+        <div>
+          <div class="text-xs font-semibold text-gray-200">user</div>
+          <div class="text-[10px] font-semibold text-blue-400 tracking-wide flex items-center gap-1"><span class="w-1 h-1 rounded-full bg-blue-400"></span>BASIC PLAN</div>
+        </div>
       </div>
+      <svg class="w-4 h-4 text-gray-500 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
+    </button>
+    <div id="user-menu-popup" class="hidden absolute bottom-full left-4 right-4 mb-2 rounded-xl border border-slate-700/60 bg-[#111827] shadow-2xl shadow-black/40 overflow-hidden z-50">
+      <button class="w-full px-4 py-3 text-left text-sm text-gray-200 hover:bg-slate-800/80 transition-colors">Account</button>
+      <button class="w-full px-4 py-3 text-left text-sm text-gray-200 hover:bg-slate-800/80 transition-colors border-t border-slate-700/40">Settings</button>
+      <button class="w-full px-4 py-3 text-left text-sm text-red-400 hover:bg-red-900/20 transition-colors border-t border-slate-700/40">Logout</button>
     </div>
   </div>
 </aside>
@@ -544,6 +552,34 @@ table{table-layout:fixed}
       </div>
     </section>
 
+    <!-- ===== SECTION: SAFE HAVENS ===== -->
+    <section id="sec-crypto">
+      <div class="flex items-center gap-2 mb-3">
+        <h2 class="sec-heading text-xs font-semibold text-gray-300 tracking-wider uppercase">Safe havens & crypto</h2>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="metric-card rounded-xl p-4 relative overflow-hidden">
+          <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-amber-400 to-orange-400 rounded-t-xl"></div>
+          <div class="text-[10px] font-semibold text-gray-400 tracking-wide font-mono mb-1">BITCOIN / USD</div>
+          <div class="text-xl font-bold text-gray-500">—</div>
+          <div class="text-[11px] text-gray-400 mt-1">—</div>
+          <div class="w-full h-1.5 bg-gray-700 rounded-full mt-2"><div class="h-full bg-gray-600 rounded-full" style="width:0%"></div></div>
+        </div>
+        <div class="metric-card rounded-xl p-4">
+          <div class="text-[10px] font-semibold text-gray-400 tracking-wide font-mono mb-1">GOLD / USD</div>
+          <div class="text-xl font-bold text-gray-500">—</div>
+        </div>
+        <div class="metric-card rounded-xl p-4">
+          <div class="text-[10px] font-semibold text-gray-400 tracking-wide font-mono mb-1">CRUDE OIL (WTI)</div>
+          <div class="text-xl font-bold text-gray-500">—</div>
+        </div>
+        <div class="metric-card rounded-xl p-4">
+          <div class="text-[10px] font-semibold text-gray-400 tracking-wide font-mono mb-1">USD / INR</div>
+          <div class="text-xl font-bold text-gray-500">—</div>
+        </div>
+      </div>
+    </section>
+
     <!-- ===== SECTION: YIELDS ===== -->
     <section id="sec-yields">
       <div class="flex items-center justify-between mb-3 flex-wrap gap-2">
@@ -574,38 +610,6 @@ table{table-layout:fixed}
       <div class="panel-card rounded-xl p-5 mt-3">
         <div class="text-[10px] font-semibold text-gray-400 tracking-wide font-mono mb-3">US TREASURY YIELD CURVE</div>
         <div style="position:relative;height:240px"><canvas id="yieldChart"></canvas></div>
-      </div>
-    </section>
-
-    <!-- ===== SECTION: SAFE HAVENS ===== -->
-    <section id="sec-crypto">
-      <div class="flex items-center gap-2 mb-3">
-        <h2 class="sec-heading text-xs font-semibold text-gray-300 tracking-wider uppercase">Safe havens & crypto</h2>
-      </div>
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-        <div class="metric-card rounded-xl p-4 relative overflow-hidden">
-          <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-amber-400 to-orange-400 rounded-t-xl"></div>
-          <div class="text-[10px] font-semibold text-gray-400 tracking-wide font-mono mb-1">BITCOIN / USD</div>
-          <div class="text-xl font-bold text-gray-500">—</div>
-          <div class="text-[11px] text-gray-400 mt-1">—</div>
-          <div class="w-full h-1.5 bg-gray-700 rounded-full mt-2"><div class="h-full bg-gray-600 rounded-full" style="width:0%"></div></div>
-        </div>
-        <div class="metric-card rounded-xl p-4">
-          <div class="text-[10px] font-semibold text-gray-400 tracking-wide font-mono mb-1">GOLD / USD</div>
-          <div class="text-xl font-bold text-gray-500">—</div>
-        </div>
-        <div class="metric-card rounded-xl p-4">
-          <div class="text-[10px] font-semibold text-gray-400 tracking-wide font-mono mb-1">CRUDE OIL (WTI)</div>
-          <div class="text-xl font-bold text-gray-500">—</div>
-        </div>
-        <div class="metric-card rounded-xl p-4">
-          <div class="text-[10px] font-semibold text-gray-400 tracking-wide font-mono mb-1">DXY (USD INDEX)</div>
-          <div class="text-xl font-bold text-gray-500">—</div>
-        </div>
-        <div class="metric-card rounded-xl p-4">
-          <div class="text-[10px] font-semibold text-gray-400 tracking-wide font-mono mb-1">USD / INR</div>
-          <div class="text-xl font-bold text-gray-500">—</div>
-        </div>
       </div>
     </section>
 
@@ -744,6 +748,26 @@ function toggleSidebar(){
   sb.classList.toggle('translate-x-0',open);
   ov.classList.toggle('hidden',!open);
 }
+
+function toggleUserMenu(event){
+  if(event) event.stopPropagation();
+  const popup=document.getElementById('user-menu-popup');
+  if(!popup) return;
+  popup.classList.toggle('hidden');
+}
+
+function closeUserMenu(){
+  const popup=document.getElementById('user-menu-popup');
+  if(popup) popup.classList.add('hidden');
+}
+
+document.addEventListener('click',e=>{
+  const popup=document.getElementById('user-menu-popup');
+  const button=document.getElementById('user-menu-button');
+  if(!popup||!button) return;
+  if(popup.contains(e.target)||button.contains(e.target)) return;
+  closeUserMenu();
+});
 
 // ========== SIDEBAR NAV ==========
 function navClick(el){
@@ -1620,6 +1644,11 @@ function getAllWatchlistSymbols(){
 // Live price cache for portfolio calculations
 const wlPriceCache={};
 let liveUsdInrRate=null;
+const USD_INR_FALLBACK_RATE=100;
+
+function getUsdInrRate(){
+  return (typeof liveUsdInrRate==='number'&&liveUsdInrRate>0)?liveUsdInrRate:USD_INR_FALLBACK_RATE;
+}
 
 function createPortfolio(){
   const inp=document.getElementById('pf-new-name');
@@ -1825,23 +1854,19 @@ function updateWatchlistCard(sym,data){
     const pl=posValue-costBasis;
     const plPct=costBasis>0?((pl/costBasis)*100):0;
     const isInr=data.currency==='INR';
-    const canConvertInr=isInr&&typeof liveUsdInrRate==='number'&&liveUsdInrRate>0;
-    const positionDisplay=canConvertInr
-      ? '$'+(posValue/liveUsdInrRate).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})
-      : (isInr
-        ? '₹'+posValue.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})
-        : '$'+posValue.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}));
+    const usdInrRate=getUsdInrRate();
+    const positionDisplay=isInr
+      ? '$'+(posValue/usdInrRate).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})
+      : '$'+posValue.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
     if(posEl) posEl.textContent=positionDisplay;
     if(plEl){
       const sign=pl>=0?'+':'';
       const plColor=pl>=0?'text-emerald-400':'text-red-400';
       plEl.className='text-xs font-bold wl-pl '+plColor;
       const absPl=Math.abs(pl);
-      const plDisplay=canConvertInr
-        ? sign+'$'+(absPl/liveUsdInrRate).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})
-        : (isInr
-          ? sign+'₹'+absPl.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})
-          : sign+'$'+absPl.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}));
+      const plDisplay=isInr
+        ? sign+'$'+(absPl/usdInrRate).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})
+        : sign+'$'+absPl.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
       plEl.innerHTML=plDisplay+' <span class="text-[9px] font-semibold">('+sign+plPct.toFixed(1)+'%)</span>';
     }
   }
@@ -1867,9 +1892,10 @@ function updatePortfolioSummary(){
   if(summaryEl) summaryEl.classList.remove('hidden');
   if(noHoldingsEl) noHoldingsEl.classList.add('hidden');
   let totalValue=0, totalCost=0, dayPL=0;
+  const usdInrRate=getUsdInrRate();
   const normalizeToUsd=(value,currency)=>{
-    if(currency==='INR'&&typeof liveUsdInrRate==='number'&&liveUsdInrRate>0){
-      return value/liveUsdInrRate;
+    if(currency==='INR'){
+      return value/usdInrRate;
     }
     return value;
   };
@@ -2149,7 +2175,6 @@ async function refreshAll(){
   }
   if(results.gold) updateCard('GOLD / USD','$'+fmtNum(results.gold.price)+' '+pctBadge(results.gold.changePct));
   if(results.wti) updateCard('CRUDE OIL (WTI)','$'+results.wti.price.toFixed(2)+' '+pctBadge(results.wti.changePct));
-  if(results.dxy) updateCard('DXY (USD INDEX)',results.dxy.price.toFixed(1)+' '+pctBadge(results.dxy.changePct));
   if(results.usdInr){
     liveUsdInrRate=results.usdInr.price;
     updateCard('USD / INR','₹'+results.usdInr.price.toFixed(2)+' '+pctBadge(results.usdInr.changePct));
