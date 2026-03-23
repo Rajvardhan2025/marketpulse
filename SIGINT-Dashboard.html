@@ -1231,25 +1231,67 @@ function updateNews(articles){
 }
 
 // ========== TRUTH SOCIAL ==========
+function parseRSSXml(xml){
+  const doc=new DOMParser().parseFromString(xml,'text/xml');
+  const items=doc.querySelectorAll('item');
+  const posts=[];
+  items.forEach((item,i)=>{
+    if(i>=4) return;
+    const desc=item.querySelector('description');
+    const title=item.querySelector('title');
+    const link=item.querySelector('link');
+    const pubDate=item.querySelector('pubDate');
+    const raw=(desc?desc.textContent:'')|| (title?title.textContent:'');
+    const text=raw.replace(/<br\s*\/?>/gi,'\n').replace(/<[^>]+>/g,'').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#39;/g,"'").trim();
+    if(!text) return;
+    posts.push({text, link:link?link.textContent:'', date:pubDate?new Date(pubDate.textContent):null});
+  });
+  return posts;
+}
+
 async function fetchTruthSocial(){
   const container=document.getElementById('truth-posts');
   if(!container) return;
   try{
     let posts;
+    const rssUrl='https://www.trumpstruth.org/feed';
+    const cacheBust='&_='+Date.now();
 
-    // rss2json.com converts trumpstruth.org RSS to JSON with CORS headers
-    try{
-      const res=await fetchT('https://api.rss2json.com/v1/api.json?rss_url='+encodeURIComponent('https://www.trumpstruth.org/feed'),8000);
-      if(!res.ok) throw new Error('HTTP '+res.status);
-      const data=await res.json();
-      if(data.status==='ok'&&data.items&&data.items.length){
-        posts=data.items.slice(0,4).map(item=>{
-          const raw=item.description||item.content||item.title||'';
-          const text=raw.replace(/<br\s*\/?>/gi,'\n').replace(/<[^>]+>/g,'').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#39;/g,"'").trim();
-          return {text, link:item.link||item.guid||'', date:item.pubDate?new Date(item.pubDate):null};
-        });
-      }
-    }catch(e){ console.warn('[SIGINT] rss2json:',e.message); }
+    // Method 1: Fetch raw RSS XML via CORS proxy (no caching, real-time)
+    const proxies=[
+      u=>'https://api.allorigins.win/raw?url='+encodeURIComponent(u),
+      u=>'https://api.allorigins.win/get?url='+encodeURIComponent(u),
+      u=>'https://api.codetabs.com/v1/proxy?quest='+encodeURIComponent(u)
+    ];
+    for(const proxy of proxies){
+      if(posts&&posts.length) break;
+      try{
+        const res=await fetchT(proxy(rssUrl),8000);
+        if(!res.ok) throw new Error('HTTP '+res.status);
+        let text=await res.text();
+        // allorigins.win /get wraps in JSON {contents:"..."}
+        try{ const j=JSON.parse(text); if(j.contents) text=j.contents; }catch(e){}
+        if(text.includes('<item')){
+          posts=parseRSSXml(text);
+        }
+      }catch(e){ console.warn('[SIGINT] Truth RSS proxy:',e.message); }
+    }
+
+    // Method 2: Fallback to rss2json.com (may be cached but reliable CORS)
+    if(!posts||!posts.length){
+      try{
+        const res=await fetchT('https://api.rss2json.com/v1/api.json?rss_url='+encodeURIComponent(rssUrl)+cacheBust,8000);
+        if(!res.ok) throw new Error('HTTP '+res.status);
+        const data=await res.json();
+        if(data.status==='ok'&&data.items&&data.items.length){
+          posts=data.items.slice(0,4).map(item=>{
+            const raw=item.description||item.content||item.title||'';
+            const text=raw.replace(/<br\s*\/?>/gi,'\n').replace(/<[^>]+>/g,'').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#39;/g,"'").trim();
+            return {text, link:item.link||item.guid||'', date:item.pubDate?new Date(item.pubDate):null};
+          });
+        }
+      }catch(e){ console.warn('[SIGINT] rss2json fallback:',e.message); }
+    }
 
     if(!posts||!posts.length) throw new Error('All sources failed');
 
