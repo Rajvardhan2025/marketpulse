@@ -1081,7 +1081,59 @@ async function fetchFH(symbol){
   if(!res.ok) throw new Error('HTTP '+res.status);
   const d=await res.json();
   if(d.c===0&&d.d===null&&d.dp===null) throw new Error('No data for '+symbol);
-  return {price:d.c, prev:d.pc, change:d.d||0, changePct:d.dp||0};
+  return {price:d.c, prev:d.pc, change:d.d||0, changePct:d.dp||0, currency:'USD'};
+}
+
+// Yahoo Finance quote fallback (no key)
+async function fetchYahooQuote(symbol){
+  const normalized=symbol.trim().toUpperCase();
+  if(!normalized) throw new Error('No symbol');
+
+  let yfSym=normalized;
+  if(yfSym.startsWith('NSE:')) yfSym=yfSym.slice(4);
+  if(yfSym.startsWith('BSE:')) yfSym=yfSym.slice(4);
+  if(yfSym.includes(':')) throw new Error('Unsupported symbol format for Yahoo: '+symbol);
+
+  if(!yfSym.endsWith('.NS')&& !yfSym.endsWith('.BO')){
+    yfSym=yfSym+'.NS';
+  }
+
+  const pts=await fetchYahooIntraday(yfSym);
+  if(!pts||!pts.length) throw new Error('No Yahoo data for '+yfSym);
+  const last=pts[pts.length-1];
+  const prev=pts.length>1?pts[pts.length-2].close:pts[0].close;
+  const price=last.close;
+  const change=price-prev;
+  const changePct=prev?((change/prev)*100):0;
+  return {price, prev, change, changePct, currency:'INR'};
+}
+
+// Finnhub stock quote with fallback: direct US first, then NSE (finnhub or yahoo)
+async function fetchFHWithFallback(symbol){
+  const normalized=symbol.trim().toUpperCase();
+  try{
+    return await fetchFH(symbol);
+  }catch(err){
+    const hasPrefix=normalized.includes(':');
+
+    // Try Finnhub India prefix if none provided
+    if(!hasPrefix){
+      const indiaSym='NSE:'+normalized;
+      try{
+        return await fetchFH(indiaSym);
+      }catch(err2){
+        console.warn('[SIGINT] fallback to Finnhub India failed for',indiaSym,err2.message);
+      }
+    }
+
+    // Try Yahoo Finance for India symbol as .NS or .BO
+    try{
+      return await fetchYahooQuote(normalized);
+    }catch(err3){
+      console.warn('[SIGINT] fallback to Yahoo failed for',normalized,err3.message);
+      throw err;
+    }
+  }
 }
 
 // Finnhub market news (CORS native)
@@ -1631,7 +1683,7 @@ function addWatchlistSymbol(){
   const container=document.getElementById('watchlist-cards');
   container.insertAdjacentHTML('beforeend', makeWatchlistCardHTML(sym));
   if(FINNHUB_KEY){
-    fetchFH(sym).then(d=>updateWatchlistCard(sym,d)).catch(e=>console.warn('[SIGINT] watchlist quote failed:',sym,e.message));
+    fetchFHWithFallback(sym).then(d=>updateWatchlistCard(sym,d)).catch(e=>console.warn('[SIGINT] watchlist quote failed:',sym,e.message));
   }
   updatePortfolioSummary();
   renderPortfolioTabs();
@@ -1665,6 +1717,7 @@ function renderWatchlist(){
   }
   container.innerHTML=list.map(sym=>makeWatchlistCardHTML(sym)).join('');
   updatePortfolioSummary();
+  reapplyCachedPrices();
 }
 
 function updateWatchlistCard(sym,data){
@@ -1677,8 +1730,9 @@ function updateWatchlistCard(sym,data){
     const down=pct<0;
     const color=down?'text-red-500':'text-gray-100';
     const badge=pctBadge(pct);
+    const currencySymbol = data.currency === 'INR' ? '₹' : '$';
     el.className='text-xl font-bold flex items-baseline gap-2 '+color;
-    el.innerHTML='$'+fmtNum(data.price)+' '+badge;
+    el.innerHTML=currencySymbol+fmtNum(data.price)+' '+badge;
   }
   const pf=getPortfolio();
   const holding=pf[sym];
@@ -1756,7 +1810,7 @@ async function fetchWatchlistQuotes(){
   if(!list.length||!FINNHUB_KEY) return;
   for(let i=0;i<list.length;i+=4){
     const batch=list.slice(i,i+4);
-    const settled=await Promise.allSettled(batch.map(sym=>fetchFH(sym).then(d=>({sym,data:d}))));
+    const settled=await Promise.allSettled(batch.map(sym=>fetchFHWithFallback(sym).then(d=>({sym,data:d}))));
     settled.forEach(s=>{
       if(s.status==='fulfilled'){
         wlPriceCache[s.value.sym]=s.value.data;
