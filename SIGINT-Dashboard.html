@@ -1354,44 +1354,95 @@ function updateTicker(data){
   el.innerHTML=html+'\n'+html;
 }
 
-// ========== WATCHLIST ==========
-function getWatchlist(){ return JSON.parse(localStorage.getItem('sigint_watchlist')||'[]'); }
-function saveWatchlist(list){ localStorage.setItem('sigint_watchlist',JSON.stringify(list)); }
-
 // ========== MULTI-PORTFOLIO ==========
-// Structure: { "Default": { AAPL: {shares,avgPrice}, ... }, "Retirement": {...}, ... }
+// Structure: { "Default": { symbols:["AAPL","GOOG"], holdings:{ AAPL:{shares,avgPrice}, ... } }, ... }
 function getAllPortfolios(){ return JSON.parse(localStorage.getItem('sigint_portfolios')||'{}'); }
 function saveAllPortfolios(all){ localStorage.setItem('sigint_portfolios',JSON.stringify(all)); }
 function getActivePortfolioName(){ return localStorage.getItem('sigint_active_portfolio')||'Default'; }
 function setActivePortfolioName(n){ localStorage.setItem('sigint_active_portfolio',n); }
 
-// Migrate old single-portfolio data if present
+// Migrate old data: sigint_watchlist (shared symbols) + sigint_portfolio (single holdings) → per-portfolio
 (function migratePortfolio(){
-  const old=localStorage.getItem('sigint_portfolio');
-  if(!old) return;
-  const oldData=JSON.parse(old);
-  if(!Object.keys(oldData).length){ localStorage.removeItem('sigint_portfolio'); return; }
   const all=getAllPortfolios();
-  if(!all['Default']||!Object.keys(all['Default']).length){
-    all['Default']=oldData;
+  const oldWL=localStorage.getItem('sigint_watchlist');
+  const oldPF=localStorage.getItem('sigint_portfolio');
+  // Already migrated to new structure — check if any portfolio has .symbols array
+  const alreadyMigrated=Object.values(all).some(p=>Array.isArray(p.symbols));
+  if(alreadyMigrated&&!oldWL&&!oldPF) return;
+  // Old format portfolios (flat holdings without symbols array) need restructuring
+  if(Object.keys(all).length && !alreadyMigrated){
+    const syms=oldWL?JSON.parse(oldWL):[];
+    for(const name of Object.keys(all)){
+      const oldHoldings=all[name];
+      all[name]={symbols:[...syms], holdings:oldHoldings||{}};
+    }
     saveAllPortfolios(all);
+    if(oldWL) localStorage.removeItem('sigint_watchlist');
+    if(oldPF) localStorage.removeItem('sigint_portfolio');
+    return;
   }
-  localStorage.removeItem('sigint_portfolio');
+  // Fresh migration from old single-portfolio format
+  if(oldWL||oldPF){
+    const syms=oldWL?JSON.parse(oldWL):[];
+    const holdings=oldPF?JSON.parse(oldPF):{};
+    if(!all['Default']){
+      all['Default']={symbols:syms, holdings:holdings};
+      saveAllPortfolios(all);
+    }
+    if(oldWL) localStorage.removeItem('sigint_watchlist');
+    if(oldPF) localStorage.removeItem('sigint_portfolio');
+  }
 })();
 
 // Ensure at least one portfolio exists
 function ensureDefaultPortfolio(){
   const all=getAllPortfolios();
-  if(!Object.keys(all).length){ all['Default']={}; saveAllPortfolios(all); }
+  if(!Object.keys(all).length){ all['Default']={symbols:[],holdings:{}}; saveAllPortfolios(all); }
+  // Ensure each portfolio has the new structure
+  let changed=false;
+  for(const name of Object.keys(all)){
+    if(!Array.isArray(all[name].symbols)){ all[name]={symbols:[],holdings:all[name]||{}}; changed=true; }
+    if(!all[name].holdings){ all[name].holdings={}; changed=true; }
+  }
+  if(changed) saveAllPortfolios(all);
   if(!all[getActivePortfolioName()]){ setActivePortfolioName(Object.keys(all)[0]); }
 }
 ensureDefaultPortfolio();
 
-function getPortfolio(){ return getAllPortfolios()[getActivePortfolioName()]||{}; }
-function savePortfolio(pf){
+// Per-portfolio watchlist (symbols)
+function getWatchlist(){
   const all=getAllPortfolios();
-  all[getActivePortfolioName()]=pf;
+  const pf=all[getActivePortfolioName()];
+  return pf?pf.symbols:[];
+}
+function saveWatchlist(list){
+  const all=getAllPortfolios();
+  if(!all[getActivePortfolioName()]) all[getActivePortfolioName()]={symbols:[],holdings:{}};
+  all[getActivePortfolioName()].symbols=list;
   saveAllPortfolios(all);
+}
+
+// Per-portfolio holdings
+function getPortfolio(){
+  const all=getAllPortfolios();
+  const pf=all[getActivePortfolioName()];
+  return pf?pf.holdings:{};
+}
+function savePortfolio(holdings){
+  const all=getAllPortfolios();
+  if(!all[getActivePortfolioName()]) all[getActivePortfolioName()]={symbols:[],holdings:{}};
+  all[getActivePortfolioName()].holdings=holdings;
+  saveAllPortfolios(all);
+}
+
+// Union of all symbols across all portfolios (for news/events fetching)
+function getAllWatchlistSymbols(){
+  const all=getAllPortfolios();
+  const set=new Set();
+  for(const pf of Object.values(all)){
+    if(Array.isArray(pf.symbols)) pf.symbols.forEach(s=>set.add(s));
+  }
+  return [...set];
 }
 
 // Live price cache for portfolio calculations
@@ -1400,22 +1451,21 @@ const wlPriceCache={};
 function createPortfolio(){
   const inp=document.getElementById('pf-new-name');
   const name=inp.value.trim();
-  if(!name){ return; }
+  if(!name) return;
   const all=getAllPortfolios();
   if(all[name]){ inp.value=''; switchPortfolio(name); return; }
-  all[name]={};
+  all[name]={symbols:[],holdings:{}};
   saveAllPortfolios(all);
   inp.value='';
   setActivePortfolioName(name);
   renderPortfolioTabs();
   renderWatchlist();
-  // Re-apply cached prices
   reapplyCachedPrices();
 }
 
 function deletePortfolio(name){
   const all=getAllPortfolios();
-  if(Object.keys(all).length<=1) return; // keep at least one
+  if(Object.keys(all).length<=1) return;
   delete all[name];
   saveAllPortfolios(all);
   if(getActivePortfolioName()===name){
@@ -1448,10 +1498,11 @@ function renderPortfolioTabs(){
   container.innerHTML=names.map(name=>{
     const isActive=name===active;
     const activeCls=isActive?'bg-violet-900/40 text-violet-300 border-violet-600':'bg-slate-700/30 text-gray-500 border-slate-600/50 hover:bg-slate-700/60 hover:text-gray-300';
-    const count=Object.keys(all[name]).filter(s=>all[name][s].shares>0).length;
+    const pf=all[name];
+    const symCount=pf.symbols?pf.symbols.length:0;
     return `<div class="flex items-center gap-0.5">
       <button onclick="switchPortfolio('${name.replace(/'/g,"\\'")}')" class="px-3 py-1 rounded-l-lg text-[11px] font-semibold border ${activeCls} transition-colors">
-        ${name}<span class="ml-1 text-[9px] opacity-60">${count?'('+count+')':''}</span>
+        ${name}<span class="ml-1 text-[9px] opacity-60">${symCount?'('+symCount+')':''}</span>
       </button>${names.length>1?`<button onclick="deletePortfolio('${name.replace(/'/g,"\\'")}')" class="px-1.5 py-1 rounded-r-lg text-[11px] border border-l-0 ${isActive?'border-violet-600 text-violet-500 hover:text-red-400 hover:bg-red-900/20':'border-slate-600/50 text-gray-600 hover:text-red-400 hover:bg-red-900/20'} transition-colors" title="Delete ${name}">
         <svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg>
       </button>`:`<span class="px-1.5 py-1 rounded-r-lg text-[11px] border border-l-0 ${isActive?'border-violet-600':'border-slate-600/50'}"></span>`}
@@ -1541,11 +1592,16 @@ function addWatchlistSymbol(){
     fetchFH(sym).then(d=>updateWatchlistCard(sym,d)).catch(e=>console.warn('[SIGINT] watchlist quote failed:',sym,e.message));
   }
   updatePortfolioSummary();
+  renderPortfolioTabs();
 }
 
 function removeWatchlistSymbol(sym){
   const list=getWatchlist().filter(s=>s!==sym);
   saveWatchlist(list);
+  // Also remove holdings for this symbol in the active portfolio
+  const pf=getPortfolio();
+  delete pf[sym];
+  savePortfolio(pf);
   delete wlPriceCache[sym];
   const card=document.getElementById('wl-'+sym);
   if(card) card.remove();
@@ -1554,6 +1610,7 @@ function removeWatchlistSymbol(sym){
     container.innerHTML='<div id="watchlist-empty" class="col-span-full text-center py-6 text-[12px] text-gray-500 font-mono">No stocks in watchlist \u2014 add a symbol above</div>';
   }
   updatePortfolioSummary();
+  renderPortfolioTabs();
 }
 
 function renderWatchlist(){
@@ -1652,13 +1709,17 @@ function updatePortfolioSummary(){
 renderPortfolioTabs();
 
 async function fetchWatchlistQuotes(){
-  const list=getWatchlist();
+  // Fetch quotes for ALL symbols across ALL portfolios
+  const list=getAllWatchlistSymbols();
   if(!list.length||!FINNHUB_KEY) return;
   for(let i=0;i<list.length;i+=4){
     const batch=list.slice(i,i+4);
     const settled=await Promise.allSettled(batch.map(sym=>fetchFH(sym).then(d=>({sym,data:d}))));
     settled.forEach(s=>{
-      if(s.status==='fulfilled') updateWatchlistCard(s.value.sym,s.value.data);
+      if(s.status==='fulfilled'){
+        wlPriceCache[s.value.sym]=s.value.data;
+        updateWatchlistCard(s.value.sym,s.value.data);
+      }
       else console.warn('[SIGINT] watchlist quote failed:',s.reason?.message);
     });
     if(i+4<list.length) await new Promise(r=>setTimeout(r,400));
@@ -1696,7 +1757,7 @@ async function fetchEarningsDate(sym){
 }
 
 async function fetchAllWatchlistNewsAndEvents(){
-  const list=getWatchlist();
+  const list=getAllWatchlistSymbols();
   if(!list.length||!FINNHUB_KEY) return;
 
   const newsCol1=document.getElementById('wl-news-col1');
