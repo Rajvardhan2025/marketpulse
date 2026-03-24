@@ -11223,23 +11223,80 @@ function startChartAutoRefresh(){
   },60000);
 }
 
-function updateYieldCurveData(data){
-  const cur=[...yieldChart.data.datasets[0].data];
-  if(data.irx) cur[1]=data.irx.price;
-  if(data.fvx) cur[6]=data.fvx.price;
-  if(data.tnx) cur[8]=data.tnx.price;
-  if(data.tyx) cur[10]=data.tyx.price;
-  if(data.irx&&data.fvx){
-    const s=cur[1],e=cur[6];
-    for(let i=1;i<5;i++) cur[1+i]=+(s+(e-s)*i/5).toFixed(2);
+// Fetch live US Treasury yield curve from treasury.gov (CORS native, no key)
+// CSV columns: Date,1Mo,1.5Mo,2Mo,3Mo,4Mo,6Mo,1Yr,2Yr,3Yr,5Yr,7Yr,10Yr,20Yr,30Yr
+// Chart labels: 1M,  3M,  6M,  1Y,  2Y,  3Y,  5Y,  7Y, 10Y, 20Y, 30Y
+// CSV indices:   0    3    5    6    7    8    9   10   11   12   13
+const YIELD_CSV_COLS=[0,3,5,6,7,8,9,10,11,12,13];
+
+function parseTreasuryCSV(csv){
+  const lines=csv.trim().split('\n');
+  if(lines.length<2) return [];
+  const rows=[];
+  for(let i=1;i<lines.length;i++){
+    const cols=lines[i].split(',').map(c=>c.replace(/"/g,'').trim());
+    const date=cols[0];
+    const vals=YIELD_CSV_COLS.map(ci=>parseFloat(cols[ci+1]));
+    if(vals.some(isNaN)) continue;
+    rows.push({date,vals});
   }
-  if(data.fvx&&data.tnx) cur[7]=+((cur[6]+cur[8])/2).toFixed(2);
-  if(data.tnx&&data.tyx) cur[9]=+((cur[8]+cur[10])/2).toFixed(2);
-  yieldChart.data.datasets[0].data=cur;
-  const mn=Math.min(...cur),mx=Math.max(...cur);
+  return rows;
+}
+
+async function fetchTreasuryYields(){
+  const now=new Date();
+  const curYear=now.getFullYear();
+  const curMonth=String(now.getMonth()+1).padStart(2,'0');
+
+  // Get 1 month ago date for the comparison curve
+  const oneMonthAgo=new Date(now);
+  oneMonthAgo.setMonth(oneMonthAgo.getMonth()-1);
+  const agoYear=oneMonthAgo.getFullYear();
+  const agoMonth=String(oneMonthAgo.getMonth()+1).padStart(2,'0');
+
+  const baseUrl='https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/all/';
+  const mkUrl=(yr,mo)=>baseUrl+yr+mo+'?type=daily_treasury_yield_curve&field_tdr_date_value='+yr+'&page&_format=csv';
+
+  // Fetch current month + previous months to cover 1-month-ago comparison
+  const seen=new Set();
+  const urls=[];
+  [[curYear,curMonth],[agoYear,agoMonth]].forEach(([y,m])=>{
+    const key=y+m; if(!seen.has(key)){ seen.add(key); urls.push(mkUrl(y,m)); }
+  });
+  // Also fetch month before ago-month in case ago date falls on first days
+  const twoMonthsAgo=new Date(oneMonthAgo);
+  twoMonthsAgo.setMonth(twoMonthsAgo.getMonth()-1);
+  const twoAgoKey=twoMonthsAgo.getFullYear()+String(twoMonthsAgo.getMonth()+1).padStart(2,'0');
+  if(!seen.has(twoAgoKey)){ urls.push(mkUrl(String(twoMonthsAgo.getFullYear()),String(twoMonthsAgo.getMonth()+1).padStart(2,'0'))); }
+
+  const responses=await Promise.allSettled(urls.map(u=>fetchT(u,10000).then(r=>{if(!r.ok) throw new Error('HTTP '+r.status); return r.text();})));
+  let allRows=[];
+  responses.forEach(r=>{ if(r.status==='fulfilled') allRows=allRows.concat(parseTreasuryCSV(r.value)); });
+
+  // Sort by date descending — CSV rows are newest first but we concat multiple months
+  allRows.sort((a,b)=>new Date(b.date)-new Date(a.date));
+  if(!allRows.length) throw new Error('No Treasury yield data');
+
+  // Current = most recent row
+  const current=allRows[0];
+
+  // 1 month ago = find row closest to 1 month ago date
+  const targetTs=oneMonthAgo.getTime();
+  let agoRow=allRows.find(r=>new Date(r.date).getTime()<=targetTs);
+  if(!agoRow) agoRow=allRows[allRows.length-1]; // fallback to oldest available
+
+  // Update chart
+  yieldChart.data.datasets[0].data=current.vals;
+  yieldChart.data.datasets[1].data=agoRow.vals;
+
+  const allVals=[...current.vals,...agoRow.vals];
+  const mn=Math.min(...allVals),mx=Math.max(...allVals);
   yieldChart.options.scales.y.min=Math.floor(mn*5)/5-0.2;
   yieldChart.options.scales.y.max=Math.ceil(mx*5)/5+0.2;
   yieldChart.update();
+
+  // Also update the yield cards in the US Treasury section
+  return {current:current.vals, ago:agoRow.vals, currentDate:current.date, agoDate:agoRow.date};
 }
 
 // ========== MASTER REFRESH ==========
@@ -11287,12 +11344,14 @@ async function refreshAll(){
     fetchChartWithFallback('nifty','INDA','^NSEI')
   ]);
 
-  const [cryptoRes,fgRes,dxyRes]=await Promise.allSettled([
-    fetchCrypto(),fetchFearGreed(),fetchDXY()
+  const [cryptoRes,fgRes,dxyRes,yieldRes]=await Promise.allSettled([
+    fetchCrypto(),fetchFearGreed(),fetchDXY(),fetchTreasuryYields()
   ]);
   if(cryptoRes.status==='fulfilled'){ results.crypto=cryptoRes.value; ok++; }
   if(fgRes.status==='fulfilled'){ results.fearGreed=fgRes.value; ok++; }
   if(dxyRes.status==='fulfilled'){ results.dxy=dxyRes.value; ok++; }
+  if(yieldRes.status==='fulfilled'){ results.yields=yieldRes.value; ok++; }
+  else console.warn('[SIGINT] Treasury yields failed:',yieldRes.reason?.message);
 
   // Phase 2: Finnhub APIs (requires API key)
   if(FINNHUB_KEY){
@@ -11372,6 +11431,21 @@ async function refreshAll(){
     }
   })();
   safeHavenWork.catch(e=>console.warn('[SIGINT] safe haven background fetch failed:',e.message));
+
+  // Treasury yields (from treasury.gov)
+  if(results.yields){
+    const y=results.yields.current;  // [1M,3M,6M,1Y,2Y,3Y,5Y,7Y,10Y,20Y,30Y]
+    const a=results.yields.ago;
+    const yFmt=(v,i)=>{
+      const chg=v-a[i]; const up=chg>=0;
+      const badge=`<span class="text-[10px] font-semibold ${up?'bg-emerald-900/30 text-emerald-400':'bg-red-900/30 text-red-400'} px-1.5 py-0.5 rounded">${up?'+':''}${chg.toFixed(2)}</span>`;
+      return v.toFixed(2)+'% '+badge;
+    };
+    updateCard('2-YEAR',yFmt(y[4],4));
+    updateCard('10-YEAR',yFmt(y[8],8));
+    updateCard('20-YEAR',yFmt(y[9],9));
+    updateCard('30-YEAR',yFmt(y[10],10));
+  }
 
   // Equities (via ETF proxies)
   if(results.sp500) updateCard('S&P 500',fmtNum(results.sp500.price)+' '+pctBadge(results.sp500.changePct));
