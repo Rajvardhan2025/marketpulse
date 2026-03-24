@@ -9491,6 +9491,28 @@ async function fetchYahooDailyQuote(symbol){
   throw lastErr||new Error('All Yahoo daily quote sources failed');
 }
 
+// Finnhub intraday candles — CORS native, real-time, no proxy needed
+async function fetchFinnhubIntraday(symbol){
+  if(!FINNHUB_KEY) throw new Error('No Finnhub key');
+  const now=Math.floor(Date.now()/1000);
+  const todayOpen=now-(now%86400)-(new Date().getTimezoneOffset()*60); // approx market open
+  const from=now-86400; // last 24h to be safe
+  const url=`https://finnhub.io/api/v1/stock/candle?symbol=${encodeURIComponent(symbol)}&resolution=5&from=${from}&to=${now}&token=${FINNHUB_KEY}`;
+  const res=await fetchT(url,10000);
+  if(!res.ok) throw new Error('HTTP '+res.status);
+  const data=await res.json();
+  if(data.s!=='ok'||!data.t||!data.c) throw new Error('No candle data for '+symbol);
+  const pts=[];
+  for(let i=0;i<data.t.length;i++){
+    if(data.c[i]!=null){
+      const d=new Date(data.t[i]*1000);
+      pts.push({time:d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',hour12:true}),close:Math.round(data.c[i]*100)/100});
+    }
+  }
+  if(!pts.length) throw new Error('Empty candle data');
+  return pts;
+}
+
 async function fetchYahooIntraday(symbol){
   const yUrl='https://query1.finance.yahoo.com/v8/finance/chart/'+encodeURIComponent(symbol)+'?range=1d&interval=5m';
   let lastErr;
@@ -10961,11 +10983,32 @@ async function refreshAll(){
   // Phase 1: Fast no-key APIs first so core cards update immediately
   status.textContent='Fetching crypto, DXY, sentiment & charts...';
 
-  // Fire Yahoo intraday fetches in background — they update charts as they arrive
+  // Fire intraday chart fetches in background — Finnhub (real-time) with Yahoo fallback
   const yahooWork=(async()=>{
-    try{ const pts=await fetchYahooIntraday('^GSPC'); updateIntradayChart('sp',pts); }catch(e){ console.warn('[SIGINT] SP intraday:',e.message); }
-    try{ const pts=await fetchYahooIntraday('^IXIC'); updateIntradayChart('nasdaq',pts); }catch(e){ console.warn('[SIGINT] NQ intraday:',e.message); }
-    try{ const pts=await fetchYahooIntraday('^NSEI'); updateIntradayChart('nifty',pts); }catch(e){ console.warn('[SIGINT] NF intraday:',e.message); }
+    // S&P 500: Finnhub SPY (real-time) → Yahoo ^GSPC (delayed) fallback
+    try{
+      const pts=await fetchFinnhubIntraday('SPY');
+      updateIntradayChart('sp',pts);
+    }catch(e){
+      console.warn('[SIGINT] SP Finnhub intraday failed, trying Yahoo:',e.message);
+      try{ const pts=await fetchYahooIntraday('^GSPC'); updateIntradayChart('sp',pts); }catch(e2){ console.warn('[SIGINT] SP Yahoo fallback:',e2.message); }
+    }
+    // Nasdaq: Finnhub QQQ (real-time) → Yahoo ^IXIC (delayed) fallback
+    try{
+      const pts=await fetchFinnhubIntraday('QQQ');
+      updateIntradayChart('nasdaq',pts);
+    }catch(e){
+      console.warn('[SIGINT] NQ Finnhub intraday failed, trying Yahoo:',e.message);
+      try{ const pts=await fetchYahooIntraday('^IXIC'); updateIntradayChart('nasdaq',pts); }catch(e2){ console.warn('[SIGINT] NQ Yahoo fallback:',e2.message); }
+    }
+    // Nifty: Finnhub INDA ETF (real-time proxy) → Yahoo ^NSEI (delayed) fallback
+    try{
+      const pts=await fetchFinnhubIntraday('INDA');
+      updateIntradayChart('nifty',pts);
+    }catch(e){
+      console.warn('[SIGINT] Nifty Finnhub intraday failed, trying Yahoo:',e.message);
+      try{ const pts=await fetchYahooIntraday('^NSEI'); updateIntradayChart('nifty',pts); }catch(e2){ console.warn('[SIGINT] Nifty Yahoo fallback:',e2.message); }
+    }
   })();
 
   const [cryptoRes,fgRes,dxyRes]=await Promise.allSettled([
