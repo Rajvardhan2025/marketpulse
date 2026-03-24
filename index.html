@@ -10505,13 +10505,12 @@ async function loadFromCloud(){
   const ref=_fbDb.collection('users').doc(_currentUser.uid);
   const doc=await ref.get();
   if(!doc.exists){
-    // First login — push local data to cloud
-    const all=getAllPortfolios();
-    const active=getActivePortfolioName();
+    // First login — initialize cloud with an empty default portfolio.
     const key=localStorage.getItem('sigint_finnhub_key')||'';
+    const emptyPortfolios={Default:{symbols:[],holdings:{}}};
     await ref.set({
-      portfolios:all,
-      activePortfolio:active,
+      portfolios:emptyPortfolios,
+      activePortfolio:'Default',
       settings:{finnhubKey:key},
       profile:{
         displayName:_currentUser.displayName||'',
@@ -10521,7 +10520,12 @@ async function loadFromCloud(){
       },
       lastUpdated:firebase.firestore.FieldValue.serverTimestamp()
     });
-    console.log('[IF] First login — local data pushed to cloud');
+    _syncFromCloud=true;
+    saveAllPortfolios(emptyPortfolios);
+    setActivePortfolioName('Default');
+    _syncFromCloud=false;
+    renderAll();
+    console.log('[IF] First login — empty cloud portfolio initialized');
     return;
   }
   // Cloud data exists — merge
@@ -10555,40 +10559,22 @@ function mergeLocalAndCloud(cloud){
     }
   }
   // Validate cloud data shape
-  const cloudPortfolios=cloud.portfolios;
-  if(cloudPortfolios&&typeof cloudPortfolios==='object'){
-    const local=getAllPortfolios();
-    const localNames=Object.keys(local);
-    const cloudNames=Object.keys(cloudPortfolios);
-    if(cloudNames.length===0&&localNames.length>0){
-      // Cloud empty, push local
-      syncField('portfolios',local);
-    } else {
-      // Cloud wins for existing names; local-only names added
-      const merged={...cloudPortfolios};
-      localNames.forEach(name=>{
-        if(!merged[name]){
-          merged[name]=local[name]; // additive merge
-        }
-      });
-      // Validate each portfolio structure
-      for(const name of Object.keys(merged)){
-        if(!Array.isArray(merged[name]?.symbols)) merged[name]={symbols:[],holdings:merged[name]?.holdings||{}};
-        if(!merged[name].holdings) merged[name].holdings={};
-      }
-      _syncFromCloud=true;
-      saveAllPortfolios(merged);
-      _syncFromCloud=false;
-      // If we added local-only portfolios, push the merged result back
-      if(localNames.some(n=>!cloudPortfolios[n])){
-        syncField('portfolios',merged);
-      }
-    }
+  const cloudPortfolios=(cloud.portfolios&&typeof cloud.portfolios==='object')?{...cloud.portfolios}:{Default:{symbols:[],holdings:{}}};
+  for(const name of Object.keys(cloudPortfolios)){
+    if(!Array.isArray(cloudPortfolios[name]?.symbols)) cloudPortfolios[name]={symbols:[],holdings:cloudPortfolios[name]?.holdings||{}};
+    if(!cloudPortfolios[name].holdings) cloudPortfolios[name].holdings={};
   }
+  _syncFromCloud=true;
+  saveAllPortfolios(cloudPortfolios);
+  _syncFromCloud=false;
   // Active portfolio — cloud wins
   if(cloud.activePortfolio&&typeof cloud.activePortfolio==='string'){
     _syncFromCloud=true;
     setActivePortfolioName(cloud.activePortfolio);
+    _syncFromCloud=false;
+  } else {
+    _syncFromCloud=true;
+    setActivePortfolioName(Object.keys(cloudPortfolios)[0]||'Default');
     _syncFromCloud=false;
   }
   // Settings — cloud wins if present
