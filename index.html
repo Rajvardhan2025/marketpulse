@@ -661,38 +661,15 @@ table{table-layout:fixed}
         <button class="twitter-tab-btn" onclick="switchTwitterTab('war')">War & Geopolitics</button>
         <button class="twitter-tab-btn" onclick="switchTwitterTab('accounts')">Key Accounts</button>
       </div>
-      <!-- Tab content — each tab has an embed container + fallback container -->
-      <!-- FINANCE -->
+      <!-- Tab content — populated lazily by JS (max 4-6 embeds at a time, avoids 429) -->
       <div id="twitter-tab-finance" class="twitter-tab-content">
-        <div class="twitter-embed-wrap grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          <div class="panel-card rounded-xl p-0 overflow-hidden"><a class="twitter-timeline" data-theme="dark" data-chrome="noheader nofooter noborders transparent" data-height="500" href="https://twitter.com/WSJ">@WSJ</a></div>
-          <div class="panel-card rounded-xl p-0 overflow-hidden"><a class="twitter-timeline" data-theme="dark" data-chrome="noheader nofooter noborders transparent" data-height="500" href="https://twitter.com/CNBC">@CNBC</a></div>
-          <div class="panel-card rounded-xl p-0 overflow-hidden"><a class="twitter-timeline" data-theme="dark" data-chrome="noheader nofooter noborders transparent" data-height="500" href="https://twitter.com/markets">@markets</a></div>
-          <div class="panel-card rounded-xl p-0 overflow-hidden"><a class="twitter-timeline" data-theme="dark" data-chrome="noheader nofooter noborders transparent" data-height="500" href="https://twitter.com/ReutersBiz">@ReutersBiz</a></div>
-        </div>
-        <div class="twitter-fallback-wrap hidden"></div>
+        <div class="twitter-card-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
       </div>
-      <!-- WAR & GEOPOLITICS -->
       <div id="twitter-tab-war" class="twitter-tab-content hidden">
-        <div class="twitter-embed-wrap grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          <div class="panel-card rounded-xl p-0 overflow-hidden"><a class="twitter-timeline" data-theme="dark" data-chrome="noheader nofooter noborders transparent" data-height="500" href="https://twitter.com/WarMonitors">@WarMonitors</a></div>
-          <div class="panel-card rounded-xl p-0 overflow-hidden"><a class="twitter-timeline" data-theme="dark" data-chrome="noheader nofooter noborders transparent" data-height="500" href="https://twitter.com/sentdefender">@sentdefender</a></div>
-          <div class="panel-card rounded-xl p-0 overflow-hidden"><a class="twitter-timeline" data-theme="dark" data-chrome="noheader nofooter noborders transparent" data-height="500" href="https://twitter.com/IntelCrab">@IntelCrab</a></div>
-          <div class="panel-card rounded-xl p-0 overflow-hidden"><a class="twitter-timeline" data-theme="dark" data-chrome="noheader nofooter noborders transparent" data-height="500" href="https://twitter.com/AFP">@AFP</a></div>
-        </div>
-        <div class="twitter-fallback-wrap hidden"></div>
+        <div class="twitter-card-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
       </div>
-      <!-- KEY ACCOUNTS -->
       <div id="twitter-tab-accounts" class="twitter-tab-content hidden">
-        <div class="twitter-embed-wrap grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-          <div class="panel-card rounded-xl p-0 overflow-hidden"><a class="twitter-timeline" data-theme="dark" data-chrome="noheader nofooter noborders transparent" data-height="450" href="https://twitter.com/elonmusk">@elonmusk</a></div>
-          <div class="panel-card rounded-xl p-0 overflow-hidden"><a class="twitter-timeline" data-theme="dark" data-chrome="noheader nofooter noborders transparent" data-height="450" href="https://twitter.com/realDonaldTrump">@realDonaldTrump</a></div>
-          <div class="panel-card rounded-xl p-0 overflow-hidden"><a class="twitter-timeline" data-theme="dark" data-chrome="noheader nofooter noborders transparent" data-height="450" href="https://twitter.com/CathieDWood">@CathieDWood</a></div>
-          <div class="panel-card rounded-xl p-0 overflow-hidden"><a class="twitter-timeline" data-theme="dark" data-chrome="noheader nofooter noborders transparent" data-height="450" href="https://twitter.com/jimcramer">@jimcramer</a></div>
-          <div class="panel-card rounded-xl p-0 overflow-hidden"><a class="twitter-timeline" data-theme="dark" data-chrome="noheader nofooter noborders transparent" data-height="450" href="https://twitter.com/WarMonitors">@WarMonitors</a></div>
-          <div class="panel-card rounded-xl p-0 overflow-hidden"><a class="twitter-timeline" data-theme="dark" data-chrome="noheader nofooter noborders transparent" data-height="450" href="https://twitter.com/zaborona">@zaborona</a></div>
-        </div>
-        <div class="twitter-fallback-wrap hidden"></div>
+        <div class="twitter-card-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
       </div>
     </section>
 
@@ -10249,6 +10226,10 @@ function updateTicker(data){
 // ========== MULTI-PORTFOLIO ==========
 // Structure: { "Default": { symbols:["AAPL","GOOG"], holdings:{ AAPL:{shares,avgPrice}, ... } }, ... }
 function getAllPortfolios(){ return JSON.parse(localStorage.getItem('sigint_portfolios')||'{}'); }
+// Firebase state — declared early so syncField() can safely check _currentUser during migration/init
+let _fbDb=null, _fbAuth=null, _currentUser=null, _unsubSnapshot=null, _syncFromCloud=false;
+let _pendingPortfolioSyncJSON=null, _pendingActivePortfolioSync=null;
+
 function saveAllPortfolios(all){ localStorage.setItem('sigint_portfolios',JSON.stringify(all)); if(typeof syncField==='function') syncField('portfolios',all); }
 function getActivePortfolioName(){ return localStorage.getItem('sigint_active_portfolio')||'Default'; }
 function setActivePortfolioName(n){ localStorage.setItem('sigint_active_portfolio',n); if(typeof syncField==='function') syncField('activePortfolio',n); }
@@ -10588,33 +10569,7 @@ function _escHtml(s){
   const d=document.createElement('div');d.textContent=s;return d.innerHTML;
 }
 
-// Build a compact card with a mini Twitter embed (1 tweet) inside
-function _makeTwitterCard(a){
-  return `<div class="panel-card rounded-xl overflow-hidden" data-twitter-handle="${_escHtml(a.handle)}">
-    <div class="p-3 flex items-center gap-2.5">
-      <div class="w-8 h-8 rounded-full bg-slate-700 flex items-center justify-center flex-shrink-0 text-gray-400">
-        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
-      </div>
-      <div class="min-w-0 flex-1">
-        <div class="text-sm font-semibold text-gray-200 leading-tight">${_escHtml(a.name)}</div>
-        <div class="text-[10px] text-gray-500 font-mono">@${_escHtml(a.handle)}</div>
-      </div>
-      <a href="https://x.com/${_escHtml(a.handle)}" target="_blank" rel="noopener" class="text-gray-600 hover:text-gray-400 transition-colors flex-shrink-0" title="Open on X">
-        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
-      </a>
-    </div>
-    <div class="tweet-embed-target" style="min-height:80px">
-      <div class="px-3 pb-3">
-        <div class="flex items-center gap-1.5 text-[10px] text-gray-600">
-          <svg class="w-3 h-3 animate-pulse" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" stroke-width="2" stroke-dasharray="4 4"/></svg>
-          Loading tweet…
-        </div>
-      </div>
-    </div>
-  </div>`;
-}
-
-// Static-only card for when no embed is possible (file:// protocol)
+// Static card — link to X profile with account info
 function _makeTwitterCardStatic(a){
   return `<a href="https://x.com/${_escHtml(a.handle)}" target="_blank" rel="noopener" class="panel-card rounded-xl p-4 flex items-start gap-3 hover:bg-slate-700/50 transition-colors group cursor-pointer block no-underline">
     <div class="w-10 h-10 rounded-full bg-slate-700 flex items-center justify-center flex-shrink-0 text-gray-400 group-hover:text-gray-200 transition-colors">
@@ -10629,78 +10584,80 @@ function _makeTwitterCardStatic(a){
   </a>`;
 }
 
-// Use Twitter's own widget API to embed 1 tweet per card
-async function _embedTweetsInCards(){
-  if(!window.twttr||!twttr.widgets){
-    console.warn('[SIGINT] twttr.widgets not available — cannot embed tweets');
-    return;
-  }
-  const targets=document.querySelectorAll('.tweet-embed-target');
-  for(const el of targets){
-    const handle=el.closest('[data-twitter-handle]')?.dataset?.twitterHandle;
-    if(!handle) continue;
-    // Clear loading placeholder
-    el.innerHTML='';
-    try{
-      await twttr.widgets.createTimeline(
-        {sourceType:'profile',screenName:handle},
-        el,
-        {tweetLimit:1,chrome:'noheader nofooter noborders transparent',theme:'dark',dnt:true}
-      );
-    }catch(e){
-      console.warn('[SIGINT] createTimeline failed for @'+handle+':',e.message);
-      el.innerHTML=`<div class="px-3 pb-3 text-xs text-gray-500 italic">Could not load — <a href="https://x.com/${_escHtml(handle)}" target="_blank" class="text-blue-400 hover:underline">view on X</a></div>`;
-    }
-  }
+// Embed card — header + Twitter widget embed container
+function _makeTwitterCardEmbed(a){
+  return `<div class="panel-card rounded-xl overflow-hidden" data-twitter-handle="${_escHtml(a.handle)}">
+    <div class="p-3 flex items-center gap-2.5 border-b border-slate-700/50">
+      <div class="w-7 h-7 rounded-full bg-slate-700 flex items-center justify-center flex-shrink-0 text-gray-400">
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+      </div>
+      <div class="min-w-0 flex-1">
+        <div class="text-xs font-semibold text-gray-200 leading-tight">${_escHtml(a.name)}</div>
+        <div class="text-[10px] text-gray-500 font-mono">@${_escHtml(a.handle)}</div>
+      </div>
+      <a href="https://x.com/${_escHtml(a.handle)}" target="_blank" rel="noopener" class="text-gray-600 hover:text-gray-400 transition-colors flex-shrink-0" title="Open on X">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
+      </a>
+    </div>
+    <div class="tweet-embed-target" style="min-height:100px">
+      <div class="p-3 flex items-center gap-1.5 text-[10px] text-gray-600">
+        <svg class="w-3 h-3 animate-pulse" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" stroke-width="2" stroke-dasharray="4 4"/></svg>
+        Loading tweet…
+      </div>
+    </div>
+  </div>`;
 }
 
-function _showTwitterFallback(){
-  const hasWidgets=!!(window.twttr&&twttr.widgets);
-  const isFile=location.protocol==='file:';
+// Track which tabs have been loaded to avoid reloading
+const _twitterTabLoaded={};
 
-  document.querySelectorAll('.twitter-tab-content').forEach(tabEl=>{
-    const id=tabEl.id.replace('twitter-tab-','');
-    const accounts=_twitterAccounts[id];
-    if(!accounts) return;
-    const embedWrap=tabEl.querySelector('.twitter-embed-wrap');
-    const fallbackWrap=tabEl.querySelector('.twitter-fallback-wrap');
-    if(embedWrap) embedWrap.classList.add('hidden');
-    if(fallbackWrap){
-      const cols=id==='accounts'?'lg:grid-cols-3':'lg:grid-cols-4';
-      fallbackWrap.className=`twitter-fallback-wrap grid grid-cols-1 sm:grid-cols-2 ${cols} gap-3`;
-      // If widgets.js is available, use embed cards (will load 1 tweet each)
-      // Otherwise show static link cards
-      if(hasWidgets&&!isFile){
-        fallbackWrap.innerHTML=accounts.map(_makeTwitterCard).join('');
-      }else{
-        fallbackWrap.innerHTML=accounts.map(_makeTwitterCardStatic).join('');
+// Populate a tab with cards and optionally embed tweets
+function _loadTwitterTab(tabId){
+  if(_twitterTabLoaded[tabId]) return;
+  _twitterTabLoaded[tabId]=true;
+  const accounts=_twitterAccounts[tabId];
+  if(!accounts) return;
+  const grid=document.querySelector('#twitter-tab-'+tabId+' .twitter-card-grid');
+  if(!grid) return;
+
+  const canEmbed=!!(window.twttr&&twttr.widgets)&&location.protocol!=='file:';
+
+  if(canEmbed){
+    grid.innerHTML=accounts.map(_makeTwitterCardEmbed).join('');
+    // Sequentially create 1-tweet embeds (avoids 429 rate limit burst)
+    const targets=[...grid.querySelectorAll('.tweet-embed-target')];
+    const _embedTimeout=(fn,ms)=>Promise.race([fn(),new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),ms))]);
+    (async()=>{
+      for(const el of targets){
+        const handle=el.closest('[data-twitter-handle]')?.dataset?.twitterHandle;
+        if(!handle) continue;
+        el.innerHTML='';
+        let loaded=false;
+        try{
+          const w=await _embedTimeout(()=>twttr.widgets.createTimeline(
+            {sourceType:'profile',screenName:handle},
+            el,
+            {tweetLimit:1,chrome:'noheader nofooter noborders transparent',theme:'dark',dnt:true}
+          ),8000);
+          if(w) loaded=true;
+        }catch(e){
+          console.warn('[SIGINT] createTimeline failed for @'+handle+':',e.message);
+        }
+        if(!loaded){
+          el.innerHTML=`<div class="p-3 text-xs text-gray-500 italic">Could not load — <a href="https://x.com/${_escHtml(handle)}" target="_blank" class="text-blue-400 hover:underline">view on X</a></div>`;
+        }
+        // Delay between embeds to stay under Twitter rate limit
+        await new Promise(r=>setTimeout(r,2000));
       }
-    }
-  });
-  const st=document.getElementById('twitter-embed-status');
-  if(st){
-    st.textContent=hasWidgets&&!isFile?'Loading tweets…':'Opens on X ↗';
-    st.classList.remove('hidden');
+      const st=document.getElementById('twitter-embed-status');
+      if(st){st.textContent='Live from X';st.classList.remove('hidden');}
+    })();
+  }else{
+    // file:// or no widgets.js — static cards
+    grid.innerHTML=accounts.map(_makeTwitterCardStatic).join('');
+    const st=document.getElementById('twitter-embed-status');
+    if(st){st.textContent='Opens on X ↗';st.classList.remove('hidden');}
   }
-  // If widgets.js available, embed 1-tweet timelines in each card
-  if(hasWidgets&&!isFile){
-    _embedTweetsInCards().then(()=>{
-      if(st) st.textContent='Live from X';
-    }).catch(()=>{
-      if(st) st.textContent='Opens on X ↗';
-    });
-  }
-}
-
-function _checkTwitterEmbeds(){
-  const sec=document.getElementById('sec-twitter');
-  if(!sec) return;
-  // Check if the full-height timeline embeds rendered (iframes)
-  const iframes=sec.querySelectorAll('iframe.twitter-timeline');
-  if(iframes.length>0) return; // full embeds working — nothing to do
-  // Full embeds didn't render — switch to compact 1-tweet cards
-  // (uses twttr.widgets.createTimeline if widgets.js loaded, else static cards)
-  _showTwitterFallback();
 }
 
 function switchTwitterTab(tab){
@@ -10709,50 +10666,33 @@ function switchTwitterTab(tab){
   const panel=document.getElementById('twitter-tab-'+tab);
   if(panel){
     panel.classList.remove('hidden');
-    // If this tab has embed targets that haven't been filled yet, embed them now
-    const unloaded=panel.querySelectorAll('.tweet-embed-target');
-    if(unloaded.length>0&&window.twttr&&twttr.widgets){
-      unloaded.forEach(el=>{
-        if(el.querySelector('iframe')) return; // already loaded
-        const handle=el.closest('[data-twitter-handle]')?.dataset?.twitterHandle;
-        if(!handle) return;
-        el.innerHTML='';
-        twttr.widgets.createTimeline(
-          {sourceType:'profile',screenName:handle},
-          el,
-          {tweetLimit:1,chrome:'noheader nofooter noborders transparent',theme:'dark',dnt:true}
-        ).catch(()=>{
-          el.innerHTML=`<div class="px-3 pb-3 text-xs text-gray-500 italic">Could not load — <a href="https://x.com/${_escHtml(handle)}" target="_blank" class="text-blue-400 hover:underline">view on X</a></div>`;
-        });
-      });
-    }
-    // Also re-trigger widgets.js for any full-height embeds that haven't loaded
-    if(window.twttr&&twttr.widgets) twttr.widgets.load(panel);
+    _loadTwitterTab(tab);
   }
   document.querySelectorAll('.twitter-tab-btn').forEach(b=>{
     if(b.textContent.toLowerCase().includes(tab==='accounts'?'key':tab)) b.classList.add('active');
   });
 }
 
-// file:// can't load Twitter embeds — show compact fallback immediately
-// For HTTP: wait 8s for full embeds, then switch to compact 1-tweet cards
-if(location.protocol==='file:') _showTwitterFallback();
-else{
-  // Wait for widgets.js to load, then check
-  const _waitForTwitter=()=>{
+// Initialize: load the default tab (finance) once widgets.js is ready or after timeout
+function _initTwitterSection(){
+  if(location.protocol==='file:'){
+    // file:// — load static cards immediately
+    _loadTwitterTab('finance');
+    return;
+  }
+  // HTTP — wait for widgets.js, then load first tab with embeds
+  const tryInit=()=>{
     if(window.twttr&&twttr.widgets){
-      // Give full embeds 8s to render, then check
-      setTimeout(_checkTwitterEmbeds,8000);
+      _loadTwitterTab('finance');
     }else{
-      // widgets.js hasn't loaded yet — wait a bit more, max 12s total
-      setTimeout(()=>{
-        if(window.twttr&&twttr.widgets) setTimeout(_checkTwitterEmbeds,5000);
-        else _showTwitterFallback(); // widgets.js never loaded
-      },7000);
+      // widgets.js not loaded — try once more after 3s, then give up with static cards
+      setTimeout(()=>_loadTwitterTab('finance'),3000);
     }
   };
-  setTimeout(_waitForTwitter,5000);
+  // Give widgets.js 3s to load
+  setTimeout(tryInit,3000);
 }
+_initTwitterSection();
 
 function getIndiaTickerIndex(){
   if(_indiaTickerIndex) return _indiaTickerIndex;
@@ -11080,8 +11020,7 @@ function renderAll(){
 }
 
 // ========== FIREBASE AUTH & SYNC ==========
-let _fbDb=null, _fbAuth=null, _currentUser=null, _unsubSnapshot=null, _syncFromCloud=false;
-let _pendingPortfolioSyncJSON=null, _pendingActivePortfolioSync=null;
+// (Firebase state variables declared earlier — before saveAllPortfolios — to avoid TDZ errors)
 
 function loadPendingPortfolioSyncState(){
   if(_pendingPortfolioSyncJSON===null){
