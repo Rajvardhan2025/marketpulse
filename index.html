@@ -10516,7 +10516,11 @@ async function loadFromCloud(){
   loadPendingPortfolioSyncState();
   updateSyncIndicator('syncing');
   const ref=_fbDb.collection('users').doc(_currentUser.uid);
-  const doc=await ref.get();
+  // Force server fetch — without this, Firestore serves stale offline cache
+  // and the user sees old data until onSnapshot catches up.
+  let doc;
+  try { doc=await ref.get({source:'server'}); }
+  catch(e){ doc=await ref.get(); } // fallback to cache if offline
   if(!doc.exists){
     // First login — initialize cloud with an empty default portfolio.
     const key=localStorage.getItem('sigint_finnhub_key')||'';
