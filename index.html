@@ -276,6 +276,33 @@ table{table-layout:fixed}
 <!-- Toast container -->
 <div id="toast-container" class="toast-container"></div>
 
+<div id="portfolio-delete-modal" class="hidden fixed inset-0 z-[120] flex items-center justify-center px-4">
+  <div class="absolute inset-0 bg-black/70 backdrop-blur-sm" onclick="closePortfolioDeleteModal()"></div>
+  <div class="relative w-full max-w-md rounded-2xl border border-slate-700/70 bg-[#111827] shadow-2xl shadow-black/50 overflow-hidden">
+    <div class="px-5 py-4 border-b border-slate-700/50 bg-gradient-to-r from-red-900/20 to-slate-900/20">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-red-900/30 border border-red-700/40 flex items-center justify-center text-red-400">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </div>
+        <div>
+          <div class="text-sm font-semibold text-gray-100">Delete Portfolio</div>
+          <div class="text-[11px] text-gray-400">This action removes the selected portfolio from your dashboard.</div>
+        </div>
+      </div>
+    </div>
+    <div class="px-5 py-4">
+      <p class="text-sm text-gray-300 leading-relaxed">
+        Delete <span id="portfolio-delete-name" class="font-semibold text-red-300"></span>?
+        Its watchlist symbols and holdings will be removed from this portfolio.
+      </p>
+    </div>
+    <div class="px-5 py-4 border-t border-slate-700/50 flex items-center justify-end gap-2 bg-slate-900/40">
+      <button onclick="closePortfolioDeleteModal()" class="px-3 py-2 rounded-lg border border-slate-600 bg-slate-800 text-gray-300 hover:bg-slate-700/80 transition-colors text-xs font-semibold">Cancel</button>
+      <button onclick="confirmDeletePortfolio()" class="px-3 py-2 rounded-lg border border-red-700/50 bg-red-900/30 text-red-300 hover:bg-red-900/45 transition-colors text-xs font-semibold">Delete Portfolio</button>
+    </div>
+  </div>
+</div>
+
 <!-- ====== MAIN ====== -->
 <div class="flex-1 lg:ml-[230px] flex flex-col min-h-screen lg:max-w-[calc(100vw-230px)] overflow-x-hidden">
 
@@ -9727,7 +9754,7 @@ function updateTicker(data){
 function getAllPortfolios(){ return JSON.parse(localStorage.getItem('sigint_portfolios')||'{}'); }
 function saveAllPortfolios(all){ localStorage.setItem('sigint_portfolios',JSON.stringify(all)); if(typeof syncField==='function') syncField('portfolios',all); }
 function getActivePortfolioName(){ return localStorage.getItem('sigint_active_portfolio')||'Default'; }
-function setActivePortfolioName(n){ localStorage.setItem('sigint_active_portfolio',n); if(typeof syncField==='function') syncField('activePortfolio',{name:n}); }
+function setActivePortfolioName(n){ localStorage.setItem('sigint_active_portfolio',n); if(typeof syncField==='function') syncField('activePortfolio',n); }
 
 // Migrate old data: sigint_watchlist (shared symbols) + sigint_portfolio (single holdings) → per-portfolio
 (function migratePortfolio(){
@@ -9838,12 +9865,48 @@ function createPortfolio(){
 function deletePortfolio(name){
   const all=getAllPortfolios();
   if(Object.keys(all).length<=1) return;
-  delete all[name];
-  saveAllPortfolios(all);
-  if(getActivePortfolioName()===name){
-    setActivePortfolioName(Object.keys(all)[0]);
+  const updated={...all};
+  delete updated[name];
+  const nextActive=getActivePortfolioName()===name?Object.keys(updated)[0]:getActivePortfolioName();
+  _pendingPortfolioSyncJSON=JSON.stringify(updated);
+  _pendingActivePortfolioSync=nextActive;
+  persistPendingPortfolioSyncState();
+  localStorage.setItem('sigint_portfolios',JSON.stringify(updated));
+  localStorage.setItem('sigint_active_portfolio',nextActive);
+  if(typeof syncField==='function'){
+    syncField('portfolios',updated);
+    syncField('activePortfolio',nextActive);
   }
   if(typeof renderAll==='function') renderAll(); else { renderPortfolioTabs(); renderWatchlist(); reapplyCachedPrices(); updatePortfolioSummary(); }
+}
+
+let pendingDeletePortfolioName=null;
+
+function requestDeletePortfolio(event,name){
+  if(event){
+    event.preventDefault();
+    event.stopPropagation();
+  }
+  const all=getAllPortfolios();
+  if(Object.keys(all).length<=1) return;
+  pendingDeletePortfolioName=name;
+  const modal=document.getElementById('portfolio-delete-modal');
+  const nameEl=document.getElementById('portfolio-delete-name');
+  if(nameEl) nameEl.textContent=`"${name}"`;
+  if(modal) modal.classList.remove('hidden');
+}
+
+function closePortfolioDeleteModal(){
+  pendingDeletePortfolioName=null;
+  const modal=document.getElementById('portfolio-delete-modal');
+  if(modal) modal.classList.add('hidden');
+}
+
+function confirmDeletePortfolio(){
+  if(!pendingDeletePortfolioName) return;
+  const name=pendingDeletePortfolioName;
+  closePortfolioDeleteModal();
+  deletePortfolio(name);
 }
 
 function switchPortfolio(name){
@@ -9873,7 +9936,7 @@ function renderPortfolioTabs(){
     return `<div class="flex items-center gap-0.5">
       <button onclick="switchPortfolio('${name.replace(/'/g,"\\'")}')" class="px-3 py-1 rounded-l-lg text-[11px] font-semibold border ${activeCls} transition-colors">
         ${safeName}<span class="ml-1 text-[9px] opacity-60">${symCount?'('+symCount+')':''}</span>
-      </button>${names.length>1?`<button onclick="deletePortfolio('${name.replace(/'/g,"\\'")}')" class="px-1.5 py-1 rounded-r-lg text-[11px] border border-l-0 ${isActive?'border-violet-600 text-violet-500 hover:text-red-400 hover:bg-red-900/20':'border-slate-600/50 text-gray-600 hover:text-red-400 hover:bg-red-900/20'} transition-colors" title="Delete ${safeName}">
+      </button>${names.length>1?`<button onclick="requestDeletePortfolio(event,'${name.replace(/'/g,"\\'")}')" class="px-1.5 py-1 rounded-r-lg text-[11px] border border-l-0 ${isActive?'border-violet-600 text-violet-500 hover:text-red-400 hover:bg-red-900/20':'border-slate-600/50 text-gray-600 hover:text-red-400 hover:bg-red-900/20'} transition-colors" title="Delete ${safeName}">
         <svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg>
       </button>`:`<span class="px-1.5 py-1 rounded-r-lg text-[11px] border border-l-0 ${isActive?'border-violet-600':'border-slate-600/50'}"></span>`}
     </div>`;
@@ -10261,6 +10324,23 @@ function renderAll(){
 
 // ========== FIREBASE AUTH & SYNC ==========
 let _fbDb=null, _fbAuth=null, _currentUser=null, _unsubSnapshot=null, _syncFromCloud=false;
+let _pendingPortfolioSyncJSON=null, _pendingActivePortfolioSync=null;
+
+function loadPendingPortfolioSyncState(){
+  if(_pendingPortfolioSyncJSON===null){
+    _pendingPortfolioSyncJSON=localStorage.getItem('sigint_pending_portfolio_sync');
+  }
+  if(_pendingActivePortfolioSync===null){
+    _pendingActivePortfolioSync=localStorage.getItem('sigint_pending_active_portfolio_sync');
+  }
+}
+
+function persistPendingPortfolioSyncState(){
+  if(_pendingPortfolioSyncJSON) localStorage.setItem('sigint_pending_portfolio_sync',_pendingPortfolioSyncJSON);
+  else localStorage.removeItem('sigint_pending_portfolio_sync');
+  if(_pendingActivePortfolioSync) localStorage.setItem('sigint_pending_active_portfolio_sync',_pendingActivePortfolioSync);
+  else localStorage.removeItem('sigint_pending_active_portfolio_sync');
+}
 
 const FIREBASE_CONFIG={
   apiKey:"AIzaSyBgceQZ-noiVwEjKRswKAVN2VanhbyIYSY",
@@ -10420,6 +10500,7 @@ function syncField(docName, data){
 
 async function loadFromCloud(){
   if(!_currentUser||!_fbDb) return;
+  loadPendingPortfolioSyncState();
   updateSyncIndicator('syncing');
   const ref=_fbDb.collection('users').doc(_currentUser.uid);
   const doc=await ref.get();
@@ -10457,6 +10538,22 @@ async function loadFromCloud(){
 
 function mergeLocalAndCloud(cloud){
   if(!cloud) return;
+  loadPendingPortfolioSyncState();
+  const localJSON=JSON.stringify(getAllPortfolios());
+  const cloudJSON=JSON.stringify((cloud&&cloud.portfolios)||{});
+  if(_pendingPortfolioSyncJSON){
+    if(cloudJSON===_pendingPortfolioSyncJSON){
+      _pendingPortfolioSyncJSON=null;
+      persistPendingPortfolioSyncState();
+    } else if(localJSON===_pendingPortfolioSyncJSON){
+      if(_pendingActivePortfolioSync&&cloud.activePortfolio===_pendingActivePortfolioSync){
+        _pendingActivePortfolioSync=null;
+        persistPendingPortfolioSyncState();
+      }
+      renderAll();
+      return;
+    }
+  }
   // Validate cloud data shape
   const cloudPortfolios=cloud.portfolios;
   if(cloudPortfolios&&typeof cloudPortfolios==='object'){
@@ -10510,6 +10607,7 @@ function mergeLocalAndCloud(cloud){
 // ========== REAL-TIME SYNC ==========
 function startRealtimeSync(){
   if(!_currentUser||!_fbDb) return;
+  loadPendingPortfolioSyncState();
   stopRealtimeSync(); // clean up any existing listener
   const ref=_fbDb.collection('users').doc(_currentUser.uid);
   _unsubSnapshot=ref.onSnapshot(doc=>{
@@ -10518,6 +10616,22 @@ function startRealtimeSync(){
     // Compare cloud portfolios with local to avoid unnecessary re-renders
     const cloudJSON=JSON.stringify(cloud.portfolios||{});
     const localJSON=JSON.stringify(getAllPortfolios());
+    if(_pendingPortfolioSyncJSON){
+      if(cloudJSON===_pendingPortfolioSyncJSON){
+        _pendingPortfolioSyncJSON=null;
+        persistPendingPortfolioSyncState();
+      } else if(localJSON===_pendingPortfolioSyncJSON){
+        return;
+      }
+    }
+    if(_pendingActivePortfolioSync){
+      if(cloud.activePortfolio===_pendingActivePortfolioSync){
+        _pendingActivePortfolioSync=null;
+        persistPendingPortfolioSyncState();
+      } else if(getActivePortfolioName()===_pendingActivePortfolioSync){
+        return;
+      }
+    }
     if(cloudJSON===localJSON){
       // Also check activePortfolio
       if(cloud.activePortfolio===getActivePortfolioName()) return;
