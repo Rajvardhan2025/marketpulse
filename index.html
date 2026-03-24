@@ -797,26 +797,26 @@ table{table-layout:fixed}
         <div class="flex items-center gap-2">
           <h2 class="sec-heading text-xs font-semibold text-gray-300 tracking-wider uppercase">Volatility gauges</h2>
         </div>
-        <span class="text-[10px] font-semibold tracking-wide bg-red-900/30 text-red-400 px-2.5 py-1 rounded-full">ELEVATED</span>
+        <span id="vix-section-badge" class="text-[10px] font-semibold tracking-wide bg-gray-800/50 text-gray-500 px-2.5 py-1 rounded-full">LOADING</span>
       </div>
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div class="metric-card rounded-xl p-4">
           <div class="text-[10px] font-semibold text-gray-400 tracking-wide font-mono mb-1">CBOE VIX (US)</div>
-          <div class="text-xl font-bold text-red-500 flex items-baseline gap-2">25.75 <span class="text-[10px] font-semibold bg-red-900/30 text-red-400 px-1.5 py-0.5 rounded">+2.6%</span></div>
-          <div class="text-[11px] text-gray-400 mt-1">Iran conflict uncertainty</div>
-          <div class="w-full h-1.5 bg-gray-700 rounded-full mt-2"><div class="h-full bg-red-400 rounded-full" style="width:51%"></div></div>
+          <div class="text-xl font-bold text-gray-600 flex items-baseline gap-2">--</div>
+          <div class="text-[11px] text-gray-400 mt-1">Awaiting data...</div>
+          <div class="w-full h-1.5 bg-gray-700 rounded-full mt-2"><div class="h-full bg-gray-600 rounded-full" style="width:0%"></div></div>
         </div>
         <div class="metric-card rounded-xl p-4">
           <div class="text-[10px] font-semibold text-gray-400 tracking-wide font-mono mb-1">INDIA VIX</div>
-          <div class="text-xl font-bold text-amber-500 flex items-baseline gap-2">18.4 <span class="text-[10px] font-semibold bg-amber-900/30 text-amber-400 px-1.5 py-0.5 rounded">MOD</span></div>
-          <div class="text-[11px] text-gray-400 mt-1">Rising on oil import fears</div>
-          <div class="w-full h-1.5 bg-gray-700 rounded-full mt-2"><div class="h-full bg-amber-400 rounded-full" style="width:37%"></div></div>
+          <div class="text-xl font-bold text-gray-600 flex items-baseline gap-2">--</div>
+          <div class="text-[11px] text-gray-400 mt-1">Awaiting data...</div>
+          <div class="w-full h-1.5 bg-gray-700 rounded-full mt-2"><div class="h-full bg-gray-600 rounded-full" style="width:0%"></div></div>
         </div>
         <div class="metric-card rounded-xl p-4">
           <div class="text-[10px] font-semibold text-gray-400 tracking-wide font-mono mb-1">BTC VOLATILITY (BVIV)</div>
-          <div class="text-xl font-bold text-gray-100 flex items-baseline gap-2">52.3 <span class="text-[10px] font-semibold bg-amber-900/30 text-amber-400 px-1.5 py-0.5 rounded">+4.1%</span></div>
-          <div class="text-[11px] text-gray-400 mt-1">Cooling from 96 spike in Feb</div>
-          <div class="w-full h-1.5 bg-gray-700 rounded-full mt-2"><div class="h-full bg-amber-400 rounded-full" style="width:52%"></div></div>
+          <div class="text-xl font-bold text-gray-600 flex items-baseline gap-2">--</div>
+          <div class="text-[11px] text-gray-400 mt-1">Awaiting data...</div>
+          <div class="w-full h-1.5 bg-gray-700 rounded-full mt-2"><div class="h-full bg-gray-600 rounded-full" style="width:0%"></div></div>
         </div>
       </div>
     </section>
@@ -9782,6 +9782,108 @@ async function fetchWti(){
   return await fetchYahooDailyQuote('CL=F');
 }
 
+// ========== VOLATILITY GAUGES (live) ==========
+async function fetchBtcDvol(){
+  // Deribit public API — CORS-native, no key needed
+  const res=await fetchT('https://deribit.com/api/v2/public/get_index_price?index_name=btc_dvol',8000);
+  if(!res.ok) throw new Error('HTTP '+res.status);
+  const json=await res.json();
+  const price=json&&json.result&&json.result.index_price;
+  if(typeof price!=='number') throw new Error('No DVOL data');
+  return {price, changePct:0}; // DVOL has no prev close in this endpoint
+}
+
+async function fetchVolatilityGauges(){
+  const out={};
+  const [vixRes,indiaVixRes,btcVolRes]=await Promise.allSettled([
+    fetchYahooDailyQuote('^VIX'),
+    fetchYahooDailyQuote('^INDIAVIX'),
+    fetchBtcDvol()
+  ]);
+  if(vixRes.status==='fulfilled') out.vix=vixRes.value;
+  else console.warn('[SIGINT] CBOE VIX failed:',vixRes.reason?.message);
+  if(indiaVixRes.status==='fulfilled') out.indiaVix=indiaVixRes.value;
+  else console.warn('[SIGINT] India VIX failed:',indiaVixRes.reason?.message);
+  if(btcVolRes.status==='fulfilled') out.btcVol=btcVolRes.value;
+  else console.warn('[SIGINT] BTC DVOL failed:',btcVolRes.reason?.message);
+  return out;
+}
+
+function _vixLevel(val,thresholds){
+  // thresholds: [low,mod,elevated] — anything above elevated is extreme
+  if(val<thresholds[0]) return {label:'LOW',bg:'bg-emerald-900/30',text:'text-emerald-400',bar:'bg-emerald-400',valColor:'text-emerald-500'};
+  if(val<thresholds[1]) return {label:'MOD',bg:'bg-amber-900/30',text:'text-amber-400',bar:'bg-amber-400',valColor:'text-amber-500'};
+  if(val<thresholds[2]) return {label:'ELEVATED',bg:'bg-red-900/30',text:'text-red-400',bar:'bg-red-400',valColor:'text-red-500'};
+  return {label:'EXTREME',bg:'bg-red-900/30',text:'text-red-400',bar:'bg-red-500',valColor:'text-red-500'};
+}
+
+function _vixFailCard(label,source){
+  updateCard(label,'<span class="text-gray-500">N/A</span>',{color:'text-gray-500'});
+  updateSub(label,'Failed to load from '+source);
+}
+
+function updateVolatilityUI(volData){
+  // CBOE VIX
+  if(volData.vix){
+    const v=volData.vix;
+    const lv=_vixLevel(v.price,[15,25,35]);
+    updateCard('CBOE VIX (US)',v.price.toFixed(2)+' '+pctBadge(v.changePct),{color:lv.valColor});
+    updateSub('CBOE VIX (US)',v.changePct>=0?'Elevated risk sentiment':'Declining fear');
+    const card=cardMap['CBOE VIX (US)'];
+    if(card){
+      const bar=card.querySelector('[style*="width"]');
+      if(bar){bar.style.width=Math.min(v.price/80*100,100).toFixed(0)+'%';bar.className='h-full rounded-full '+lv.bar;}
+    }
+  } else {
+    _vixFailCard('CBOE VIX (US)','Yahoo Finance');
+  }
+
+  // India VIX
+  if(volData.indiaVix){
+    const v=volData.indiaVix;
+    const lv=_vixLevel(v.price,[13,20,30]);
+    updateCard('INDIA VIX',v.price.toFixed(2)+' '+pctBadge(v.changePct),{color:lv.valColor});
+    updateSub('INDIA VIX',v.changePct>=0?'Elevated India market uncertainty':'India vol declining');
+    const card=cardMap['INDIA VIX'];
+    if(card){
+      const bar=card.querySelector('[style*="width"]');
+      if(bar){bar.style.width=Math.min(v.price/50*100,100).toFixed(0)+'%';bar.className='h-full rounded-full '+lv.bar;}
+    }
+  } else {
+    _vixFailCard('INDIA VIX','Yahoo Finance');
+  }
+
+  // BTC Volatility (Deribit DVOL)
+  if(volData.btcVol){
+    const v=volData.btcVol;
+    const lv=_vixLevel(v.price,[40,60,80]);
+    const chgHtml=v.changePct?(' '+pctBadge(v.changePct)):'';
+    updateCard('BTC VOLATILITY (BVIV)',v.price.toFixed(1)+chgHtml,{color:lv.valColor});
+    updateSub('BTC VOLATILITY (BVIV)','Deribit DVOL index');
+    const card=cardMap['BTC VOLATILITY (BVIV)'];
+    if(card){
+      const bar=card.querySelector('[style*="width"]');
+      if(bar){bar.style.width=Math.min(v.price/150*100,100).toFixed(0)+'%';bar.className='h-full rounded-full '+lv.bar;}
+    }
+  } else {
+    _vixFailCard('BTC VOLATILITY (BVIV)','Deribit');
+  }
+
+  // Update section header badge
+  const badge=document.getElementById('vix-section-badge');
+  if(!badge) return;
+  const vals=[volData.vix&&volData.vix.price,volData.indiaVix&&volData.indiaVix.price].filter(Boolean);
+  if(!vals.length){
+    badge.className='text-[10px] font-semibold tracking-wide bg-gray-800/50 text-gray-500 px-2.5 py-1 rounded-full';
+    badge.textContent='UNAVAILABLE';
+    return;
+  }
+  const maxVix=Math.max(...vals);
+  const lv=_vixLevel(maxVix,[15,25,35]);
+  badge.className=`text-[10px] font-semibold tracking-wide ${lv.bg} ${lv.text} px-2.5 py-1 rounded-full`;
+  badge.textContent=lv.label;
+}
+
 // Batch Finnhub quotes (respects 60 calls/min rate limit)
 async function batchFHQuotes(){
   const results={};
@@ -11482,14 +11584,16 @@ async function refreshAll(){
     fetchChartWithFallback('nifty','INDA','^NSEI')
   ]);
 
-  const [cryptoRes,fgRes,dxyRes,yieldRes]=await Promise.allSettled([
-    fetchCrypto(),fetchFearGreed(),fetchDXY(),fetchTreasuryYields()
+  const [cryptoRes,fgRes,dxyRes,yieldRes,volRes]=await Promise.allSettled([
+    fetchCrypto(),fetchFearGreed(),fetchDXY(),fetchTreasuryYields(),fetchVolatilityGauges()
   ]);
   if(cryptoRes.status==='fulfilled'){ results.crypto=cryptoRes.value; ok++; }
   if(fgRes.status==='fulfilled'){ results.fearGreed=fgRes.value; ok++; }
   if(dxyRes.status==='fulfilled'){ results.dxy=dxyRes.value; ok++; }
   if(yieldRes.status==='fulfilled'){ results.yields=yieldRes.value; ok++; }
   else console.warn('[SIGINT] Treasury yields failed:',yieldRes.reason?.message);
+  if(volRes.status==='fulfilled'){ results.vol=volRes.value; ok++; }
+  else console.warn('[SIGINT] Volatility gauges failed:',volRes.reason?.message);
 
   // Phase 2: Finnhub APIs (requires API key)
   if(FINNHUB_KEY){
@@ -11506,6 +11610,9 @@ async function refreshAll(){
   const total=Object.keys(FH_QUOTES).length+12; // +crypto+fg+dxy+usdInr+gold+oil+news+yahoo30d×3
 
   // ---- UPDATE UI ----
+
+  // Inject VIX into results for ticker strip
+  if(results.vol&&results.vol.vix) results.vix=results.vol.vix;
 
   // Ticker
   updateTicker(results);
@@ -11584,6 +11691,9 @@ async function refreshAll(){
     updateCard('20-YEAR',yFmt(y[9],9));
     updateCard('30-YEAR',yFmt(y[10],10));
   }
+
+  // Volatility gauges (VIX, India VIX, BTC DVOL)
+  if(results.vol) updateVolatilityUI(results.vol);
 
   // Equities (via ETF proxies)
   if(results.sp500) updateCard('S&P 500',fmtNum(results.sp500.price)+' '+pctBadge(results.sp500.changePct));
