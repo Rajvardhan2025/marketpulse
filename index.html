@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>IndexFusion — Dashboard</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230c1222'/%3E%3Cpath d='M14 46h36' stroke='%239ca3af' stroke-width='4' stroke-linecap='round'/%3E%3Cpath d='M18 40l10-11 8 7 12-15' fill='none' stroke='%233b82f6' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M44 21h8v8' fill='none' stroke='%2334d399' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<script defer src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
 <script src="https://cdn.tailwindcss.com"></script>
 <script>
 tailwind.config={
@@ -74,6 +77,20 @@ body{font-family:'Inter',system-ui,sans-serif;background:#0a0f1a;color:#e2e8f0;o
 .grid{min-width:0}
 .grid>*{min-width:0}
 table{table-layout:fixed}
+
+/* Toast notifications */
+.toast-container{position:fixed;bottom:1.5rem;right:1.5rem;z-index:9999;display:flex;flex-direction:column;gap:0.5rem;pointer-events:none}
+.toast{pointer-events:auto;padding:0.75rem 1rem;border-radius:0.75rem;font-size:0.75rem;font-weight:500;border:1px solid;backdrop-filter:blur(12px);animation:toast-in 0.3s ease-out;max-width:320px}
+.toast.toast-success{background:rgba(6,78,59,0.85);border-color:rgba(52,211,153,0.3);color:#6ee7b7}
+.toast.toast-error{background:rgba(127,29,29,0.85);border-color:rgba(248,113,113,0.3);color:#fca5a5}
+.toast.toast-warning{background:rgba(120,53,15,0.85);border-color:rgba(251,191,36,0.3);color:#fde68a}
+.toast-out{animation:toast-out 0.3s ease-in forwards}
+@keyframes toast-in{from{opacity:0;transform:translateY(1rem)}to{opacity:1;transform:translateY(0)}}
+@keyframes toast-out{from{opacity:1;transform:translateY(0)}to{opacity:0;transform:translateY(1rem)}}
+
+/* Sync indicator */
+@keyframes sync-spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+.sync-spinning svg{animation:sync-spin 1s linear infinite}
 
 /* Subtle noise texture overlay */
 .content-area{background-image:radial-gradient(ellipse at top,rgba(59,130,246,0.03) 0%,transparent 60%)}
@@ -226,25 +243,32 @@ table{table-layout:fixed}
     </a>
   </nav>
 
-  <!-- User -->
-  <div class="border-t border-slate-800/60 p-4 relative">
-    <button id="user-menu-button" onclick="toggleUserMenu(event)" class="w-full flex items-center justify-between gap-2.5 rounded-lg px-2 py-2 hover:bg-slate-800/60 transition-colors text-left">
-      <div class="flex items-center gap-2.5">
-        <div class="w-8 h-8 rounded-full bg-gradient-to-br from-blue-600 to-violet-600 flex items-center justify-center text-white font-semibold text-xs shadow-lg shadow-blue-500/15">U</div>
-        <div>
-          <div class="text-xs font-semibold text-gray-200">user</div>
-          <div class="text-[10px] font-semibold text-blue-400 tracking-wide flex items-center gap-1"><span class="w-1 h-1 rounded-full bg-blue-400"></span>BASIC PLAN</div>
+  <!-- Auth Section -->
+  <div id="auth-section" class="border-t border-slate-800/60 p-4">
+    <!-- Signed out state -->
+    <div id="auth-signed-out">
+      <button onclick="firebaseSignIn()" id="sign-in-btn" class="w-full flex items-center justify-center gap-2.5 rounded-lg px-3 py-2.5 bg-slate-800/60 border border-slate-700/50 hover:bg-slate-700/60 hover:border-slate-600 transition-all text-left">
+        <svg class="w-4 h-4" viewBox="0 0 24 24"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 01-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z" fill="#4285F4"/><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/><path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/></svg>
+        <span class="text-xs font-semibold text-gray-300">Sign in with Google</span>
+      </button>
+    </div>
+    <!-- Signed in state -->
+    <div id="auth-signed-in" class="hidden">
+      <div class="flex items-center gap-2.5 mb-2">
+        <img id="auth-avatar" class="w-8 h-8 rounded-full border border-slate-600" src="" alt="" style="display:none">
+        <div id="auth-avatar-fallback" class="w-8 h-8 rounded-full bg-gradient-to-br from-blue-600 to-violet-600 flex items-center justify-center text-white font-semibold text-xs shadow-lg shadow-blue-500/15">U</div>
+        <div class="flex-1 min-w-0">
+          <div id="auth-user-name" class="text-xs font-semibold text-gray-200 truncate"></div>
+          <div id="auth-user-email" class="text-[10px] text-gray-500 truncate"></div>
         </div>
       </div>
-      <svg class="w-4 h-4 text-gray-500 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
-    </button>
-    <div id="user-menu-popup" class="hidden absolute bottom-full left-4 right-4 mb-2 rounded-xl border border-slate-700/60 bg-[#111827] shadow-2xl shadow-black/40 overflow-hidden z-50">
-      <button class="w-full px-4 py-3 text-left text-sm text-gray-200 hover:bg-slate-800/80 transition-colors">Account</button>
-      <button class="w-full px-4 py-3 text-left text-sm text-gray-200 hover:bg-slate-800/80 transition-colors border-t border-slate-700/40">Settings</button>
-      <button class="w-full px-4 py-3 text-left text-sm text-red-400 hover:bg-red-900/20 transition-colors border-t border-slate-700/40">Logout</button>
+      <button onclick="firebaseSignOut()" class="w-full text-[10px] font-semibold py-1.5 rounded-lg border border-slate-700/50 text-gray-500 hover:text-red-400 hover:border-red-900/50 hover:bg-red-900/10 transition-colors">Sign out</button>
     </div>
   </div>
 </aside>
+
+<!-- Toast container -->
+<div id="toast-container" class="toast-container"></div>
 
 <!-- ====== MAIN ====== -->
 <div class="flex-1 lg:ml-[230px] flex flex-col min-h-screen lg:max-w-[calc(100vw-230px)] overflow-x-hidden">
@@ -360,6 +384,10 @@ table{table-layout:fixed}
           <div class="flex items-center gap-2">
             <svg class="w-4 h-4 text-violet-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1"/></svg>
             <span class="text-xs font-semibold text-gray-300 tracking-wider uppercase">Portfolio</span>
+            <span id="sync-indicator" class="hidden flex items-center gap-1 text-[9px] font-mono" title="Cloud sync status">
+              <svg id="sync-icon" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/></svg>
+              <span id="sync-text">offline</span>
+            </span>
           </div>
           <div class="flex items-center gap-2">
             <input type="text" id="pf-new-name" placeholder="New portfolio name" class="text-xs px-2.5 py-1 rounded-lg border border-slate-600 bg-slate-700/50 text-gray-200 w-36 focus:outline-none focus:ring-1 focus:ring-violet-500 focus:border-violet-500 font-mono" onkeydown="if(event.key==='Enter')createPortfolio()">
@@ -750,26 +778,6 @@ function toggleSidebar(){
   ov.classList.toggle('hidden',!open);
 }
 
-function toggleUserMenu(event){
-  if(event) event.stopPropagation();
-  const popup=document.getElementById('user-menu-popup');
-  if(!popup) return;
-  popup.classList.toggle('hidden');
-}
-
-function closeUserMenu(){
-  const popup=document.getElementById('user-menu-popup');
-  if(popup) popup.classList.add('hidden');
-}
-
-document.addEventListener('click',e=>{
-  const popup=document.getElementById('user-menu-popup');
-  const button=document.getElementById('user-menu-button');
-  if(!popup||!button) return;
-  if(popup.contains(e.target)||button.contains(e.target)) return;
-  closeUserMenu();
-});
-
 // ========== SIDEBAR NAV ==========
 function navClick(el){
   document.querySelectorAll('.sidebar-link').forEach(a=>{
@@ -1075,7 +1083,9 @@ if(!FINNHUB_KEY){ document.getElementById('api-key-banner').style.display='flex'
 function saveFinnhubKey(){
   const v=document.getElementById('finnhub-key-input').value.trim();
   if(v){ localStorage.setItem('sigint_finnhub_key',v); FINNHUB_KEY=v;
-    document.getElementById('api-key-banner').style.display='none'; refreshAll(); }
+    document.getElementById('api-key-banner').style.display='none';
+    if(typeof syncField==='function') syncField('settings',{finnhubKey:v});
+    refreshAll(); }
 }
 
 // ETF tickers proxying indices on Finnhub free tier
@@ -1554,9 +1564,9 @@ function updateTicker(data){
 // ========== MULTI-PORTFOLIO ==========
 // Structure: { "Default": { symbols:["AAPL","GOOG"], holdings:{ AAPL:{shares,avgPrice}, ... } }, ... }
 function getAllPortfolios(){ return JSON.parse(localStorage.getItem('sigint_portfolios')||'{}'); }
-function saveAllPortfolios(all){ localStorage.setItem('sigint_portfolios',JSON.stringify(all)); }
+function saveAllPortfolios(all){ localStorage.setItem('sigint_portfolios',JSON.stringify(all)); if(typeof syncField==='function') syncField('portfolios',all); }
 function getActivePortfolioName(){ return localStorage.getItem('sigint_active_portfolio')||'Default'; }
-function setActivePortfolioName(n){ localStorage.setItem('sigint_active_portfolio',n); }
+function setActivePortfolioName(n){ localStorage.setItem('sigint_active_portfolio',n); if(typeof syncField==='function') syncField('activePortfolio',{name:n}); }
 
 // Migrate old data: sigint_watchlist (shared symbols) + sigint_portfolio (single holdings) → per-portfolio
 (function migratePortfolio(){
@@ -1661,9 +1671,7 @@ function createPortfolio(){
   saveAllPortfolios(all);
   inp.value='';
   setActivePortfolioName(name);
-  renderPortfolioTabs();
-  renderWatchlist();
-  reapplyCachedPrices();
+  if(typeof renderAll==='function') renderAll(); else { renderPortfolioTabs(); renderWatchlist(); reapplyCachedPrices(); updatePortfolioSummary(); }
 }
 
 function deletePortfolio(name){
@@ -1674,16 +1682,12 @@ function deletePortfolio(name){
   if(getActivePortfolioName()===name){
     setActivePortfolioName(Object.keys(all)[0]);
   }
-  renderPortfolioTabs();
-  renderWatchlist();
-  reapplyCachedPrices();
+  if(typeof renderAll==='function') renderAll(); else { renderPortfolioTabs(); renderWatchlist(); reapplyCachedPrices(); updatePortfolioSummary(); }
 }
 
 function switchPortfolio(name){
   setActivePortfolioName(name);
-  renderPortfolioTabs();
-  renderWatchlist();
-  reapplyCachedPrices();
+  if(typeof renderAll==='function') renderAll(); else { renderPortfolioTabs(); renderWatchlist(); reapplyCachedPrices(); updatePortfolioSummary(); }
 }
 
 function reapplyCachedPrices(){
@@ -1698,15 +1702,17 @@ function renderPortfolioTabs(){
   const all=getAllPortfolios();
   const active=getActivePortfolioName();
   const names=Object.keys(all);
+  const esc=typeof escapeHTML==='function'?escapeHTML:s=>s;
   container.innerHTML=names.map(name=>{
     const isActive=name===active;
     const activeCls=isActive?'bg-violet-900/40 text-violet-300 border-violet-600':'bg-slate-700/30 text-gray-500 border-slate-600/50 hover:bg-slate-700/60 hover:text-gray-300';
     const pf=all[name];
     const symCount=pf.symbols?pf.symbols.length:0;
+    const safeName=esc(name);
     return `<div class="flex items-center gap-0.5">
       <button onclick="switchPortfolio('${name.replace(/'/g,"\\'")}')" class="px-3 py-1 rounded-l-lg text-[11px] font-semibold border ${activeCls} transition-colors">
-        ${name}<span class="ml-1 text-[9px] opacity-60">${symCount?'('+symCount+')':''}</span>
-      </button>${names.length>1?`<button onclick="deletePortfolio('${name.replace(/'/g,"\\'")}')" class="px-1.5 py-1 rounded-r-lg text-[11px] border border-l-0 ${isActive?'border-violet-600 text-violet-500 hover:text-red-400 hover:bg-red-900/20':'border-slate-600/50 text-gray-600 hover:text-red-400 hover:bg-red-900/20'} transition-colors" title="Delete ${name}">
+        ${safeName}<span class="ml-1 text-[9px] opacity-60">${symCount?'('+symCount+')':''}</span>
+      </button>${names.length>1?`<button onclick="deletePortfolio('${name.replace(/'/g,"\\'")}')" class="px-1.5 py-1 rounded-r-lg text-[11px] border border-l-0 ${isActive?'border-violet-600 text-violet-500 hover:text-red-400 hover:bg-red-900/20':'border-slate-600/50 text-gray-600 hover:text-red-400 hover:bg-red-900/20'} transition-colors" title="Delete ${safeName}">
         <svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg>
       </button>`:`<span class="px-1.5 py-1 rounded-r-lg text-[11px] border border-l-0 ${isActive?'border-violet-600':'border-slate-600/50'}"></span>`}
     </div>`;
@@ -1714,19 +1720,21 @@ function renderPortfolioTabs(){
 }
 
 function makeWatchlistCardHTML(sym){
+  const esc=typeof escapeHTML==='function'?escapeHTML:s=>s;
+  const safeSym=esc(sym);
   const pf=getPortfolio();
   const holding=pf[sym];
   const hasHolding=holding&&holding.shares>0;
   const sharesVal=hasHolding?holding.shares:'';
   const avgVal=hasHolding?holding.avgPrice:'';
-  return `<div class="metric-card rounded-xl p-4 relative group" id="wl-${sym}">
+  return `<div class="metric-card rounded-xl p-4 relative group" id="wl-${safeSym}">
       <button onclick="removeWatchlistSymbol('${sym}')" class="absolute top-2 right-2 w-5 h-5 rounded flex items-center justify-center text-gray-600 hover:text-red-400 hover:bg-red-900/20 transition-colors opacity-0 group-hover:opacity-100" title="Remove">
         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg>
       </button>
       <button onclick="toggleHoldingEdit('${sym}')" class="absolute top-2 left-2 w-5 h-5 rounded flex items-center justify-center text-gray-600 hover:text-violet-400 hover:bg-violet-900/20 transition-colors opacity-0 group-hover:opacity-100" title="Edit holdings">
           <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
       </button>
-      <div class="text-[10px] font-semibold text-gray-400 tracking-wide font-mono mb-1 text-center">${sym}</div>
+      <div class="text-[10px] font-semibold text-gray-400 tracking-wide font-mono mb-1 text-center">${safeSym}</div>
       <div class="text-xl font-bold text-gray-500 wl-value">\u2014</div>
       ${hasHolding?`<div class="wl-holding mt-2 pt-2 border-t border-slate-700/40">
         <div class="flex justify-between text-[10px] text-gray-400 font-mono"><span>${holding.shares} shares @ $${holding.avgPrice.toFixed(2)}</span></div>
@@ -1928,6 +1936,336 @@ function updatePortfolioSummary(){
 
 // Init portfolio tabs
 renderPortfolioTabs();
+
+// ========== TOAST NOTIFICATIONS ==========
+function showToast(msg, type='success'){
+  const container=document.getElementById('toast-container');
+  if(!container) return;
+  const el=document.createElement('div');
+  el.className='toast toast-'+type;
+  el.textContent=msg;
+  container.appendChild(el);
+  setTimeout(()=>{
+    el.classList.add('toast-out');
+    el.addEventListener('animationend',()=>el.remove());
+  },3000);
+}
+
+// ========== XSS SANITIZATION ==========
+function escapeHTML(str){
+  const d=document.createElement('div');
+  d.textContent=str;
+  return d.innerHTML;
+}
+
+// ========== RENDER ALL (DRY) ==========
+function renderAll(){
+  renderPortfolioTabs();
+  renderWatchlist();
+  reapplyCachedPrices();
+  updatePortfolioSummary();
+}
+
+// ========== FIREBASE AUTH & SYNC ==========
+let _fbDb=null, _fbAuth=null, _currentUser=null, _unsubSnapshot=null, _syncFromCloud=false;
+
+const FIREBASE_CONFIG={
+  apiKey:"AIzaSyBgceQZ-noiVwEjKRswKAVN2VanhbyIYSY",
+  authDomain:"marketpulse-3ff9f.firebaseapp.com",
+  projectId:"marketpulse-3ff9f",
+  storageBucket:"marketpulse-3ff9f.firebasestorage.app",
+  messagingSenderId:"1045696841679",
+  appId:"1:1045696841679:web:d03ea54960cd49e91eb4ba"
+};
+
+function initFirebase(){
+  if(typeof firebase==='undefined'){
+    console.warn('[IF] Firebase SDK not loaded — running in offline mode');
+    return;
+  }
+  try{
+    firebase.initializeApp(FIREBASE_CONFIG);
+    _fbAuth=firebase.auth();
+    _fbDb=firebase.firestore();
+    // Enable offline persistence
+    _fbDb.enablePersistence({synchronizeTabs:true}).catch(e=>{
+      if(e.code!=='failed-precondition'&&e.code!=='unimplemented')
+        console.warn('[IF] Firestore persistence:',e.message);
+    });
+    // Listen for auth state changes
+    _fbAuth.onAuthStateChanged(onAuthChanged);
+    console.log('[IF] Firebase initialized');
+  }catch(e){
+    console.warn('[IF] Firebase init failed:',e.message);
+  }
+}
+
+function onAuthChanged(user){
+  _currentUser=user;
+  updateAuthUI(user);
+  if(user){
+    loadFromCloud().then(()=>{
+      startRealtimeSync();
+      updateSyncIndicator('synced');
+    }).catch(e=>{
+      console.warn('[IF] Cloud load failed:',e.message);
+      showToast('Cloud sync failed — using local data','warning');
+      updateSyncIndicator('offline');
+    });
+  } else {
+    stopRealtimeSync();
+    updateSyncIndicator('offline');
+  }
+}
+
+function updateAuthUI(user){
+  const signedOut=document.getElementById('auth-signed-out');
+  const signedIn=document.getElementById('auth-signed-in');
+  if(!signedOut||!signedIn) return;
+  if(user){
+    signedOut.classList.add('hidden');
+    signedIn.classList.remove('hidden');
+    // Use textContent for XSS safety
+    const nameEl=document.getElementById('auth-user-name');
+    const emailEl=document.getElementById('auth-user-email');
+    if(nameEl) nameEl.textContent=user.displayName||'User';
+    if(emailEl) emailEl.textContent=user.email||'';
+    // Avatar
+    const avatar=document.getElementById('auth-avatar');
+    const fallback=document.getElementById('auth-avatar-fallback');
+    if(user.photoURL&&avatar){
+      avatar.src=user.photoURL;
+      avatar.style.display='';
+      if(fallback) fallback.style.display='none';
+    } else {
+      if(avatar) avatar.style.display='none';
+      if(fallback){
+        fallback.style.display='';
+        fallback.textContent=(user.displayName||'U').charAt(0).toUpperCase();
+      }
+    }
+  } else {
+    signedOut.classList.remove('hidden');
+    signedIn.classList.add('hidden');
+  }
+}
+
+function updateSyncIndicator(state){
+  const indicator=document.getElementById('sync-indicator');
+  const icon=document.getElementById('sync-icon');
+  const text=document.getElementById('sync-text');
+  if(!indicator) return;
+  indicator.classList.remove('hidden');
+  indicator.classList.add('flex');
+  indicator.classList.remove('sync-spinning');
+  if(state==='synced'){
+    icon.setAttribute('stroke','#34d399');
+    text.textContent='synced';
+    text.className='text-emerald-400';
+  } else if(state==='syncing'){
+    icon.setAttribute('stroke','#60a5fa');
+    text.textContent='syncing';
+    text.className='text-blue-400';
+    indicator.classList.add('sync-spinning');
+  } else {
+    icon.setAttribute('stroke','#6b7280');
+    text.textContent='offline';
+    text.className='text-gray-500';
+  }
+}
+
+async function firebaseSignIn(){
+  if(!_fbAuth){ showToast('Sign-in unavailable','error'); return; }
+  const btn=document.getElementById('sign-in-btn');
+  if(btn) btn.disabled=true;
+  try{
+    const provider=new firebase.auth.GoogleAuthProvider();
+    await _fbAuth.signInWithPopup(provider);
+    showToast('Signed in successfully','success');
+  }catch(e){
+    if(e.code==='auth/popup-blocked'){
+      // Fallback to redirect for mobile/popup-blocked
+      try{
+        const provider=new firebase.auth.GoogleAuthProvider();
+        await _fbAuth.signInWithRedirect(provider);
+      }catch(re){ showToast('Sign-in failed: '+re.message,'error'); }
+    } else if(e.code!=='auth/popup-closed-by-user'){
+      showToast('Sign-in failed: '+e.message,'error');
+    }
+  }finally{
+    if(btn) btn.disabled=false;
+  }
+}
+
+async function firebaseSignOut(){
+  if(!_fbAuth) return;
+  try{
+    await _fbAuth.signOut();
+    showToast('Signed out','success');
+  }catch(e){
+    showToast('Sign-out failed: '+e.message,'error');
+  }
+}
+
+// ========== SYNC LAYER ==========
+function syncField(docName, data){
+  if(!_currentUser||!_fbDb||_syncFromCloud) return;
+  updateSyncIndicator('syncing');
+  const ref=_fbDb.collection('users').doc(_currentUser.uid);
+  ref.set({[docName]:data, lastUpdated:firebase.firestore.FieldValue.serverTimestamp()},{merge:true})
+    .then(()=>updateSyncIndicator('synced'))
+    .catch(e=>{
+      console.warn('[IF] Sync failed:',docName,e.message);
+      if(e.code==='invalid-argument'){
+        showToast('Portfolio data too large to sync','error');
+      } else {
+        showToast('Sync failed — changes saved locally','warning');
+      }
+      updateSyncIndicator('offline');
+    });
+}
+
+async function loadFromCloud(){
+  if(!_currentUser||!_fbDb) return;
+  updateSyncIndicator('syncing');
+  const ref=_fbDb.collection('users').doc(_currentUser.uid);
+  const doc=await ref.get();
+  if(!doc.exists){
+    // First login — push local data to cloud
+    const all=getAllPortfolios();
+    const active=getActivePortfolioName();
+    const key=localStorage.getItem('sigint_finnhub_key')||'';
+    await ref.set({
+      portfolios:all,
+      activePortfolio:active,
+      settings:{finnhubKey:key},
+      profile:{
+        displayName:_currentUser.displayName||'',
+        email:_currentUser.email||'',
+        photoURL:_currentUser.photoURL||'',
+        lastLogin:firebase.firestore.FieldValue.serverTimestamp()
+      },
+      lastUpdated:firebase.firestore.FieldValue.serverTimestamp()
+    });
+    console.log('[IF] First login — local data pushed to cloud');
+    return;
+  }
+  // Cloud data exists — merge
+  const cloud=doc.data();
+  mergeLocalAndCloud(cloud);
+  // Update profile on login
+  ref.set({profile:{
+    displayName:_currentUser.displayName||'',
+    email:_currentUser.email||'',
+    photoURL:_currentUser.photoURL||'',
+    lastLogin:firebase.firestore.FieldValue.serverTimestamp()
+  }},{merge:true}).catch(()=>{});
+}
+
+function mergeLocalAndCloud(cloud){
+  if(!cloud) return;
+  // Validate cloud data shape
+  const cloudPortfolios=cloud.portfolios;
+  if(cloudPortfolios&&typeof cloudPortfolios==='object'){
+    const local=getAllPortfolios();
+    const localNames=Object.keys(local);
+    const cloudNames=Object.keys(cloudPortfolios);
+    if(cloudNames.length===0&&localNames.length>0){
+      // Cloud empty, push local
+      syncField('portfolios',local);
+    } else {
+      // Cloud wins for existing names; local-only names added
+      const merged={...cloudPortfolios};
+      localNames.forEach(name=>{
+        if(!merged[name]){
+          merged[name]=local[name]; // additive merge
+        }
+      });
+      // Validate each portfolio structure
+      for(const name of Object.keys(merged)){
+        if(!Array.isArray(merged[name]?.symbols)) merged[name]={symbols:[],holdings:merged[name]?.holdings||{}};
+        if(!merged[name].holdings) merged[name].holdings={};
+      }
+      _syncFromCloud=true;
+      saveAllPortfolios(merged);
+      _syncFromCloud=false;
+      // If we added local-only portfolios, push the merged result back
+      if(localNames.some(n=>!cloudPortfolios[n])){
+        syncField('portfolios',merged);
+      }
+    }
+  }
+  // Active portfolio — cloud wins
+  if(cloud.activePortfolio&&typeof cloud.activePortfolio==='string'){
+    _syncFromCloud=true;
+    setActivePortfolioName(cloud.activePortfolio);
+    _syncFromCloud=false;
+  }
+  // Settings — cloud wins if present
+  if(cloud.settings?.finnhubKey){
+    const key=cloud.settings.finnhubKey;
+    localStorage.setItem('sigint_finnhub_key',key);
+    FINNHUB_KEY=key;
+    document.getElementById('api-key-banner').style.display='none';
+  } else if(FINNHUB_KEY){
+    // Local has key but cloud doesn't — push to cloud
+    syncField('settings',{finnhubKey:FINNHUB_KEY});
+  }
+  renderAll();
+}
+
+// ========== REAL-TIME SYNC ==========
+function startRealtimeSync(){
+  if(!_currentUser||!_fbDb) return;
+  stopRealtimeSync(); // clean up any existing listener
+  const ref=_fbDb.collection('users').doc(_currentUser.uid);
+  _unsubSnapshot=ref.onSnapshot(doc=>{
+    if(!doc.exists) return;
+    const cloud=doc.data();
+    // Compare cloud portfolios with local to avoid unnecessary re-renders
+    const cloudJSON=JSON.stringify(cloud.portfolios||{});
+    const localJSON=JSON.stringify(getAllPortfolios());
+    if(cloudJSON===localJSON){
+      // Also check activePortfolio
+      if(cloud.activePortfolio===getActivePortfolioName()) return;
+    }
+    console.log('[IF] Cloud data changed — updating local');
+    _syncFromCloud=true;
+    if(cloud.portfolios&&typeof cloud.portfolios==='object'){
+      // Validate structure
+      const validated={...cloud.portfolios};
+      for(const name of Object.keys(validated)){
+        if(!Array.isArray(validated[name]?.symbols)) validated[name]={symbols:[],holdings:validated[name]?.holdings||{}};
+        if(!validated[name].holdings) validated[name].holdings={};
+      }
+      saveAllPortfolios(validated);
+    }
+    if(cloud.activePortfolio&&typeof cloud.activePortfolio==='string'){
+      setActivePortfolioName(cloud.activePortfolio);
+    }
+    if(cloud.settings?.finnhubKey&&cloud.settings.finnhubKey!==FINNHUB_KEY){
+      localStorage.setItem('sigint_finnhub_key',cloud.settings.finnhubKey);
+      FINNHUB_KEY=cloud.settings.finnhubKey;
+      document.getElementById('api-key-banner').style.display='none';
+    }
+    _syncFromCloud=false;
+    renderAll();
+    updateSyncIndicator('synced');
+  }, err=>{
+    console.warn('[IF] onSnapshot error:',err.message);
+    updateSyncIndicator('offline');
+  });
+}
+
+function stopRealtimeSync(){
+  if(_unsubSnapshot){
+    _unsubSnapshot();
+    _unsubSnapshot=null;
+  }
+}
+
+// Initialize Firebase after deferred scripts load
+window.addEventListener('load',initFirebase);
 
 async function fetchWatchlistQuotes(){
   // Fetch quotes for ALL symbols across ALL portfolios
