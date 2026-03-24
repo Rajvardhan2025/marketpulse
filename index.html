@@ -400,6 +400,7 @@ table{table-layout:fixed}
       <div class="flex items-center justify-between mb-3 flex-wrap gap-2">
         <div class="flex items-center gap-2">
           <h2 class="sec-heading text-xs font-semibold text-gray-300 tracking-wider uppercase">Watchlist</h2>
+          <span id="wl-progress" class="text-[10px] text-blue-400 font-mono"></span>
         </div>
         <div class="flex items-center gap-2">
           <div class="flex items-center gap-2">
@@ -9336,26 +9337,53 @@ async function fetchYahooQuote(symbol){
 }
 
 // Finnhub stock quote with fallback: direct US first, then NSE (finnhub or yahoo)
+// Exchange cache — remembers which API succeeded for each symbol to skip slow fallbacks
+const _exchangeCache=(function(){
+  try{ return JSON.parse(sessionStorage.getItem('sigint_exchange_cache')||'{}'); }catch(e){ return {}; }
+})();
+function _saveExchangeCache(){ try{ sessionStorage.setItem('sigint_exchange_cache',JSON.stringify(_exchangeCache)); }catch(e){} }
+
 async function fetchFHWithFallback(symbol){
   const normalized=symbol.trim().toUpperCase();
+  const cached=_exchangeCache[normalized];
+
+  // If we know which exchange works, try it first
+  if(cached){
+    try{
+      let result;
+      if(cached==='us') result=await fetchFH(normalized);
+      else if(cached==='nse') result=await fetchFH('NSE:'+normalized);
+      else if(cached==='yahoo') result=await fetchYahooQuote(normalized);
+      if(result) return result;
+    }catch(e){
+      // Cached exchange failed — fall through to full chain
+      delete _exchangeCache[normalized];
+    }
+  }
+
+  // Full fallback chain: US → NSE → Yahoo
   try{
-    return await fetchFH(symbol);
+    const r=await fetchFH(symbol);
+    _exchangeCache[normalized]='us'; _saveExchangeCache();
+    return r;
   }catch(err){
     const hasPrefix=normalized.includes(':');
 
-    // Try Finnhub India prefix if none provided
     if(!hasPrefix){
       const indiaSym='NSE:'+normalized;
       try{
-        return await fetchFH(indiaSym);
+        const r=await fetchFH(indiaSym);
+        _exchangeCache[normalized]='nse'; _saveExchangeCache();
+        return r;
       }catch(err2){
         console.warn('[SIGINT] fallback to Finnhub India failed for',indiaSym,err2.message);
       }
     }
 
-    // Try Yahoo Finance for India symbol as .NS or .BO
     try{
-      return await fetchYahooQuote(normalized);
+      const r=await fetchYahooQuote(normalized);
+      _exchangeCache[normalized]='yahoo'; _saveExchangeCache();
+      return r;
     }catch(err3){
       console.warn('[SIGINT] fallback to Yahoo failed for',normalized,err3.message);
       throw err;
@@ -10677,12 +10705,27 @@ function stopRealtimeSync(){
 // Initialize Firebase after deferred scripts load
 window.addEventListener('load',()=>{ initFirebase(); refreshAll(); });
 
+function updateWatchlistProgress(done,total){
+  const el=document.getElementById('wl-progress');
+  if(!el) return;
+  if(done>=total){
+    el.textContent=total+' symbols updated';
+    el.className='text-[10px] text-emerald-500 font-mono';
+    setTimeout(()=>{ el.textContent=''; },3000);
+  } else {
+    el.textContent='Updating '+done+'/'+total+' symbols...';
+    el.className='text-[10px] text-blue-400 font-mono';
+  }
+}
+
 async function fetchWatchlistQuotes(){
   // Fetch quotes for ALL symbols across ALL portfolios
   const list=getAllWatchlistSymbols();
   if(!list.length||!FINNHUB_KEY) return;
-  for(let i=0;i<list.length;i+=4){
-    const batch=list.slice(i,i+4);
+  let done=0;
+  updateWatchlistProgress(0,list.length);
+  for(let i=0;i<list.length;i+=6){
+    const batch=list.slice(i,i+6);
     const settled=await Promise.allSettled(batch.map(sym=>fetchFHWithFallback(sym).then(d=>({sym,data:d}))));
     settled.forEach(s=>{
       if(s.status==='fulfilled'){
@@ -10691,7 +10734,9 @@ async function fetchWatchlistQuotes(){
       }
       else console.warn('[SIGINT] watchlist quote failed:',s.reason?.message);
     });
-    if(i+4<list.length) await new Promise(r=>setTimeout(r,400));
+    done+=batch.length;
+    updateWatchlistProgress(done,list.length);
+    if(i+6<list.length) await new Promise(r=>setTimeout(r,300));
   }
 }
 
@@ -10725,36 +10770,7 @@ async function fetchEarningsDate(sym){
   return {sym, date:next.date, epsEst:next.epsEstimate, revenueEst:next.revenueEstimate, quarter:next.quarter, year:next.year};
 }
 
-async function fetchAllWatchlistNewsAndEvents(){
-  const list=getAllWatchlistSymbols();
-  if(!list.length||!FINNHUB_KEY) return;
-
-  const newsCol1=document.getElementById('wl-news-col1');
-  const newsCol2=document.getElementById('wl-news-col2');
-  const evtCol1=document.getElementById('wl-events-col1');
-  const evtCol2=document.getElementById('wl-events-col2');
-
-  // Fetch news and earnings in parallel batches (2 at a time to avoid rate limits)
-  const allNews=[];
-  const allEarnings=[];
-
-  for(let i=0;i<list.length;i+=2){
-    const batch=list.slice(i,i+2);
-    const settled=await Promise.allSettled(
-      batch.flatMap(sym=>[
-        fetchCompanyNews(sym).then(news=>({type:'news',data:news})),
-        fetchEarningsDate(sym).then(earn=>({type:'earn',data:earn}))
-      ])
-    );
-    settled.forEach(s=>{
-      if(s.status!=='fulfilled') return;
-      if(s.value.type==='news') allNews.push(...s.value.data);
-      if(s.value.type==='earn'&&s.value.data) allEarnings.push(s.value.data);
-    });
-    if(i+2<list.length) await new Promise(r=>setTimeout(r,400));
-  }
-
-  // Render news — split across two columns
+function renderWatchlistNews(allNews,newsCol1,newsCol2){
   allNews.sort((a,b)=>(b.time||0)-(a.time||0));
   const topNews=allNews.slice(0,16);
   if(topNews.length){
@@ -10774,12 +10790,10 @@ async function fetchAllWatchlistNewsAndEvents(){
     const half=Math.ceil(newsHTML.length/2);
     newsCol1.innerHTML=newsHTML.slice(0,half).join('');
     newsCol2.innerHTML=newsHTML.slice(half).join('')||'<div class="p-4 text-center text-[12px] text-gray-500 font-mono">&nbsp;</div>';
-  } else {
-    newsCol1.innerHTML='<div class="p-4 text-center text-[12px] text-gray-500 font-mono">No recent news found</div>';
-    newsCol2.innerHTML='<div class="p-4 text-center text-[12px] text-gray-500 font-mono">&nbsp;</div>';
   }
+}
 
-  // Render events (earnings) — split across two columns
+function renderWatchlistEarnings(allEarnings,evtCol1,evtCol2){
   allEarnings.sort((a,b)=>a.date.localeCompare(b.date));
   if(allEarnings.length){
     const evtHTML=allEarnings.map(e=>{
@@ -10800,7 +10814,55 @@ async function fetchAllWatchlistNewsAndEvents(){
     const half=Math.ceil(evtHTML.length/2);
     evtCol1.innerHTML=evtHTML.slice(0,half).join('');
     evtCol2.innerHTML=evtHTML.slice(half).join('')||'<div class="p-4 text-center text-[12px] text-gray-500 font-mono">&nbsp;</div>';
-  } else {
+  }
+}
+
+async function fetchAllWatchlistNewsAndEvents(){
+  const list=getAllWatchlistSymbols();
+  if(!list.length||!FINNHUB_KEY) return;
+
+  const newsCol1=document.getElementById('wl-news-col1');
+  const newsCol2=document.getElementById('wl-news-col2');
+  const evtCol1=document.getElementById('wl-events-col1');
+  const evtCol2=document.getElementById('wl-events-col2');
+
+  // Show loading placeholders
+  if(newsCol1) newsCol1.innerHTML='<div class="p-4 text-center text-[12px] text-blue-400 font-mono">Loading news...</div>';
+  if(newsCol2) newsCol2.innerHTML='';
+  if(evtCol1) evtCol1.innerHTML='<div class="p-4 text-center text-[12px] text-blue-400 font-mono">Loading earnings...</div>';
+  if(evtCol2) evtCol2.innerHTML='';
+
+  // Progressive rendering: fetch in batches of 4, re-render after each batch
+  const allNews=[];
+  const allEarnings=[];
+
+  for(let i=0;i<list.length;i+=4){
+    const batch=list.slice(i,i+4);
+    const settled=await Promise.allSettled(
+      batch.flatMap(sym=>[
+        fetchCompanyNews(sym).then(news=>({type:'news',data:news})),
+        fetchEarningsDate(sym).then(earn=>({type:'earn',data:earn}))
+      ])
+    );
+    settled.forEach(s=>{
+      if(s.status!=='fulfilled') return;
+      if(s.value.type==='news') allNews.push(...s.value.data);
+      if(s.value.type==='earn'&&s.value.data) allEarnings.push(s.value.data);
+    });
+
+    // Progressive render after each batch
+    if(allNews.length) renderWatchlistNews(allNews,newsCol1,newsCol2);
+    if(allEarnings.length) renderWatchlistEarnings(allEarnings,evtCol1,evtCol2);
+
+    if(i+4<list.length) await new Promise(r=>setTimeout(r,300));
+  }
+
+  // Final render (handles empty states)
+  if(!allNews.length){
+    newsCol1.innerHTML='<div class="p-4 text-center text-[12px] text-gray-500 font-mono">No recent news found</div>';
+    newsCol2.innerHTML='<div class="p-4 text-center text-[12px] text-gray-500 font-mono">&nbsp;</div>';
+  }
+  if(!allEarnings.length){
     evtCol1.innerHTML='<div class="p-4 text-center text-[12px] text-gray-500 font-mono">No upcoming earnings found</div>';
     evtCol2.innerHTML='<div class="p-4 text-center text-[12px] text-gray-500 font-mono">&nbsp;</div>';
   }
@@ -10987,9 +11049,12 @@ async function refreshAll(){
   // Truth Social (background — self-updating)
   fetchTruthSocial();
 
-  // Watchlist quotes + news/earnings (news in background)
-  await fetchWatchlistQuotes();
-  const wlNewsWork=fetchAllWatchlistNewsAndEvents();
+  // Watchlist: quotes + news/events in parallel, both non-blocking
+  // Stagger news start by 2s to avoid Finnhub rate limit burst (60 calls/min free tier)
+  const wlQuoteWork=fetchWatchlistQuotes();
+  const wlNewsWork=new Promise(r=>setTimeout(r,2000)).then(()=>fetchAllWatchlistNewsAndEvents());
+  wlQuoteWork.catch(e=>console.warn('[SIGINT] watchlist quotes failed:',e.message));
+  wlNewsWork.catch(e=>console.warn('[SIGINT] watchlist news failed:',e.message));
   yahooWork.catch(e=>console.warn('[SIGINT] background chart fetch failed:',e.message));
 
   // Status
