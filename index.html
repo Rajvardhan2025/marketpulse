@@ -10427,7 +10427,8 @@ function updatePortfolioSummary(){
   };
   const totalPL=stocksValue-totalCost;
   const totalPLPct=totalCost>0?((totalPL/totalCost)*100):0;
-  const dayPLPct=totalCost>0?((dayPL/totalCost)*100):0;
+  const prevCloseValue=stocksValue-dayPL;
+  const dayPLPct=prevCloseValue>0?((dayPL/prevCloseValue)*100):0;
   document.getElementById('pf-total-value').innerHTML='$'+totalValue.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
   document.getElementById('pf-cost-basis').innerHTML='$'+totalCost.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
   document.getElementById('pf-total-pl').innerHTML=signedFmt(totalPL,totalPLPct);
