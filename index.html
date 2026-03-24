@@ -440,7 +440,7 @@ table{table-layout:fixed}
         <div id="pf-tabs" class="flex gap-1.5 mb-3 flex-wrap"></div>
         <!-- Portfolio summary stats -->
         <div id="portfolio-summary" class="hidden">
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
             <div class="sub-card text-center">
               <div class="text-[10px] font-semibold text-gray-400 tracking-wide font-mono mb-1">TOTAL VALUE</div>
               <div id="pf-total-value" class="text-lg font-bold text-gray-100">—</div>
@@ -456,6 +456,32 @@ table{table-layout:fixed}
             <div class="sub-card text-center">
               <div class="text-[10px] font-semibold text-gray-400 tracking-wide font-mono mb-1">TODAY'S P&L</div>
               <div id="pf-day-pl" class="text-lg font-bold text-gray-100">—</div>
+            </div>
+            <div id="pf-cash-card" class="sub-card text-center relative group cursor-pointer" onclick="toggleCashEdit()">
+              <div class="text-[10px] font-semibold text-gray-400 tracking-wide font-mono mb-1">CASH</div>
+              <div id="pf-cash-display" class="text-lg font-bold text-gray-100">$0.00</div>
+              <div id="pf-alloc-text" class="text-[11px] text-gray-100 font-mono mt-0.5"></div>
+              <svg class="w-3 h-3 absolute top-2 right-2 text-gray-600 group-hover:text-violet-400 transition-colors" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+              <!-- Inline cash edit -->
+              <div id="pf-cash-edit" class="hidden mt-2 pt-2 border-t border-slate-700/40 text-left" onclick="event.stopPropagation()">
+                <div class="flex gap-2 items-end">
+                  <div class="flex-1">
+                    <label class="text-[9px] text-gray-500 font-mono block mb-0.5">BALANCE ($)</label>
+                    <input type="number" min="0" step="any" id="pf-cash-input" class="w-full text-xs px-2 py-1 rounded border border-slate-600 bg-slate-700/50 text-gray-200 font-mono focus:outline-none focus:ring-1 focus:ring-violet-500 focus:border-violet-500" placeholder="0.00">
+                  </div>
+                  <button onclick="saveCashBalance()" class="text-[10px] font-semibold px-3 py-1 rounded bg-violet-900/40 border border-violet-700/50 text-violet-400 hover:bg-violet-800/50 transition-colors">Save</button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <!-- Allocation bar -->
+          <div id="pf-alloc-row" class="mt-3">
+            <div id="pf-alloc-bar" class="w-full h-2 rounded-full bg-blue-500/40 overflow-hidden">
+              <div id="pf-alloc-stocks" class="h-full bg-emerald-500/70 rounded-l-full transition-all duration-300" style="width:0%"></div>
+            </div>
+            <div class="flex justify-between mt-1">
+              <span class="text-[9px] text-emerald-500/70 font-mono">Stocks</span>
+              <span class="text-[9px] text-blue-400/70 font-mono">Cash</span>
             </div>
           </div>
         </div>
@@ -480,6 +506,7 @@ table{table-layout:fixed}
     <section id="sec-watchlist-news">
       <div class="flex items-center gap-2 mb-3">
         <h2 class="sec-heading text-xs font-semibold text-gray-300 tracking-wider uppercase">Watchlist news</h2>
+        <span id="wl-news-count" class="text-[10px] text-gray-500 font-mono"></span>
       </div>
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <div id="wl-news-col1" class="panel-card rounded-xl divide-y divide-slate-700/30 overflow-hidden">
@@ -488,6 +515,15 @@ table{table-layout:fixed}
         <div id="wl-news-col2" class="panel-card rounded-xl divide-y divide-slate-700/30 overflow-hidden">
           <div class="p-4 text-center text-[12px] text-gray-500 font-mono">&nbsp;</div>
         </div>
+      </div>
+      <div id="wl-news-pagination" class="hidden flex items-center justify-center gap-3 mt-3">
+        <button id="wl-news-prev" onclick="wlNewsPagePrev()" class="flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-600 bg-slate-800 text-gray-400 hover:text-gray-200 hover:bg-slate-700 transition-colors text-xs font-semibold disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:bg-slate-800 disabled:hover:text-gray-400">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M15 19l-7-7 7-7"/></svg>Prev
+        </button>
+        <span id="wl-news-page-info" class="text-[11px] text-gray-400 font-mono"></span>
+        <button id="wl-news-next" onclick="wlNewsPageNext()" class="flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-600 bg-slate-800 text-gray-400 hover:text-gray-200 hover:bg-slate-700 transition-colors text-xs font-semibold disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:bg-slate-800 disabled:hover:text-gray-400">
+          Next<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>
+        </button>
       </div>
     </section>
 
@@ -9740,7 +9776,7 @@ function getTimeAgo(date){
 }
 
 // ========== FORMAT HELPERS ==========
-function fmtNum(n){return n.toLocaleString('en-US',{maximumFractionDigits:0});}
+function fmtNum(n){return n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});}
 function pctBadge(pct,invert){
   const sign=pct>=0?'+':'';
   const good=invert?(pct<0):(pct>=0);
@@ -9852,12 +9888,13 @@ function setActivePortfolioName(n){ localStorage.setItem('sigint_active_portfoli
 // Ensure at least one portfolio exists
 function ensureDefaultPortfolio(){
   const all=getAllPortfolios();
-  if(!Object.keys(all).length){ all['Default']={symbols:[],holdings:{}}; saveAllPortfolios(all); }
+  if(!Object.keys(all).length){ all['Default']={symbols:[],holdings:{},cash:0}; saveAllPortfolios(all); }
   // Ensure each portfolio has the new structure
   let changed=false;
   for(const name of Object.keys(all)){
     if(!Array.isArray(all[name].symbols)){ all[name]={symbols:[],holdings:all[name]||{}}; changed=true; }
     if(!all[name].holdings){ all[name].holdings={}; changed=true; }
+    if(typeof all[name].cash!=='number'){ all[name].cash=0; changed=true; }
   }
   if(changed) saveAllPortfolios(all);
   if(!all[getActivePortfolioName()]){ setActivePortfolioName(Object.keys(all)[0]); }
@@ -9872,7 +9909,7 @@ function getWatchlist(){
 }
 function saveWatchlist(list){
   const all=getAllPortfolios();
-  if(!all[getActivePortfolioName()]) all[getActivePortfolioName()]={symbols:[],holdings:{}};
+  if(!all[getActivePortfolioName()]) all[getActivePortfolioName()]={symbols:[],holdings:{},cash:0};
   all[getActivePortfolioName()].symbols=list;
   saveAllPortfolios(all);
 }
@@ -9885,8 +9922,22 @@ function getPortfolio(){
 }
 function savePortfolio(holdings){
   const all=getAllPortfolios();
-  if(!all[getActivePortfolioName()]) all[getActivePortfolioName()]={symbols:[],holdings:{}};
+  if(!all[getActivePortfolioName()]) all[getActivePortfolioName()]={symbols:[],holdings:{},cash:0};
   all[getActivePortfolioName()].holdings=holdings;
+  saveAllPortfolios(all);
+}
+
+// Per-portfolio cash balance
+function getPortfolioCash(){
+  const all=getAllPortfolios();
+  const pf=all[getActivePortfolioName()];
+  return pf&&typeof pf.cash==='number'?pf.cash:0;
+}
+function savePortfolioCash(amount){
+  const all=getAllPortfolios();
+  const name=getActivePortfolioName();
+  if(!all[name]) all[name]={symbols:[],holdings:{},cash:0};
+  all[name].cash=amount;
   saveAllPortfolios(all);
 }
 
@@ -9915,7 +9966,7 @@ function createPortfolio(){
   if(!name) return;
   const all=getAllPortfolios();
   if(all[name]){ inp.value=''; switchPortfolio(name); return; }
-  all[name]={symbols:[],holdings:{}};
+  all[name]={symbols:[],holdings:{},cash:0};
   saveAllPortfolios(all);
   inp.value='';
   setActivePortfolioName(name);
@@ -10321,54 +10372,83 @@ function updateWatchlistCard(sym,data){
 
 function updatePortfolioSummary(){
   const pf=getPortfolio();
+  const cash=getPortfolioCash();
   const syms=Object.keys(pf).filter(s=>pf[s].shares>0);
   const summaryEl=document.getElementById('portfolio-summary');
   const noHoldingsEl=document.getElementById('pf-no-holdings');
-  if(!syms.length){
-    if(summaryEl) summaryEl.classList.add('hidden');
-    if(noHoldingsEl) noHoldingsEl.classList.remove('hidden');
-    return;
-  }
+  const hasHoldings=syms.length>0;
   const hasAnyPrice=syms.some(s=>wlPriceCache[s]);
-  if(!hasAnyPrice){
+  // Compute stock values
+  let stocksValue=0, totalCost=0, dayPL=0;
+  const usdInrRate=getUsdInrRate();
+  const normalizeToUsd=(value,currency)=>currency==='INR'?value/usdInrRate:value;
+  if(hasHoldings&&hasAnyPrice){
+    syms.forEach(sym=>{
+      const h=pf[sym];
+      const d=wlPriceCache[sym];
+      if(!d) return;
+      const mv=normalizeToUsd(d.price*h.shares,d.currency);
+      const cb=normalizeToUsd(h.avgPrice*h.shares,d.currency);
+      stocksValue+=mv;
+      totalCost+=cb;
+      const prev=d.prev||d.price;
+      dayPL+=normalizeToUsd((d.price-prev)*h.shares,d.currency);
+    });
+  }
+  const totalValue=stocksValue+cash;
+  const showSummary=(hasHoldings&&hasAnyPrice)||cash>0;
+  if(showSummary){
+    if(summaryEl) summaryEl.classList.remove('hidden');
+    if(noHoldingsEl) noHoldingsEl.classList.add('hidden');
+  } else {
     if(summaryEl) summaryEl.classList.add('hidden');
     if(noHoldingsEl) noHoldingsEl.classList.remove('hidden');
-    return;
   }
-  if(summaryEl) summaryEl.classList.remove('hidden');
-  if(noHoldingsEl) noHoldingsEl.classList.add('hidden');
-  let totalValue=0, totalCost=0, dayPL=0;
-  const usdInrRate=getUsdInrRate();
-  const normalizeToUsd=(value,currency)=>{
-    if(currency==='INR'){
-      return value/usdInrRate;
-    }
-    return value;
-  };
-  syms.forEach(sym=>{
-    const h=pf[sym];
-    const d=wlPriceCache[sym];
-    if(!d) return;
-    const mv=normalizeToUsd(d.price*h.shares,d.currency);
-    const cb=normalizeToUsd(h.avgPrice*h.shares,d.currency);
-    totalValue+=mv;
-    totalCost+=cb;
-    const prev=d.prev||d.price;
-    dayPL+=normalizeToUsd((d.price-prev)*h.shares,d.currency);
-  });
-  const totalPL=totalValue-totalCost;
-  const totalPLPct=totalCost>0?((totalPL/totalCost)*100):0;
-  const dayPLPct=totalCost>0?((dayPL/totalCost)*100):0;
+  // Update stat cards
   const fmt=v=>'$'+Math.abs(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
   const signedFmt=(v,pct)=>{
     const s=v>=0?'+':'\u2212';
     const c=v>=0?'text-emerald-400':'text-red-400';
     return `<span class="${c}">${s}${fmt(v)}</span><div class="text-[10px] font-mono ${c}">${v>=0?'+':''}${pct.toFixed(2)}%</div>`;
   };
+  const totalPL=stocksValue-totalCost;
+  const totalPLPct=totalCost>0?((totalPL/totalCost)*100):0;
+  const dayPLPct=totalCost>0?((dayPL/totalCost)*100):0;
   document.getElementById('pf-total-value').innerHTML='$'+totalValue.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
   document.getElementById('pf-cost-basis').innerHTML='$'+totalCost.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
   document.getElementById('pf-total-pl').innerHTML=signedFmt(totalPL,totalPLPct);
   document.getElementById('pf-day-pl').innerHTML=signedFmt(dayPL,dayPLPct);
+  // Cash card
+  const cashDisplay=document.getElementById('pf-cash-display');
+  if(cashDisplay) cashDisplay.textContent='$'+cash.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+  // Allocation bar
+  const stocksPct=totalValue>0?Math.round((stocksValue/totalValue)*100):0;
+  const cashPct=totalValue>0?100-stocksPct:(cash>0?100:0);
+  const allocText=document.getElementById('pf-alloc-text');
+  if(allocText) allocText.textContent=totalValue>0?stocksPct+'% stocks \u00B7 '+cashPct+'% cash':'';
+  const allocBar=document.getElementById('pf-alloc-stocks');
+  if(allocBar) allocBar.style.width=stocksPct+'%';
+  const allocRow=document.getElementById('pf-alloc-row');
+  if(allocRow) allocRow.style.display=totalValue>0?'':'none';
+}
+
+function toggleCashEdit(){
+  const editDiv=document.getElementById('pf-cash-edit');
+  if(!editDiv) return;
+  const isHidden=editDiv.classList.toggle('hidden');
+  if(!isHidden){
+    const inp=document.getElementById('pf-cash-input');
+    if(inp){ inp.value=getPortfolioCash()||''; inp.focus(); }
+  }
+}
+
+function saveCashBalance(){
+  const inp=document.getElementById('pf-cash-input');
+  if(!inp) return;
+  const amount=parseFloat(inp.value)||0;
+  savePortfolioCash(Math.max(0,amount));
+  document.getElementById('pf-cash-edit').classList.add('hidden');
+  updatePortfolioSummary();
 }
 
 // Init portfolio tabs
@@ -10605,7 +10685,7 @@ async function loadFromCloud(){
   if(!doc.exists){
     // First login — initialize cloud with an empty default portfolio.
     const key=localStorage.getItem('sigint_finnhub_key')||'';
-    const emptyPortfolios={Default:{symbols:[],holdings:{}}};
+    const emptyPortfolios={Default:{symbols:[],holdings:{},cash:0}};
     await ref.set({
       portfolios:emptyPortfolios,
       activePortfolio:'Default',
@@ -10657,7 +10737,7 @@ function mergeLocalAndCloud(cloud){
     }
   }
   // Validate cloud data shape
-  const cloudPortfolios=(cloud.portfolios&&typeof cloud.portfolios==='object')?{...cloud.portfolios}:{Default:{symbols:[],holdings:{}}};
+  const cloudPortfolios=(cloud.portfolios&&typeof cloud.portfolios==='object')?{...cloud.portfolios}:{Default:{symbols:[],holdings:{},cash:0}};
   for(const name of Object.keys(cloudPortfolios)){
     if(!Array.isArray(cloudPortfolios[name]?.symbols)) cloudPortfolios[name]={symbols:[],holdings:cloudPortfolios[name]?.holdings||{}};
     if(!cloudPortfolios[name].holdings) cloudPortfolios[name].holdings={};
@@ -10823,11 +10903,30 @@ async function fetchEarningsDate(sym){
   return {sym, date:next.date, epsEst:next.epsEstimate, revenueEst:next.revenueEstimate, quarter:next.quarter, year:next.year};
 }
 
+const WL_NEWS_PAGE_SIZE=16;
+const WL_NEWS_MAX=32;
+let _wlNewsAll=[];
+let _wlNewsPage=0;
+
 function renderWatchlistNews(allNews,newsCol1,newsCol2){
   allNews.sort((a,b)=>(b.time||0)-(a.time||0));
-  const topNews=allNews.slice(0,16);
-  if(topNews.length){
-    const newsHTML=topNews.map(n=>{
+  _wlNewsAll=allNews.slice(0,WL_NEWS_MAX);
+  _wlNewsPage=0;
+  renderWlNewsPage();
+}
+
+function renderWlNewsPage(){
+  const newsCol1=document.getElementById('wl-news-col1');
+  const newsCol2=document.getElementById('wl-news-col2');
+  if(!newsCol1||!newsCol2) return;
+  const total=_wlNewsAll.length;
+  const totalPages=Math.ceil(total/WL_NEWS_PAGE_SIZE);
+  if(_wlNewsPage>=totalPages) _wlNewsPage=totalPages-1;
+  if(_wlNewsPage<0) _wlNewsPage=0;
+  const start=_wlNewsPage*WL_NEWS_PAGE_SIZE;
+  const pageItems=_wlNewsAll.slice(start,start+WL_NEWS_PAGE_SIZE);
+  if(pageItems.length){
+    const newsHTML=pageItems.map(n=>{
       const timeStr=n.time?n.time.toLocaleDateString('en-US',{month:'short',day:'numeric'}):'';
       const src=[n.source,timeStr].filter(Boolean).join(' \u00b7 ');
       return `<a href="${n.url}" target="_blank" rel="noopener" class="block px-3 sm:px-4 py-2.5 sm:py-3 hover:bg-slate-700/50 transition-colors">
@@ -10844,7 +10943,27 @@ function renderWatchlistNews(allNews,newsCol1,newsCol2){
     newsCol1.innerHTML=newsHTML.slice(0,half).join('');
     newsCol2.innerHTML=newsHTML.slice(half).join('')||'<div class="p-4 text-center text-[12px] text-gray-500 font-mono">&nbsp;</div>';
   }
+  // Count label
+  const countEl=document.getElementById('wl-news-count');
+  if(countEl) countEl.textContent=total>0?'('+total+' articles)':'';
+  // Pagination
+  const pag=document.getElementById('wl-news-pagination');
+  if(pag){
+    if(totalPages>1){
+      pag.classList.remove('hidden');
+      pag.classList.add('flex');
+      document.getElementById('wl-news-page-info').textContent='Page '+(1+_wlNewsPage)+' of '+totalPages;
+      document.getElementById('wl-news-prev').disabled=_wlNewsPage===0;
+      document.getElementById('wl-news-next').disabled=_wlNewsPage>=totalPages-1;
+    } else {
+      pag.classList.add('hidden');
+      pag.classList.remove('flex');
+    }
+  }
 }
+
+function wlNewsPagePrev(){ if(_wlNewsPage>0){ _wlNewsPage--; renderWlNewsPage(); } }
+function wlNewsPageNext(){ const tp=Math.ceil(_wlNewsAll.length/WL_NEWS_PAGE_SIZE); if(_wlNewsPage<tp-1){ _wlNewsPage++; renderWlNewsPage(); } }
 
 function renderWatchlistEarnings(allEarnings,evtCol1,evtCol2){
   allEarnings.sort((a,b)=>a.date.localeCompare(b.date));
