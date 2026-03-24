@@ -317,8 +317,8 @@ table{table-layout:fixed}
         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
       </button>
       <h1 class="text-base sm:text-lg font-semibold text-gray-100">Dashboard</h1>
-      <span class="inline-flex items-center gap-1.5 bg-emerald-500/10 text-emerald-400 text-[10px] font-semibold tracking-wide px-2.5 py-1 rounded-full border border-emerald-500/20">
-        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 pulse-dot shadow-sm shadow-emerald-400/50"></span>LIVE
+      <span id="header-market-status" class="inline-flex items-center gap-1.5 bg-gray-500/10 text-gray-500 text-[10px] font-semibold tracking-wide px-2.5 py-1 rounded-full border border-gray-500/20">
+        <span class="w-1.5 h-1.5 rounded-full bg-gray-500"></span>Markets Closed
       </span>
     </div>
     <div class="flex items-center gap-2 sm:gap-4">
@@ -10584,21 +10584,80 @@ const _twitterAccounts={
   ]
 };
 
+function _escHtml(s){
+  const d=document.createElement('div');d.textContent=s;return d.innerHTML;
+}
+
+// Build a compact card with a mini Twitter embed (1 tweet) inside
 function _makeTwitterCard(a){
-  return `<a href="https://x.com/${a.handle}" target="_blank" rel="noopener" class="panel-card rounded-xl p-4 flex items-start gap-3 hover:bg-slate-700/50 transition-colors group cursor-pointer block no-underline">
+  return `<div class="panel-card rounded-xl overflow-hidden" data-twitter-handle="${_escHtml(a.handle)}">
+    <div class="p-3 flex items-center gap-2.5">
+      <div class="w-8 h-8 rounded-full bg-slate-700 flex items-center justify-center flex-shrink-0 text-gray-400">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+      </div>
+      <div class="min-w-0 flex-1">
+        <div class="text-sm font-semibold text-gray-200 leading-tight">${_escHtml(a.name)}</div>
+        <div class="text-[10px] text-gray-500 font-mono">@${_escHtml(a.handle)}</div>
+      </div>
+      <a href="https://x.com/${_escHtml(a.handle)}" target="_blank" rel="noopener" class="text-gray-600 hover:text-gray-400 transition-colors flex-shrink-0" title="Open on X">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
+      </a>
+    </div>
+    <div class="tweet-embed-target" style="min-height:80px">
+      <div class="px-3 pb-3">
+        <div class="flex items-center gap-1.5 text-[10px] text-gray-600">
+          <svg class="w-3 h-3 animate-pulse" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" stroke-width="2" stroke-dasharray="4 4"/></svg>
+          Loading tweet…
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
+// Static-only card for when no embed is possible (file:// protocol)
+function _makeTwitterCardStatic(a){
+  return `<a href="https://x.com/${_escHtml(a.handle)}" target="_blank" rel="noopener" class="panel-card rounded-xl p-4 flex items-start gap-3 hover:bg-slate-700/50 transition-colors group cursor-pointer block no-underline">
     <div class="w-10 h-10 rounded-full bg-slate-700 flex items-center justify-center flex-shrink-0 text-gray-400 group-hover:text-gray-200 transition-colors">
       <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
     </div>
     <div class="min-w-0">
-      <div class="text-sm font-semibold text-gray-200 group-hover:text-white transition-colors">${a.name}</div>
-      <div class="text-xs text-gray-500 font-mono">@${a.handle}</div>
-      <div class="text-xs text-gray-400 mt-1 leading-relaxed">${a.desc}</div>
+      <div class="text-sm font-semibold text-gray-200 group-hover:text-white transition-colors">${_escHtml(a.name)}</div>
+      <div class="text-xs text-gray-500 font-mono">@${_escHtml(a.handle)}</div>
+      <div class="text-xs text-gray-400 mt-1 leading-relaxed">${_escHtml(a.desc)}</div>
     </div>
     <svg class="w-4 h-4 text-gray-600 group-hover:text-gray-400 ml-auto flex-shrink-0 mt-1 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
   </a>`;
 }
 
+// Use Twitter's own widget API to embed 1 tweet per card
+async function _embedTweetsInCards(){
+  if(!window.twttr||!twttr.widgets){
+    console.warn('[SIGINT] twttr.widgets not available — cannot embed tweets');
+    return;
+  }
+  const targets=document.querySelectorAll('.tweet-embed-target');
+  for(const el of targets){
+    const handle=el.closest('[data-twitter-handle]')?.dataset?.twitterHandle;
+    if(!handle) continue;
+    // Clear loading placeholder
+    el.innerHTML='';
+    try{
+      await twttr.widgets.createTimeline(
+        {sourceType:'profile',screenName:handle},
+        el,
+        {tweetLimit:1,chrome:'noheader nofooter noborders transparent',theme:'dark',dnt:true}
+      );
+    }catch(e){
+      console.warn('[SIGINT] createTimeline failed for @'+handle+':',e.message);
+      el.innerHTML=`<div class="px-3 pb-3 text-xs text-gray-500 italic">Could not load — <a href="https://x.com/${_escHtml(handle)}" target="_blank" class="text-blue-400 hover:underline">view on X</a></div>`;
+    }
+  }
+}
+
 function _showTwitterFallback(){
+  const hasWidgets=!!(window.twttr&&twttr.widgets);
+  const isFile=location.protocol==='file:';
+
   document.querySelectorAll('.twitter-tab-content').forEach(tabEl=>{
     const id=tabEl.id.replace('twitter-tab-','');
     const accounts=_twitterAccounts[id];
@@ -10609,20 +10668,38 @@ function _showTwitterFallback(){
     if(fallbackWrap){
       const cols=id==='accounts'?'lg:grid-cols-3':'lg:grid-cols-4';
       fallbackWrap.className=`twitter-fallback-wrap grid grid-cols-1 sm:grid-cols-2 ${cols} gap-3`;
-      fallbackWrap.innerHTML=accounts.map(_makeTwitterCard).join('');
+      // If widgets.js is available, use embed cards (will load 1 tweet each)
+      // Otherwise show static link cards
+      if(hasWidgets&&!isFile){
+        fallbackWrap.innerHTML=accounts.map(_makeTwitterCard).join('');
+      }else{
+        fallbackWrap.innerHTML=accounts.map(_makeTwitterCardStatic).join('');
+      }
     }
   });
   const st=document.getElementById('twitter-embed-status');
-  if(st){st.textContent='Opens on X ↗';st.classList.remove('hidden');}
+  if(st){
+    st.textContent=hasWidgets&&!isFile?'Loading tweets…':'Opens on X ↗';
+    st.classList.remove('hidden');
+  }
+  // If widgets.js available, embed 1-tweet timelines in each card
+  if(hasWidgets&&!isFile){
+    _embedTweetsInCards().then(()=>{
+      if(st) st.textContent='Live from X';
+    }).catch(()=>{
+      if(st) st.textContent='Opens on X ↗';
+    });
+  }
 }
 
 function _checkTwitterEmbeds(){
-  // After 5s, check if widgets.js rendered any iframes (means embeds loaded)
   const sec=document.getElementById('sec-twitter');
   if(!sec) return;
+  // Check if the full-height timeline embeds rendered (iframes)
   const iframes=sec.querySelectorAll('iframe.twitter-timeline');
-  if(iframes.length>0) return; // embeds are working
-  // No iframes = embeds failed (file:// or widgets.js blocked)
+  if(iframes.length>0) return; // full embeds working — nothing to do
+  // Full embeds didn't render — switch to compact 1-tweet cards
+  // (uses twttr.widgets.createTimeline if widgets.js loaded, else static cards)
   _showTwitterFallback();
 }
 
@@ -10632,7 +10709,24 @@ function switchTwitterTab(tab){
   const panel=document.getElementById('twitter-tab-'+tab);
   if(panel){
     panel.classList.remove('hidden');
-    // Re-render embeds in the newly visible tab
+    // If this tab has embed targets that haven't been filled yet, embed them now
+    const unloaded=panel.querySelectorAll('.tweet-embed-target');
+    if(unloaded.length>0&&window.twttr&&twttr.widgets){
+      unloaded.forEach(el=>{
+        if(el.querySelector('iframe')) return; // already loaded
+        const handle=el.closest('[data-twitter-handle]')?.dataset?.twitterHandle;
+        if(!handle) return;
+        el.innerHTML='';
+        twttr.widgets.createTimeline(
+          {sourceType:'profile',screenName:handle},
+          el,
+          {tweetLimit:1,chrome:'noheader nofooter noborders transparent',theme:'dark',dnt:true}
+        ).catch(()=>{
+          el.innerHTML=`<div class="px-3 pb-3 text-xs text-gray-500 italic">Could not load — <a href="https://x.com/${_escHtml(handle)}" target="_blank" class="text-blue-400 hover:underline">view on X</a></div>`;
+        });
+      });
+    }
+    // Also re-trigger widgets.js for any full-height embeds that haven't loaded
     if(window.twttr&&twttr.widgets) twttr.widgets.load(panel);
   }
   document.querySelectorAll('.twitter-tab-btn').forEach(b=>{
@@ -10640,9 +10734,25 @@ function switchTwitterTab(tab){
   });
 }
 
-// file:// can't load Twitter embeds — show fallback immediately; otherwise wait 5s
+// file:// can't load Twitter embeds — show compact fallback immediately
+// For HTTP: wait 8s for full embeds, then switch to compact 1-tweet cards
 if(location.protocol==='file:') _showTwitterFallback();
-else setTimeout(_checkTwitterEmbeds,5000);
+else{
+  // Wait for widgets.js to load, then check
+  const _waitForTwitter=()=>{
+    if(window.twttr&&twttr.widgets){
+      // Give full embeds 8s to render, then check
+      setTimeout(_checkTwitterEmbeds,8000);
+    }else{
+      // widgets.js hasn't loaded yet — wait a bit more, max 12s total
+      setTimeout(()=>{
+        if(window.twttr&&twttr.widgets) setTimeout(_checkTwitterEmbeds,5000);
+        else _showTwitterFallback(); // widgets.js never loaded
+      },7000);
+    }
+  };
+  setTimeout(_waitForTwitter,5000);
+}
 
 function getIndiaTickerIndex(){
   if(_indiaTickerIndex) return _indiaTickerIndex;
@@ -11322,7 +11432,7 @@ function stopRealtimeSync(){
 }
 
 // Initialize Firebase after deferred scripts load
-window.addEventListener('load',()=>{ initFirebase(); updateMarketStateBadges(); refreshAll(); startChartAutoRefresh(); });
+window.addEventListener('load',()=>{ initFirebase(); updateMarketStateBadges(); updateHeaderMarketStatus(); refreshAll(); startChartAutoRefresh(); });
 
 function updateWatchlistProgress(done,total){
   const el=document.getElementById('wl-progress');
@@ -11607,6 +11717,41 @@ function updateMarketStateBadges(){
   });
 }
 
+function updateHeaderMarketStatus(){
+  const el=document.getElementById('header-market-status');
+  if(!el) return;
+  const india=getMarketState('nifty');
+  const us=getMarketState('sp');
+  let label,cls,dotCls;
+  if(india==='open'&&us==='open'){
+    label='India & US Markets Live';
+    cls='bg-emerald-500/10 text-emerald-400 border-emerald-500/20';
+    dotCls='bg-emerald-400 pulse-dot shadow-sm shadow-emerald-400/50';
+  }else if(india==='open'){
+    label='India Market Live';
+    cls='bg-emerald-500/10 text-emerald-400 border-emerald-500/20';
+    dotCls='bg-emerald-400 pulse-dot shadow-sm shadow-emerald-400/50';
+  }else if(us==='open'){
+    label='US Market Live';
+    cls='bg-emerald-500/10 text-emerald-400 border-emerald-500/20';
+    dotCls='bg-emerald-400 pulse-dot shadow-sm shadow-emerald-400/50';
+  }else if(india==='pre-market'||us==='pre-market'){
+    label='Pre-Market';
+    cls='bg-amber-500/10 text-amber-400 border-amber-500/20';
+    dotCls='bg-amber-400 animate-pulse';
+  }else if(us==='after-hours'){
+    label='US After-Hours';
+    cls='bg-blue-500/10 text-blue-400 border-blue-500/20';
+    dotCls='bg-blue-400';
+  }else{
+    label='Markets Closed';
+    cls='bg-gray-500/10 text-gray-500 border-gray-500/20';
+    dotCls='bg-gray-500';
+  }
+  el.className='inline-flex items-center gap-1.5 text-[10px] font-semibold tracking-wide px-2.5 py-1 rounded-full border '+cls;
+  el.innerHTML='<span class="w-1.5 h-1.5 rounded-full '+dotCls+'"></span>'+label;
+}
+
 // Auto-refresh charts every 60s during market hours
 let _chartAutoRefreshTimer=null;
 function startChartAutoRefresh(){
@@ -11622,6 +11767,7 @@ function startChartAutoRefresh(){
       Promise.allSettled([fetchChartBg('sp','SPY','^GSPC'),fetchChartBg('nasdaq','QQQ','^IXIC'),fetchChartBg('nifty','INDA','^NSEI')]);
     }
     updateMarketStateBadges();
+    updateHeaderMarketStatus();
   },60000);
 }
 
