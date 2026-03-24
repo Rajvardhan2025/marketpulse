@@ -372,23 +372,32 @@ table{table-layout:fixed}
       </div>
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-3 mt-3">
         <div class="panel-card rounded-xl p-4 sm:p-5">
-          <div class="flex items-center justify-between mb-3">
-            <div class="text-[10px] font-semibold text-gray-400 tracking-wide font-mono">S&P 500</div>
-            <span class="text-[9px] font-semibold font-mono bg-emerald-900/30 text-emerald-400 px-2 py-0.5 rounded flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>1D LIVE</span>
+          <div class="flex items-center justify-between mb-1">
+            <div class="text-[10px] font-semibold text-gray-400 tracking-wide font-mono">S&P 500 <span class="text-[9px] text-gray-600">(SPY)</span></div>
+            <span id="chart-state-sp" class="text-[9px] font-semibold font-mono bg-emerald-900/30 text-emerald-400 px-2 py-0.5 rounded flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>1D LIVE</span>
+          </div>
+          <div id="chart-price-sp" class="flex items-baseline gap-2 mb-2">
+            <span class="text-lg font-bold text-gray-500">—</span>
           </div>
           <div style="position:relative;height:200px"><canvas id="spChart"></canvas></div>
         </div>
         <div class="panel-card rounded-xl p-4 sm:p-5">
-          <div class="flex items-center justify-between mb-3">
-            <div class="text-[10px] font-semibold text-gray-400 tracking-wide font-mono">NASDAQ</div>
-            <span class="text-[9px] font-semibold font-mono bg-emerald-900/30 text-emerald-400 px-2 py-0.5 rounded flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>1D LIVE</span>
+          <div class="flex items-center justify-between mb-1">
+            <div class="text-[10px] font-semibold text-gray-400 tracking-wide font-mono">NASDAQ <span class="text-[9px] text-gray-600">(QQQ)</span></div>
+            <span id="chart-state-nasdaq" class="text-[9px] font-semibold font-mono bg-emerald-900/30 text-emerald-400 px-2 py-0.5 rounded flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>1D LIVE</span>
+          </div>
+          <div id="chart-price-nasdaq" class="flex items-baseline gap-2 mb-2">
+            <span class="text-lg font-bold text-gray-500">—</span>
           </div>
           <div style="position:relative;height:200px"><canvas id="nasdaqChart"></canvas></div>
         </div>
         <div class="panel-card rounded-xl p-4 sm:p-5">
-          <div class="flex items-center justify-between mb-3">
-            <div class="text-[10px] font-semibold text-gray-400 tracking-wide font-mono">NIFTY 50</div>
-            <span class="text-[9px] font-semibold font-mono bg-emerald-900/30 text-emerald-400 px-2 py-0.5 rounded flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>1D LIVE</span>
+          <div class="flex items-center justify-between mb-1">
+            <div class="text-[10px] font-semibold text-gray-400 tracking-wide font-mono">NIFTY 50 <span class="text-[9px] text-gray-600">(INDA)</span></div>
+            <span id="chart-state-nifty" class="text-[9px] font-semibold font-mono bg-emerald-900/30 text-emerald-400 px-2 py-0.5 rounded flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>1D LIVE</span>
+          </div>
+          <div id="chart-price-nifty" class="flex items-baseline gap-2 mb-2">
+            <span class="text-lg font-bold text-gray-500">—</span>
           </div>
           <div style="position:relative;height:200px"><canvas id="niftyChart"></canvas></div>
         </div>
@@ -9531,22 +9540,27 @@ async function fetchYahooDailyQuote(symbol){
 async function fetchFinnhubIntraday(symbol){
   if(!FINNHUB_KEY) throw new Error('No Finnhub key');
   const now=Math.floor(Date.now()/1000);
-  const todayOpen=now-(now%86400)-(new Date().getTimezoneOffset()*60); // approx market open
-  const from=now-86400; // last 24h to be safe
+  // Look back 5 days to handle weekends/holidays, filter to most recent trading day
+  const from=now-5*86400;
   const url=`https://finnhub.io/api/v1/stock/candle?symbol=${encodeURIComponent(symbol)}&resolution=5&from=${from}&to=${now}&token=${FINNHUB_KEY}`;
   const res=await fetchT(url,10000);
   if(!res.ok) throw new Error('HTTP '+res.status);
   const data=await res.json();
   if(data.s!=='ok'||!data.t||!data.c) throw new Error('No candle data for '+symbol);
-  const pts=[];
+  // Group by trading day, pick the most recent day with data
+  const dayMap={};
   for(let i=0;i<data.t.length;i++){
-    if(data.c[i]!=null){
-      const d=new Date(data.t[i]*1000);
-      pts.push({time:d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',hour12:true}),close:Math.round(data.c[i]*100)/100});
-    }
+    if(data.c[i]==null) continue;
+    const d=new Date(data.t[i]*1000);
+    const key=d.toISOString().slice(0,10);
+    if(!dayMap[key]) dayMap[key]=[];
+    dayMap[key].push({time:d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',hour12:true}),close:Math.round(data.c[i]*100)/100});
   }
-  if(!pts.length) throw new Error('Empty candle data');
-  return pts;
+  const days=Object.keys(dayMap).sort();
+  if(!days.length) throw new Error('Empty candle data');
+  const latestDay=dayMap[days[days.length-1]];
+  if(!latestDay.length) throw new Error('Empty candle data');
+  return latestDay;
 }
 
 async function fetchYahooIntraday(symbol){
@@ -10836,7 +10850,7 @@ function stopRealtimeSync(){
 }
 
 // Initialize Firebase after deferred scripts load
-window.addEventListener('load',()=>{ initFirebase(); refreshAll(); });
+window.addEventListener('load',()=>{ initFirebase(); updateMarketStateBadges(); refreshAll(); startChartAutoRefresh(); });
 
 function updateWatchlistProgress(done,total){
   const el=document.getElementById('wl-progress');
@@ -11062,6 +11076,83 @@ function updateIntradayChart(key, pts){
   chart.update();
 }
 
+function updateChartPriceInfo(key, pts){
+  const el=document.getElementById('chart-price-'+key);
+  if(!el||!pts||!pts.length) return;
+  const current=pts[pts.length-1].close;
+  const open=pts[0].close;
+  const change=current-open;
+  const pct=open?((change/open)*100):0;
+  const up=change>=0;
+  const color=up?'text-emerald-400':'text-red-400';
+  const arrow=up?'&#9650;':'&#9660;';
+  el.innerHTML=`<span class="text-lg font-bold text-gray-100">$${current.toFixed(2)}</span>`
+    +`<span class="text-xs font-mono ${color}">${arrow} ${up?'+':''}${change.toFixed(2)} (${up?'+':''}${pct.toFixed(2)}%)</span>`;
+}
+
+function getMarketState(key){
+  const now=new Date();
+  const utcH=now.getUTCHours(), utcM=now.getUTCMinutes();
+  const mins=utcH*60+utcM;
+  const day=now.getUTCDay();
+  if(key==='nifty'){
+    // IST = UTC+5:30. Market 9:15-15:30 IST = 3:45-10:00 UTC
+    const istMins=mins+330;
+    const istDay=(istMins>=1440)?((day+1)%7):day;
+    const istM=istMins%1440;
+    if(istDay===0||istDay===6) return 'closed';
+    if(istM>=555&&istM<930) return 'open';       // 9:15-15:30
+    if(istM>=540&&istM<555) return 'pre-market';  // 9:00-9:15
+    return 'closed';
+  }
+  // US markets: ET = UTC-4 (EDT) or UTC-5 (EST)
+  // Approximate: use UTC-4 for Mar-Nov, UTC-5 for Nov-Mar
+  const month=now.getUTCMonth();
+  const etOffset=(month>=2&&month<=10)?240:300;
+  let etMins=mins-etOffset;
+  let etDay=day;
+  if(etMins<0){ etMins+=1440; etDay=(day+6)%7; }
+  if(etDay===0||etDay===6) return 'closed';
+  if(etMins>=570&&etMins<960) return 'open';         // 9:30-16:00
+  if(etMins>=240&&etMins<570) return 'pre-market';    // 4:00-9:30
+  if(etMins>=960&&etMins<1200) return 'after-hours';  // 16:00-20:00
+  return 'closed';
+}
+
+function updateMarketStateBadges(){
+  ['sp','nasdaq','nifty'].forEach(key=>{
+    const el=document.getElementById('chart-state-'+key);
+    if(!el) return;
+    const state=getMarketState(key);
+    const cfg={
+      'open':       {bg:'bg-emerald-900/30',text:'text-emerald-400',dot:'bg-emerald-400',label:'LIVE',pulse:true},
+      'pre-market': {bg:'bg-amber-900/30',text:'text-amber-400',dot:'bg-amber-400',label:'PRE-MKT',pulse:true},
+      'after-hours':{bg:'bg-blue-900/30',text:'text-blue-400',dot:'bg-blue-400',label:'AFTER-HRS',pulse:false},
+      'closed':     {bg:'bg-gray-800/50',text:'text-gray-500',dot:'bg-gray-500',label:'CLOSED',pulse:false}
+    }[state];
+    el.className=`text-[9px] font-semibold font-mono ${cfg.bg} ${cfg.text} px-2 py-0.5 rounded flex items-center gap-1`;
+    el.innerHTML=`<span class="w-1.5 h-1.5 rounded-full ${cfg.dot}${cfg.pulse?' animate-pulse':''}"></span>${cfg.label}`;
+  });
+}
+
+// Auto-refresh charts every 60s during market hours
+let _chartAutoRefreshTimer=null;
+function startChartAutoRefresh(){
+  if(_chartAutoRefreshTimer) return;
+  _chartAutoRefreshTimer=setInterval(()=>{
+    const usState=getMarketState('sp');
+    const inState=getMarketState('nifty');
+    if(usState==='open'||usState==='pre-market'||inState==='open'||inState==='pre-market'){
+      const fetchChartBg=async(key,fhSym,ySym)=>{
+        try{ const pts=await fetchFinnhubIntraday(fhSym); updateIntradayChart(key,pts); updateChartPriceInfo(key,pts); return; }catch(e){}
+        try{ const pts=await fetchYahooIntraday(ySym); updateIntradayChart(key,pts); updateChartPriceInfo(key,pts); }catch(e2){}
+      };
+      Promise.allSettled([fetchChartBg('sp','SPY','^GSPC'),fetchChartBg('nasdaq','QQQ','^IXIC'),fetchChartBg('nifty','INDA','^NSEI')]);
+    }
+    updateMarketStateBadges();
+  },60000);
+}
+
 function updateYieldCurveData(data){
   const cur=[...yieldChart.data.datasets[0].data];
   if(data.irx) cur[1]=data.irx.price;
@@ -11102,33 +11193,29 @@ async function refreshAll(){
   // Phase 1: Fast no-key APIs first so core cards update immediately
   status.textContent='Fetching crypto, DXY, sentiment & charts...';
 
-  // Fire intraday chart fetches in background — Finnhub (real-time) with Yahoo fallback
-  const yahooWork=(async()=>{
-    // S&P 500: Finnhub SPY (real-time) → Yahoo ^GSPC (delayed) fallback
+  // Fire intraday chart fetches in background — all 3 in parallel, Finnhub → Yahoo fallback
+  const fetchChartWithFallback=async(key,fhSymbol,yahooSymbol)=>{
     try{
-      const pts=await fetchFinnhubIntraday('SPY');
-      updateIntradayChart('sp',pts);
+      const pts=await fetchFinnhubIntraday(fhSymbol);
+      updateIntradayChart(key,pts);
+      updateChartPriceInfo(key,pts);
+      return;
     }catch(e){
-      console.warn('[SIGINT] SP Finnhub intraday failed, trying Yahoo:',e.message);
-      try{ const pts=await fetchYahooIntraday('^GSPC'); updateIntradayChart('sp',pts); }catch(e2){ console.warn('[SIGINT] SP Yahoo fallback:',e2.message); }
+      console.warn('[SIGINT]',key,'Finnhub intraday failed, trying Yahoo:',e.message);
     }
-    // Nasdaq: Finnhub QQQ (real-time) → Yahoo ^IXIC (delayed) fallback
     try{
-      const pts=await fetchFinnhubIntraday('QQQ');
-      updateIntradayChart('nasdaq',pts);
-    }catch(e){
-      console.warn('[SIGINT] NQ Finnhub intraday failed, trying Yahoo:',e.message);
-      try{ const pts=await fetchYahooIntraday('^IXIC'); updateIntradayChart('nasdaq',pts); }catch(e2){ console.warn('[SIGINT] NQ Yahoo fallback:',e2.message); }
+      const pts=await fetchYahooIntraday(yahooSymbol);
+      updateIntradayChart(key,pts);
+      updateChartPriceInfo(key,pts);
+    }catch(e2){
+      console.warn('[SIGINT]',key,'Yahoo fallback also failed:',e2.message);
     }
-    // Nifty: Finnhub INDA ETF (real-time proxy) → Yahoo ^NSEI (delayed) fallback
-    try{
-      const pts=await fetchFinnhubIntraday('INDA');
-      updateIntradayChart('nifty',pts);
-    }catch(e){
-      console.warn('[SIGINT] Nifty Finnhub intraday failed, trying Yahoo:',e.message);
-      try{ const pts=await fetchYahooIntraday('^NSEI'); updateIntradayChart('nifty',pts); }catch(e2){ console.warn('[SIGINT] Nifty Yahoo fallback:',e2.message); }
-    }
-  })();
+  };
+  const yahooWork=Promise.allSettled([
+    fetchChartWithFallback('sp','SPY','^GSPC'),
+    fetchChartWithFallback('nasdaq','QQQ','^IXIC'),
+    fetchChartWithFallback('nifty','INDA','^NSEI')
+  ]);
 
   const [cryptoRes,fgRes,dxyRes]=await Promise.allSettled([
     fetchCrypto(),fetchFearGreed(),fetchDXY()
