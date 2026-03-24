@@ -464,6 +464,16 @@ table{table-layout:fixed}
       <div id="watchlist-cards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         <div id="watchlist-empty" class="col-span-full text-center py-6 text-[12px] text-gray-500 font-mono">No stocks in watchlist — add a symbol above</div>
       </div>
+      <!-- Watchlist Pagination -->
+      <div id="wl-pagination" class="hidden flex items-center justify-center gap-3 mt-4">
+        <button id="wl-prev" onclick="wlPagePrev()" class="flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-600 bg-slate-800 text-gray-400 hover:text-gray-200 hover:bg-slate-700 transition-colors text-xs font-semibold disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:bg-slate-800 disabled:hover:text-gray-400">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M15 19l-7-7 7-7"/></svg>Prev
+        </button>
+        <span id="wl-page-info" class="text-[11px] text-gray-400 font-mono"></span>
+        <button id="wl-next" onclick="wlPageNext()" class="flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-600 bg-slate-800 text-gray-400 hover:text-gray-200 hover:bg-slate-700 transition-colors text-xs font-semibold disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:bg-slate-800 disabled:hover:text-gray-400">
+          Next<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>
+        </button>
+      </div>
     </section>
 
     <!-- ===== WATCHLIST NEWS ===== -->
@@ -9939,6 +9949,7 @@ function confirmDeletePortfolio(){
 
 function switchPortfolio(name){
   setActivePortfolioName(name);
+  _wlPage=0;
   if(typeof renderAll==='function') renderAll(); else { renderPortfolioTabs(); renderWatchlist(); reapplyCachedPrices(); updatePortfolioSummary(); }
 }
 
@@ -10047,14 +10058,12 @@ function addWatchlistSymbol(){
   list.push(sym);
   saveWatchlist(list);
   inp.value='';
-  const empty=document.getElementById('watchlist-empty');
-  if(empty) empty.remove();
-  const container=document.getElementById('watchlist-cards');
-  container.insertAdjacentHTML('beforeend', makeWatchlistCardHTML(sym));
+  // Navigate to last page so the newly added stock is visible
+  _wlPage=Math.ceil(list.length/WL_PAGE_SIZE)-1;
+  renderWatchlist();
   if(FINNHUB_KEY){
     fetchFHWithFallback(sym).then(d=>updateWatchlistCard(sym,d)).catch(e=>console.warn('[SIGINT] watchlist quote failed:',sym,e.message));
   }
-  updatePortfolioSummary();
   renderPortfolioTabs();
 }
 
@@ -10198,15 +10207,12 @@ function removeWatchlistSymbol(sym){
   delete pf[sym];
   savePortfolio(pf);
   delete wlPriceCache[sym];
-  const card=document.getElementById('wl-'+sym);
-  if(card) card.remove();
-  if(!list.length){
-    const container=document.getElementById('watchlist-cards');
-    container.innerHTML='<div id="watchlist-empty" class="col-span-full text-center py-6 text-[12px] text-gray-500 font-mono">No stocks in watchlist \u2014 add a symbol above</div>';
-  }
-  updatePortfolioSummary();
+  renderWatchlist();
   renderPortfolioTabs();
 }
+
+const WL_PAGE_SIZE=16;
+let _wlPage=0;
 
 function renderWatchlist(){
   const container=document.getElementById('watchlist-cards');
@@ -10214,12 +10220,37 @@ function renderWatchlist(){
   if(!list.length){
     container.innerHTML='<div id="watchlist-empty" class="col-span-full text-center py-6 text-[12px] text-gray-500 font-mono">No stocks in watchlist \u2014 add a symbol above</div>';
     updatePortfolioSummary();
+    updateWlPagination(0,0);
     return;
   }
-  container.innerHTML=list.map(sym=>makeWatchlistCardHTML(sym)).join('');
+  const totalPages=Math.ceil(list.length/WL_PAGE_SIZE);
+  if(_wlPage>=totalPages) _wlPage=totalPages-1;
+  if(_wlPage<0) _wlPage=0;
+  const start=_wlPage*WL_PAGE_SIZE;
+  const pageSymbols=list.slice(start,start+WL_PAGE_SIZE);
+  container.innerHTML=pageSymbols.map(sym=>makeWatchlistCardHTML(sym)).join('');
   updatePortfolioSummary();
   reapplyCachedPrices();
+  updateWlPagination(list.length,totalPages);
 }
+
+function updateWlPagination(total,totalPages){
+  const pag=document.getElementById('wl-pagination');
+  if(!pag) return;
+  if(total<=WL_PAGE_SIZE){ pag.classList.add('hidden'); return; }
+  pag.classList.remove('hidden');
+  const info=document.getElementById('wl-page-info');
+  const start=_wlPage*WL_PAGE_SIZE+1;
+  const end=Math.min(start+WL_PAGE_SIZE-1,total);
+  if(info) info.textContent=start+'\u2013'+end+' of '+total;
+  const prev=document.getElementById('wl-prev');
+  const next=document.getElementById('wl-next');
+  if(prev) prev.disabled=_wlPage===0;
+  if(next) next.disabled=_wlPage>=totalPages-1;
+}
+
+function wlPagePrev(){ if(_wlPage>0){ _wlPage--; renderWatchlist(); } }
+function wlPageNext(){ const list=getWatchlist(); if((_wlPage+1)*WL_PAGE_SIZE<list.length){ _wlPage++; renderWatchlist(); } }
 
 function updateWatchlistCard(sym,data){
   const card=document.getElementById('wl-'+sym);
