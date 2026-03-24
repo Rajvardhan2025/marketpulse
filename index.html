@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>IndexFusion — Dashboard</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230c1222'/%3E%3Cpath d='M14 46h36' stroke='%239ca3af' stroke-width='4' stroke-linecap='round'/%3E%3Cpath d='M18 40l10-11 8 7 12-15' fill='none' stroke='%233b82f6' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M44 21h8v8' fill='none' stroke='%2334d399' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<script async src="https://platform.twitter.com/widgets.js" charset="utf-8"></script>
 <script defer src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
 <script defer src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
 <script defer src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
@@ -180,8 +181,8 @@ table{table-layout:fixed}
 #ticker-search-dropdown{position:absolute;top:100%;left:0;right:0;margin-top:4px;background:#1e293b;border:1px solid #334155;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,0.5);z-index:200;max-height:280px;overflow-y:auto}
 .ticker-result{padding:8px 12px;cursor:pointer;display:flex;align-items:baseline;gap:8px;transition:background 0.1s}
 .ticker-result:hover,.ticker-result.active{background:rgba(139,92,246,0.15)}
-.ticker-mode-btn{padding:6px 10px;border-radius:8px;border:1px solid rgba(71,85,105,0.8);background:rgba(15,23,42,0.8);color:#94a3b8;font-size:11px;font-weight:700;letter-spacing:0.04em;transition:all 0.15s}
-.ticker-mode-btn.active{background:rgba(124,58,237,0.18);border-color:rgba(139,92,246,0.7);color:#c4b5fd;box-shadow:inset 0 0 0 1px rgba(139,92,246,0.15)}
+.ticker-mode-btn,.twitter-tab-btn{padding:6px 10px;border-radius:8px;border:1px solid rgba(71,85,105,0.8);background:rgba(15,23,42,0.8);color:#94a3b8;font-size:11px;font-weight:700;letter-spacing:0.04em;transition:all 0.15s;cursor:pointer}
+.ticker-mode-btn.active,.twitter-tab-btn.active{background:rgba(124,58,237,0.18);border-color:rgba(139,92,246,0.7);color:#c4b5fd;box-shadow:inset 0 0 0 1px rgba(139,92,246,0.15)}
 .ticker-result-meta{font-size:9px;color:#64748b;font-family:'JetBrains Mono',monospace;flex-shrink:0;text-transform:uppercase;letter-spacing:0.08em}
 </style>
 </head>
@@ -221,6 +222,9 @@ table{table-layout:fixed}
     </a>
     <a class="sidebar-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] text-gray-500 cursor-pointer transition-all" data-target="sec-truth" onclick="navClick(this)">
       <span class="sidebar-icon text-gray-400"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z"/></svg></span>Truth Social
+    </a>
+    <a class="sidebar-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] text-gray-500 cursor-pointer transition-all" data-target="sec-twitter" onclick="navClick(this)">
+      <span class="sidebar-icon text-gray-400"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg></span>X / Twitter
     </a>
 
     <div class="text-[10px] font-semibold text-gray-400 tracking-wider px-3 pt-4 pb-1.5">MACRO</div>
@@ -639,6 +643,56 @@ table{table-layout:fixed}
       </div>
       <div id="truth-posts" class="grid grid-cols-1 lg:grid-cols-2 gap-3">
         <div class="col-span-full text-center py-6 text-[12px] text-gray-500 font-mono">Click refresh to load latest posts</div>
+      </div>
+    </section>
+
+    <!-- ===== X / TWITTER FEEDS ===== -->
+    <section id="sec-twitter">
+      <div class="flex items-center justify-between mb-3 flex-wrap gap-2">
+        <div class="flex items-center gap-2">
+          <svg class="w-4 h-4 text-gray-400" viewBox="0 0 24 24" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+          <h2 class="sec-heading text-xs font-semibold text-gray-300 tracking-wider uppercase">X / Twitter feeds</h2>
+        </div>
+        <span id="twitter-embed-status" class="text-[10px] font-mono text-gray-600 hidden"></span>
+      </div>
+      <!-- Tab buttons -->
+      <div class="flex gap-1 p-1 rounded-lg border border-slate-700 bg-slate-800/70 mb-3 w-fit">
+        <button class="twitter-tab-btn active" onclick="switchTwitterTab('finance')">Finance</button>
+        <button class="twitter-tab-btn" onclick="switchTwitterTab('war')">War & Geopolitics</button>
+        <button class="twitter-tab-btn" onclick="switchTwitterTab('accounts')">Key Accounts</button>
+      </div>
+      <!-- Tab content — each tab has an embed container + fallback container -->
+      <!-- FINANCE -->
+      <div id="twitter-tab-finance" class="twitter-tab-content">
+        <div class="twitter-embed-wrap grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <div class="panel-card rounded-xl p-0 overflow-hidden"><a class="twitter-timeline" data-theme="dark" data-chrome="noheader nofooter noborders transparent" data-height="500" href="https://twitter.com/WSJ">@WSJ</a></div>
+          <div class="panel-card rounded-xl p-0 overflow-hidden"><a class="twitter-timeline" data-theme="dark" data-chrome="noheader nofooter noborders transparent" data-height="500" href="https://twitter.com/CNBC">@CNBC</a></div>
+          <div class="panel-card rounded-xl p-0 overflow-hidden"><a class="twitter-timeline" data-theme="dark" data-chrome="noheader nofooter noborders transparent" data-height="500" href="https://twitter.com/markets">@markets</a></div>
+          <div class="panel-card rounded-xl p-0 overflow-hidden"><a class="twitter-timeline" data-theme="dark" data-chrome="noheader nofooter noborders transparent" data-height="500" href="https://twitter.com/ReutersBiz">@ReutersBiz</a></div>
+        </div>
+        <div class="twitter-fallback-wrap hidden"></div>
+      </div>
+      <!-- WAR & GEOPOLITICS -->
+      <div id="twitter-tab-war" class="twitter-tab-content hidden">
+        <div class="twitter-embed-wrap grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <div class="panel-card rounded-xl p-0 overflow-hidden"><a class="twitter-timeline" data-theme="dark" data-chrome="noheader nofooter noborders transparent" data-height="500" href="https://twitter.com/WarMonitors">@WarMonitors</a></div>
+          <div class="panel-card rounded-xl p-0 overflow-hidden"><a class="twitter-timeline" data-theme="dark" data-chrome="noheader nofooter noborders transparent" data-height="500" href="https://twitter.com/sentdefender">@sentdefender</a></div>
+          <div class="panel-card rounded-xl p-0 overflow-hidden"><a class="twitter-timeline" data-theme="dark" data-chrome="noheader nofooter noborders transparent" data-height="500" href="https://twitter.com/IntelCrab">@IntelCrab</a></div>
+          <div class="panel-card rounded-xl p-0 overflow-hidden"><a class="twitter-timeline" data-theme="dark" data-chrome="noheader nofooter noborders transparent" data-height="500" href="https://twitter.com/AFP">@AFP</a></div>
+        </div>
+        <div class="twitter-fallback-wrap hidden"></div>
+      </div>
+      <!-- KEY ACCOUNTS -->
+      <div id="twitter-tab-accounts" class="twitter-tab-content hidden">
+        <div class="twitter-embed-wrap grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          <div class="panel-card rounded-xl p-0 overflow-hidden"><a class="twitter-timeline" data-theme="dark" data-chrome="noheader nofooter noborders transparent" data-height="450" href="https://twitter.com/elonmusk">@elonmusk</a></div>
+          <div class="panel-card rounded-xl p-0 overflow-hidden"><a class="twitter-timeline" data-theme="dark" data-chrome="noheader nofooter noborders transparent" data-height="450" href="https://twitter.com/realDonaldTrump">@realDonaldTrump</a></div>
+          <div class="panel-card rounded-xl p-0 overflow-hidden"><a class="twitter-timeline" data-theme="dark" data-chrome="noheader nofooter noborders transparent" data-height="450" href="https://twitter.com/CathieDWood">@CathieDWood</a></div>
+          <div class="panel-card rounded-xl p-0 overflow-hidden"><a class="twitter-timeline" data-theme="dark" data-chrome="noheader nofooter noborders transparent" data-height="450" href="https://twitter.com/jimcramer">@jimcramer</a></div>
+          <div class="panel-card rounded-xl p-0 overflow-hidden"><a class="twitter-timeline" data-theme="dark" data-chrome="noheader nofooter noborders transparent" data-height="450" href="https://twitter.com/WarMonitors">@WarMonitors</a></div>
+          <div class="panel-card rounded-xl p-0 overflow-hidden"><a class="twitter-timeline" data-theme="dark" data-chrome="noheader nofooter noborders transparent" data-height="450" href="https://twitter.com/zaborona">@zaborona</a></div>
+        </div>
+        <div class="twitter-fallback-wrap hidden"></div>
       </div>
     </section>
 
@@ -10241,6 +10295,90 @@ function setTickerMarketMode(mode){
   }
   hideTickerDropdown();
 }
+
+/* ── Twitter / X feeds ── */
+const _twitterAccounts={
+  finance:[
+    {handle:'WSJ',name:'Wall Street Journal',desc:'Breaking news & analysis from the WSJ'},
+    {handle:'CNBC',name:'CNBC',desc:'First in business worldwide'},
+    {handle:'markets',name:'Bloomberg Markets',desc:'Global markets coverage'},
+    {handle:'ReutersBiz',name:'Reuters Business',desc:'Business & financial news'}
+  ],
+  war:[
+    {handle:'WarMonitors',name:'War Monitor',desc:'Live conflict tracking & updates'},
+    {handle:'sentdefender',name:'OSINTdefender',desc:'OSINT & geopolitical analysis'},
+    {handle:'IntelCrab',name:'IntelCrab',desc:'Intelligence & conflict reporting'},
+    {handle:'AFP',name:'AFP News Agency',desc:'Global news from Agence France-Presse'}
+  ],
+  accounts:[
+    {handle:'elonmusk',name:'Elon Musk',desc:'Tesla, SpaceX, X'},
+    {handle:'realDonaldTrump',name:'Donald Trump',desc:'45th & 47th President'},
+    {handle:'CathieDWood',name:'Cathie Wood',desc:'ARK Invest CEO'},
+    {handle:'jimcramer',name:'Jim Cramer',desc:'CNBC Mad Money'},
+    {handle:'WarMonitors',name:'War Monitor',desc:'Live conflict tracking'},
+    {handle:'zaborona',name:'Zaborona',desc:'Ukraine conflict coverage'}
+  ]
+};
+
+function _makeTwitterCard(a){
+  return `<a href="https://x.com/${a.handle}" target="_blank" rel="noopener" class="panel-card rounded-xl p-4 flex items-start gap-3 hover:bg-slate-700/50 transition-colors group cursor-pointer block no-underline">
+    <div class="w-10 h-10 rounded-full bg-slate-700 flex items-center justify-center flex-shrink-0 text-gray-400 group-hover:text-gray-200 transition-colors">
+      <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+    </div>
+    <div class="min-w-0">
+      <div class="text-sm font-semibold text-gray-200 group-hover:text-white transition-colors">${a.name}</div>
+      <div class="text-xs text-gray-500 font-mono">@${a.handle}</div>
+      <div class="text-xs text-gray-400 mt-1 leading-relaxed">${a.desc}</div>
+    </div>
+    <svg class="w-4 h-4 text-gray-600 group-hover:text-gray-400 ml-auto flex-shrink-0 mt-1 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
+  </a>`;
+}
+
+function _showTwitterFallback(){
+  document.querySelectorAll('.twitter-tab-content').forEach(tabEl=>{
+    const id=tabEl.id.replace('twitter-tab-','');
+    const accounts=_twitterAccounts[id];
+    if(!accounts) return;
+    const embedWrap=tabEl.querySelector('.twitter-embed-wrap');
+    const fallbackWrap=tabEl.querySelector('.twitter-fallback-wrap');
+    if(embedWrap) embedWrap.classList.add('hidden');
+    if(fallbackWrap){
+      const cols=id==='accounts'?'lg:grid-cols-3':'lg:grid-cols-4';
+      fallbackWrap.className=`twitter-fallback-wrap grid grid-cols-1 sm:grid-cols-2 ${cols} gap-3`;
+      fallbackWrap.innerHTML=accounts.map(_makeTwitterCard).join('');
+    }
+  });
+  const st=document.getElementById('twitter-embed-status');
+  if(st){st.textContent='Opens on X ↗';st.classList.remove('hidden');}
+}
+
+function _checkTwitterEmbeds(){
+  // After 5s, check if widgets.js rendered any iframes (means embeds loaded)
+  const sec=document.getElementById('sec-twitter');
+  if(!sec) return;
+  const iframes=sec.querySelectorAll('iframe.twitter-timeline');
+  if(iframes.length>0) return; // embeds are working
+  // No iframes = embeds failed (file:// or widgets.js blocked)
+  _showTwitterFallback();
+}
+
+function switchTwitterTab(tab){
+  document.querySelectorAll('.twitter-tab-content').forEach(el=>el.classList.add('hidden'));
+  document.querySelectorAll('.twitter-tab-btn').forEach(b=>b.classList.remove('active'));
+  const panel=document.getElementById('twitter-tab-'+tab);
+  if(panel){
+    panel.classList.remove('hidden');
+    // Re-render embeds in the newly visible tab
+    if(window.twttr&&twttr.widgets) twttr.widgets.load(panel);
+  }
+  document.querySelectorAll('.twitter-tab-btn').forEach(b=>{
+    if(b.textContent.toLowerCase().includes(tab==='accounts'?'key':tab)) b.classList.add('active');
+  });
+}
+
+// file:// can't load Twitter embeds — show fallback immediately; otherwise wait 5s
+if(location.protocol==='file:') _showTwitterFallback();
+else setTimeout(_checkTwitterEmbeds,5000);
 
 function getIndiaTickerIndex(){
   if(_indiaTickerIndex) return _indiaTickerIndex;
