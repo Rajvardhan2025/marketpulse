@@ -10485,10 +10485,23 @@ function syncField(docName, data){
   if(!_currentUser||!_fbDb||_syncFromCloud) return;
   updateSyncIndicator('syncing');
   const ref=_fbDb.collection('users').doc(_currentUser.uid);
-  ref.set({[docName]:data, lastUpdated:firebase.firestore.FieldValue.serverTimestamp()},{merge:true})
+  // For 'portfolios', use update() to overwrite the entire field so deleted
+  // portfolio keys are actually removed from Firestore. set({merge:true})
+  // only adds/updates nested fields — it never removes keys within an object.
+  const writeOp = (docName==='portfolios')
+    ? ref.update({[docName]:data, lastUpdated:firebase.firestore.FieldValue.serverTimestamp()})
+    : ref.set({[docName]:data, lastUpdated:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
+  writeOp
     .then(()=>updateSyncIndicator('synced'))
     .catch(e=>{
       console.warn('[IF] Sync failed:',docName,e.message);
+      if(e.code==='not-found'){
+        // Document doesn't exist yet — fall back to set to create it
+        ref.set({[docName]:data, lastUpdated:firebase.firestore.FieldValue.serverTimestamp()},{merge:true})
+          .then(()=>updateSyncIndicator('synced'))
+          .catch(()=>updateSyncIndicator('offline'));
+        return;
+      }
       if(e.code==='invalid-argument'){
         showToast('Portfolio data too large to sync','error');
       } else {
