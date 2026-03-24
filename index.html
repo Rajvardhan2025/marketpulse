@@ -9391,7 +9391,66 @@ async function fetchYahooQuote(symbol){
   return {price, prev, change, changePct, currency:'INR'};
 }
 
-// Finnhub stock quote with fallback: direct US first, then NSE (finnhub or yahoo)
+// Screener.in quote for Indian stocks — fast, reliable daily prices via CORS proxy
+const _screenerIdCache=(function(){
+  try{ return JSON.parse(sessionStorage.getItem('sigint_screener_ids')||'{}'); }catch(e){ return {}; }
+})();
+function _saveScreenerIdCache(){ try{ sessionStorage.setItem('sigint_screener_ids',JSON.stringify(_screenerIdCache)); }catch(e){} }
+
+async function fetchScreenerQuote(symbol){
+  const sym=symbol.trim().toUpperCase().replace(/^NSE:/,'').replace(/\.NS$/,'');
+  if(!sym) throw new Error('No symbol');
+
+  // Step 1: resolve screener company ID (cached in sessionStorage)
+  let companyId=_screenerIdCache[sym];
+  if(!companyId){
+    const searchUrl='https://www.screener.in/api/company/search/?q='+encodeURIComponent(sym);
+    let results;
+    try{
+      const res=await fetchT('https://api.allorigins.win/raw?url='+encodeURIComponent(searchUrl),6000);
+      if(!res.ok) throw new Error('HTTP '+res.status);
+      results=await res.json();
+    }catch(e){
+      const res=await fetchT('https://api.codetabs.com/v1/proxy/?quest='+encodeURIComponent(searchUrl),6000);
+      if(!res.ok) throw new Error('HTTP '+res.status);
+      results=await res.json();
+    }
+    if(!results||!results.length) throw new Error('Screener: no results for '+sym);
+    // Match exact symbol from URL slug (e.g. "/company/RELIANCE/..." → "RELIANCE")
+    const exact=results.find(r=>{
+      const slug=(r.url||'').replace(/\/company\//,'').replace(/\/(consolidated\/)?$/,'').toUpperCase();
+      return slug===sym;
+    });
+    companyId=(exact||results[0]).id;
+    _screenerIdCache[sym]=companyId;
+    _saveScreenerIdCache();
+  }
+
+  // Step 2: get chart prices (last 5 days of closing prices)
+  const chartUrl='https://www.screener.in/api/company/'+companyId+'/chart/?q=Price&days=5';
+  let chartData;
+  try{
+    const res=await fetchT('https://api.allorigins.win/raw?url='+encodeURIComponent(chartUrl),6000);
+    if(!res.ok) throw new Error('HTTP '+res.status);
+    chartData=await res.json();
+  }catch(e){
+    const res=await fetchT('https://api.codetabs.com/v1/proxy/?quest='+encodeURIComponent(chartUrl),6000);
+    if(!res.ok) throw new Error('HTTP '+res.status);
+    chartData=await res.json();
+  }
+
+  const ds=chartData&&chartData.datasets&&chartData.datasets[0];
+  if(!ds||!ds.values||!ds.values.length) throw new Error('Screener: no price data for '+sym);
+  const vals=ds.values;
+  const price=parseFloat(vals[vals.length-1][1]);
+  const prev=vals.length>1?parseFloat(vals[vals.length-2][1]):price;
+  if(isNaN(price)) throw new Error('Screener: invalid price for '+sym);
+  const change=price-prev;
+  const changePct=prev?((change/prev)*100):0;
+  return {price, prev, change, changePct, currency:'INR'};
+}
+
+// Finnhub stock quote with fallback: direct US first, then NSE → Screener → Yahoo
 // Exchange cache — remembers which API succeeded for each symbol to skip slow fallbacks
 const _exchangeCache=(function(){
   try{ return JSON.parse(sessionStorage.getItem('sigint_exchange_cache')||'{}'); }catch(e){ return {}; }
@@ -9408,6 +9467,7 @@ async function fetchFHWithFallback(symbol){
       let result;
       if(cached==='us') result=await fetchFH(normalized);
       else if(cached==='nse') result=await fetchFH('NSE:'+normalized);
+      else if(cached==='screener') result=await fetchScreenerQuote(normalized);
       else if(cached==='yahoo') result=await fetchYahooQuote(normalized);
       if(result) return result;
     }catch(e){
@@ -9416,7 +9476,7 @@ async function fetchFHWithFallback(symbol){
     }
   }
 
-  // Full fallback chain: US → NSE → Yahoo
+  // Full fallback chain: US → NSE → Screener → Yahoo
   try{
     const r=await fetchFH(symbol);
     _exchangeCache[normalized]='us'; _saveExchangeCache();
@@ -9433,14 +9493,23 @@ async function fetchFHWithFallback(symbol){
       }catch(err2){
         console.warn('[SIGINT] fallback to Finnhub India failed for',indiaSym,err2.message);
       }
+
+      // Try Screener.in for Indian stocks (fast, reliable daily prices)
+      try{
+        const r=await fetchScreenerQuote(normalized);
+        _exchangeCache[normalized]='screener'; _saveExchangeCache();
+        return r;
+      }catch(err3){
+        console.warn('[SIGINT] fallback to Screener.in failed for',normalized,err3.message);
+      }
     }
 
     try{
       const r=await fetchYahooQuote(normalized);
       _exchangeCache[normalized]='yahoo'; _saveExchangeCache();
       return r;
-    }catch(err3){
-      console.warn('[SIGINT] fallback to Yahoo failed for',normalized,err3.message);
+    }catch(err4){
+      console.warn('[SIGINT] fallback to Yahoo failed for',normalized,err4.message);
       throw err;
     }
   }
