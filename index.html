@@ -106,6 +106,20 @@ table{table-layout:fixed}
 @keyframes toast-in{from{opacity:0;transform:translateY(1rem)}to{opacity:1;transform:translateY(0)}}
 @keyframes toast-out{from{opacity:1;transform:translateY(0)}to{opacity:0;transform:translateY(1rem)}}
 
+/* Shimmer loading placeholders */
+@keyframes shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
+.shimmer-card{background:linear-gradient(90deg,#334155 25%,#475569 50%,#334155 75%);background-size:200% 100%;animation:shimmer 1.5s infinite;border-radius:0.75rem}
+@media(prefers-reduced-motion:reduce){.shimmer-card{animation:none;background:#334155}}
+
+/* Notification dropdown */
+.notif-dropdown{position:absolute;top:calc(100% + 8px);right:0;width:320px;max-height:320px;overflow-y:auto;background:linear-gradient(145deg,#1e293b,#0f172a);border:1px solid rgba(51,65,85,0.6);border-radius:0.75rem;box-shadow:0 8px 25px rgba(0,0,0,0.5);z-index:50;display:none}
+.notif-dropdown.open{display:block}
+@media(max-width:639px){.notif-dropdown{position:fixed;top:auto;bottom:0;left:0;right:0;width:100%;max-height:60vh;border-radius:0.75rem 0.75rem 0 0}}
+
+/* Circle user card */
+.circle-card{transition:opacity 0.2s ease}
+.circle-card.fade-out{opacity:0}
+
 /* Sync indicator */
 @keyframes sync-spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
 .sync-spinning svg{animation:sync-spin 1s linear infinite}
@@ -272,6 +286,9 @@ table{table-layout:fixed}
     <div class="text-[10px] font-semibold text-gray-400 tracking-wider px-3 pt-4 pb-1.5">PERSONAL</div>
     <a class="sidebar-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] text-gray-500 cursor-pointer transition-all" data-target="sec-journal" onclick="navClick(this)">
       <span class="sidebar-icon text-gray-400"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/><path d="M8 7h8M8 11h6"/></svg></span>My Journal
+    </a>
+    <a class="sidebar-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] text-gray-500 cursor-pointer transition-all" data-target="sec-circle" onclick="navClick(this)">
+      <span class="sidebar-icon text-gray-400"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4-4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg></span>My Circle
     </a>
   </nav>
 
@@ -478,9 +495,20 @@ table{table-layout:fixed}
         <svg id="refresh-icon" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
         <span class="hidden sm:inline">Refresh</span>
       </button>
-      <button aria-label="Notifications" class="w-8 h-8 rounded-lg bg-slate-700 border border-slate-700 flex items-center justify-center text-gray-400 hover:text-gray-300 transition-colors hidden sm:flex">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
-      </button>
+      <div class="relative">
+        <button id="notif-bell" aria-label="Notifications" aria-expanded="false" onclick="toggleNotifDropdown()" class="w-8 h-8 rounded-lg bg-slate-700 border border-slate-700 flex items-center justify-center text-gray-400 hover:text-gray-300 transition-colors hidden sm:flex relative">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
+          <span id="notif-badge" class="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-red-500 text-white text-[9px] font-bold flex items-center justify-center" style="display:none" aria-live="polite"></span>
+        </button>
+        <div id="notif-dropdown" class="notif-dropdown" role="menu">
+          <div class="px-3 py-2.5 border-b border-slate-700/50">
+            <span class="text-xs font-semibold text-gray-300">Pending Invitations</span>
+          </div>
+          <div id="notif-list" class="divide-y divide-slate-700/30">
+            <div class="p-4 text-center text-xs text-gray-500">No pending invitations</div>
+          </div>
+        </div>
+      </div>
     </div>
   </header>
 
@@ -1078,6 +1106,37 @@ table{table-layout:fixed}
       </div>
       <div id="journal-load-more" class="hidden text-center mt-3">
         <button onclick="journalPageOffset+=50;renderJournalPage()" class="text-[10px] font-semibold text-gray-400 hover:text-gray-300 bg-slate-800/50 border border-slate-700/30 rounded-lg px-4 py-2 transition-colors">Load more...</button>
+      </div>
+    </section>
+
+    <!-- ===== MY INVESTING CIRCLE ===== -->
+    <section id="sec-circle">
+      <div class="flex items-center justify-between mb-3">
+        <div>
+          <h2 class="sec-heading text-xs font-semibold text-gray-300 tracking-wider uppercase">My Investing Circle</h2>
+          <span id="circle-count" class="text-[10px] text-gray-500"></span>
+        </div>
+      </div>
+      <!-- Auth gate -->
+      <div id="circle-auth-gate" class="panel-card rounded-xl p-6 text-center">
+        <div class="text-gray-400 text-sm mb-1">Sign in to use My Circle</div>
+        <div class="text-gray-600 text-[11px]">Connect with friends who use IndexFusion.</div>
+      </div>
+      <!-- Main content (hidden until signed in) -->
+      <div id="circle-content" style="display:none">
+        <div class="mb-3">
+          <input id="circle-search" type="text" placeholder="Search friends by name..." class="w-full bg-slate-800/60 border border-slate-700/50 rounded-lg px-3 py-2 text-xs text-gray-200 placeholder-gray-500 focus:outline-none focus:border-blue-500/50" oninput="onCircleSearchInput()" aria-label="Search users">
+        </div>
+        <div id="circle-search-results" style="display:none">
+          <div id="circle-search-list" class="panel-card rounded-xl divide-y divide-slate-700/30 overflow-hidden"></div>
+        </div>
+        <div id="circle-members-area">
+          <div id="circle-members" class="grid grid-cols-2 lg:grid-cols-3 gap-3"></div>
+          <div id="circle-empty" class="panel-card rounded-xl p-6 text-center" style="display:none">
+            <div class="text-gray-400 text-sm mb-1">Your circle is empty</div>
+            <div class="text-gray-600 text-[11px]">Search for friends above to start building your investing circle.</div>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -11848,6 +11907,8 @@ function onAuthChanged(user){
   if(user){
     loadFromCloud().then(()=>{
       startRealtimeSync();
+      startInvitationListener();
+      upsertPublicProfile();
       updateSyncIndicator('synced');
     }).catch(e=>{
       console.warn('[IF] Cloud load failed:',e.message);
@@ -11856,6 +11917,10 @@ function onAuthChanged(user){
     });
   } else {
     stopRealtimeSync();
+    stopInvitationListener();
+    _localCircle={};
+    _localSentInvites={};
+    renderCircleSection();
     updateSyncIndicator('offline');
   }
 }
@@ -12088,6 +12153,8 @@ function mergeLocalAndCloud(cloud){
     renderJournalPage();
     archiveOldJournalEntries(merged);
   }
+  // Load circle data
+  loadCircleFromCloud(cloud);
   renderAll();
 }
 
@@ -12156,12 +12223,25 @@ function startRealtimeSync(){
         console.log('[IF] Journal synced from cloud:',merged.length,'entries');
       }
     }
+    // Circle — detect changes from cross-user writes
+    const cloudCircleJSON=JSON.stringify(cloud.circle||{});
+    const localCircleJSON=JSON.stringify(_localCircle);
+    if(cloudCircleJSON!==localCircleJSON){
+      loadCircleFromCloud(cloud);
+      console.log('[IF] Circle synced from cloud');
+    }
+    // sentInvites — sync
+    if(cloud.sentInvites&&typeof cloud.sentInvites==='object'){
+      _localSentInvites={...cloud.sentInvites};
+    }
     _syncFromCloud=false;
     renderAll();
     updateSyncIndicator('synced');
   }, err=>{
     console.warn('[IF] onSnapshot error:',err.message);
     updateSyncIndicator('offline');
+    // Re-subscribe after delay
+    setTimeout(()=>startRealtimeSync(),10000);
   });
 }
 
@@ -12170,6 +12250,384 @@ function stopRealtimeSync(){
     _unsubSnapshot();
     _unsubSnapshot=null;
   }
+}
+
+// ========== MY INVESTING CIRCLE ==========
+let _inviteUnsub=null;
+let _circleSearchTimeout=null;
+let _localCircle={}; // cached circle map from user doc
+let _localSentInvites={}; // cached sentInvites map
+
+function renderUserCard(uid, name, photo, actionHTML){
+  const safeName=_escHtml(name||uid);
+  const avatarHTML=photo
+    ? `<img src="${_escHtml(photo)}" alt="" class="w-10 h-10 rounded-full border border-slate-600 flex-shrink-0">`
+    : `<div class="w-10 h-10 rounded-full bg-gradient-to-br from-blue-600 to-violet-600 flex items-center justify-center text-white font-semibold text-sm flex-shrink-0">${safeName.charAt(0).toUpperCase()}</div>`;
+  return `<div class="circle-card flex items-center gap-3 p-3" data-uid="${_escHtml(uid)}">
+    ${avatarHTML}
+    <div class="flex-1 min-w-0"><div class="text-sm font-medium text-gray-200 truncate">${safeName}</div></div>
+    <div class="flex-shrink-0">${actionHTML}</div>
+  </div>`;
+}
+
+function shimmerCards(count){
+  let html='';
+  for(let i=0;i<count;i++){
+    html+=`<div class="flex items-center gap-3 p-3">
+      <div class="shimmer-card w-10 h-10 rounded-full flex-shrink-0"></div>
+      <div class="flex-1"><div class="shimmer-card h-3 w-24 mb-1.5"></div><div class="shimmer-card h-2.5 w-16"></div></div>
+      <div class="shimmer-card h-7 w-16 rounded-lg"></div>
+    </div>`;
+  }
+  return html;
+}
+
+// --- Public Profile upsert ---
+function upsertPublicProfile(){
+  if(!_currentUser||!_fbDb) return;
+  _fbDb.collection('publicProfiles').doc(_currentUser.uid).set({
+    displayName:_currentUser.displayName||'',
+    displayNameLower:(_currentUser.displayName||'').toLowerCase(),
+    email:_currentUser.email||'',
+    photoURL:_currentUser.photoURL||'',
+    uid:_currentUser.uid,
+    joinedAt:firebase.firestore.FieldValue.serverTimestamp()
+  },{merge:true}).catch(e=>console.warn('[IF] publicProfile upsert failed:',e.message));
+}
+
+// --- Invitation Listener ---
+function startInvitationListener(){
+  if(!_currentUser||!_fbDb) return;
+  stopInvitationListener();
+  _inviteUnsub=_fbDb.collection('users').doc(_currentUser.uid)
+    .collection('invitations').where('status','==','pending')
+    .onSnapshot(snap=>{
+      updateNotificationBell(snap.docs);
+    },err=>{
+      console.warn('[IF] Invitation listener error:',err.message);
+      setTimeout(()=>startInvitationListener(),10000);
+    });
+}
+
+function stopInvitationListener(){
+  if(_inviteUnsub){_inviteUnsub();_inviteUnsub=null;}
+}
+
+// --- Notification Bell ---
+function updateNotificationBell(docs){
+  const badge=document.getElementById('notif-badge');
+  const list=document.getElementById('notif-list');
+  if(!badge||!list) return;
+  const pending=docs.filter(d=>d.data().status==='pending');
+  if(pending.length>0){
+    badge.textContent=pending.length>9?'9+':pending.length;
+    badge.style.display='';
+    badge.setAttribute('aria-label',pending.length+' pending invitations');
+  } else {
+    badge.style.display='none';
+  }
+  if(pending.length===0){
+    list.innerHTML='<div class="p-4 text-center text-xs text-gray-500">No pending invitations</div>';
+    return;
+  }
+  list.innerHTML=pending.map(d=>{
+    const inv=d.data();
+    return renderUserCard(
+      inv.fromUid,
+      inv.fromName,
+      inv.fromPhoto,
+      `<div class="flex gap-1.5">
+        <button onclick="acceptInvitation('${_escHtml(inv.fromUid)}')" class="text-[10px] font-semibold px-2.5 py-1.5 rounded-lg bg-emerald-900/30 text-emerald-400 border border-emerald-700/30 hover:bg-emerald-800/40 transition-colors">Accept</button>
+        <button onclick="declineInvitation('${_escHtml(inv.fromUid)}')" class="text-[10px] font-semibold px-2.5 py-1.5 rounded-lg bg-slate-800/50 text-gray-500 border border-slate-700/30 hover:text-red-400 hover:border-red-700/30 transition-colors">Decline</button>
+      </div>`
+    );
+  }).join('');
+}
+
+function toggleNotifDropdown(){
+  const dd=document.getElementById('notif-dropdown');
+  const bell=document.getElementById('notif-bell');
+  if(!dd) return;
+  const isOpen=dd.classList.contains('open');
+  dd.classList.toggle('open');
+  if(bell) bell.setAttribute('aria-expanded',!isOpen);
+}
+
+// Close notification dropdown when clicking outside
+document.addEventListener('click',e=>{
+  const dd=document.getElementById('notif-dropdown');
+  const bell=document.getElementById('notif-bell');
+  if(!dd||!bell) return;
+  if(!dd.contains(e.target)&&!bell.contains(e.target)){
+    dd.classList.remove('open');
+    bell.setAttribute('aria-expanded','false');
+  }
+});
+
+// Close dropdown on Escape
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){
+    const dd=document.getElementById('notif-dropdown');
+    if(dd&&dd.classList.contains('open')){
+      dd.classList.remove('open');
+      const bell=document.getElementById('notif-bell');
+      if(bell) bell.setAttribute('aria-expanded','false');
+    }
+  }
+});
+
+// --- Search Users ---
+function onCircleSearchInput(){
+  clearTimeout(_circleSearchTimeout);
+  const q=document.getElementById('circle-search').value.trim();
+  const resultsArea=document.getElementById('circle-search-results');
+  const membersArea=document.getElementById('circle-members-area');
+  if(!q){
+    resultsArea.style.display='none';
+    membersArea.style.display='';
+    return;
+  }
+  resultsArea.style.display='';
+  membersArea.style.display='none';
+  document.getElementById('circle-search-list').innerHTML=shimmerCards(3);
+  _circleSearchTimeout=setTimeout(()=>searchUsers(q),300);
+}
+
+async function searchUsers(query){
+  if(!_currentUser||!_fbDb) return;
+  const list=document.getElementById('circle-search-list');
+  if(!list) return;
+  try{
+    const isEmail=query.includes('@');
+    let snap;
+    if(isEmail){
+      snap=await _fbDb.collection('publicProfiles').where('email','==',query.toLowerCase()).limit(10).get();
+    } else {
+      const lower=query.toLowerCase();
+      snap=await _fbDb.collection('publicProfiles')
+        .where('displayNameLower','>=',lower)
+        .where('displayNameLower','<',lower+'\uf8ff')
+        .limit(10).get();
+    }
+    const results=snap.docs.filter(d=>d.id!==_currentUser.uid);
+    if(results.length===0){
+      list.innerHTML=`<div class="p-4 text-center text-xs text-gray-500">No users found matching '${_escHtml(query)}'</div>`;
+      return;
+    }
+    list.innerHTML=results.map(d=>{
+      const u=d.data();
+      const uid=u.uid||d.id;
+      let actionHTML;
+      if(_localCircle[uid]){
+        actionHTML='<span class="text-[10px] font-semibold px-2.5 py-1.5 rounded-lg bg-emerald-900/30 text-emerald-400 border border-emerald-700/30">In Circle</span>';
+      } else if(_localSentInvites[uid]){
+        actionHTML='<span class="text-[10px] font-semibold px-2.5 py-1.5 rounded-lg bg-amber-900/30 text-amber-400 border border-amber-700/30">Pending</span>';
+      } else {
+        actionHTML=`<button onclick="sendInvitation('${_escHtml(uid)}','${_escHtml(u.displayName||'')}','${_escHtml(u.photoURL||'')}')" class="text-[10px] font-semibold px-2.5 py-1.5 rounded-lg bg-blue-900/30 text-blue-400 border border-blue-700/30 hover:bg-blue-800/40 transition-colors">Invite</button>`;
+      }
+      return renderUserCard(uid,u.displayName,u.photoURL,actionHTML);
+    }).join('');
+  } catch(e){
+    console.warn('[IF] Search failed:',e.message);
+    showToast('Search failed — please try again','error');
+    list.innerHTML=`<div class="p-4 text-center text-xs text-gray-500">Search failed</div>`;
+  }
+}
+
+// --- Send Invitation ---
+async function sendInvitation(friendUid, friendName, friendPhoto){
+  if(!_currentUser||!_fbDb) return;
+  // Find and disable the button
+  const card=document.querySelector(`.circle-card[data-uid="${friendUid}"]`);
+  const btn=card?.querySelector('button');
+  if(btn){btn.textContent='Sending...';btn.disabled=true;btn.classList.add('opacity-50');}
+  try{
+    // Write invitation to friend's subcollection
+    await _fbDb.collection('users').doc(friendUid).collection('invitations').doc(_currentUser.uid).set({
+      fromUid:_currentUser.uid,
+      fromName:_currentUser.displayName||'',
+      fromPhoto:_currentUser.photoURL||'',
+      status:'pending',
+      createdAt:firebase.firestore.FieldValue.serverTimestamp(),
+      updatedAt:firebase.firestore.FieldValue.serverTimestamp()
+    });
+    // Track in sentInvites
+    _localSentInvites[friendUid]=Date.now();
+    syncField('sentInvites',_localSentInvites);
+    // Check if friend already sent us an invite — auto-accept
+    const theirInvite=await _fbDb.collection('users').doc(_currentUser.uid).collection('invitations').doc(friendUid).get();
+    if(theirInvite.exists&&theirInvite.data().status==='pending'){
+      await acceptInvitation(friendUid);
+      return;
+    }
+    // Update button to Pending badge
+    if(btn){
+      btn.outerHTML='<span class="text-[10px] font-semibold px-2.5 py-1.5 rounded-lg bg-amber-900/30 text-amber-400 border border-amber-700/30">Pending</span>';
+    }
+    showToast('Invitation sent to '+(friendName||'user'),'success');
+  } catch(e){
+    console.warn('[IF] Send invitation failed:',e.message);
+    showToast('Invite failed — try again','error');
+    if(btn){btn.textContent='Invite';btn.disabled=false;btn.classList.remove('opacity-50');}
+  }
+}
+
+// --- Accept Invitation ---
+async function acceptInvitation(fromUid){
+  // Find and disable buttons
+  const card=document.querySelector(`.circle-card[data-uid="${fromUid}"]`);
+  const btns=card?.querySelectorAll('button');
+  btns?.forEach(b=>{b.disabled=true;b.classList.add('opacity-50');});
+  const acceptBtn=btns?.[0];
+  if(acceptBtn) acceptBtn.textContent='Accepting...';
+  try{
+    if(!_currentUser||!_fbDb) return;
+    const myUid=_currentUser.uid;
+    // 1. Update invitation status
+    await _fbDb.collection('users').doc(myUid).collection('invitations').doc(fromUid).update({
+      status:'accepted',
+      updatedAt:firebase.firestore.FieldValue.serverTimestamp()
+    });
+    // Get sender's profile for circle entry
+    let senderName='',senderPhoto='';
+    try{
+      const profile=await _fbDb.collection('publicProfiles').doc(fromUid).get();
+      if(profile.exists){senderName=profile.data().displayName||'';senderPhoto=profile.data().photoURL||'';}
+    }catch(e){}
+    // 2. Add sender to MY circle
+    const myCircleUpdate={};
+    myCircleUpdate['circle.'+fromUid]={displayName:senderName,photoURL:senderPhoto,addedAt:firebase.firestore.FieldValue.serverTimestamp()};
+    myCircleUpdate.lastUpdated=firebase.firestore.FieldValue.serverTimestamp();
+    await _fbDb.collection('users').doc(myUid).update(myCircleUpdate);
+    _localCircle[fromUid]={displayName:senderName,photoURL:senderPhoto,addedAt:new Date()};
+    // 3. Add ME to sender's circle (cross-user write)
+    try{
+      const theirCircleUpdate={};
+      theirCircleUpdate['circle.'+myUid]={displayName:_currentUser.displayName||'',photoURL:_currentUser.photoURL||'',addedAt:firebase.firestore.FieldValue.serverTimestamp()};
+      theirCircleUpdate.lastUpdated=firebase.firestore.FieldValue.serverTimestamp();
+      await _fbDb.collection('users').doc(fromUid).update(theirCircleUpdate);
+    }catch(e){
+      console.warn('[IF] Cross-user circle write failed:',e.message);
+      // Will be repaired on next render
+    }
+    // Clear sentInvites entry if it exists
+    if(_localSentInvites[fromUid]){
+      delete _localSentInvites[fromUid];
+      syncField('sentInvites',_localSentInvites);
+    }
+    // Fade out the card
+    if(card){card.classList.add('fade-out');setTimeout(()=>card.remove(),200);}
+    showToast('Added to your circle!','success');
+    renderCircleMembers();
+  }catch(e){
+    console.warn('[IF] Accept failed:',e.message);
+    showToast('Accept failed — try again','error');
+    btns?.forEach(b=>{b.disabled=false;b.classList.remove('opacity-50');});
+    if(acceptBtn) acceptBtn.textContent='Accept';
+  }
+}
+
+// --- Decline Invitation ---
+async function declineInvitation(fromUid){
+  const card=document.querySelector(`.circle-card[data-uid="${fromUid}"]`);
+  const btns=card?.querySelectorAll('button');
+  btns?.forEach(b=>{b.disabled=true;b.classList.add('opacity-50');});
+  const declineBtn=btns?.[1];
+  if(declineBtn) declineBtn.textContent='Declining...';
+  try{
+    if(!_currentUser||!_fbDb) return;
+    await _fbDb.collection('users').doc(_currentUser.uid).collection('invitations').doc(fromUid).update({
+      status:'declined',
+      updatedAt:firebase.firestore.FieldValue.serverTimestamp()
+    });
+    if(card){card.classList.add('fade-out');setTimeout(()=>card.remove(),200);}
+  }catch(e){
+    console.warn('[IF] Decline failed:',e.message);
+    showToast('Decline failed — try again','error');
+    btns?.forEach(b=>{b.disabled=false;b.classList.remove('opacity-50');});
+    if(declineBtn) declineBtn.textContent='Decline';
+  }
+}
+
+// --- Render Circle Members ---
+function renderCircleMembers(){
+  const members=document.getElementById('circle-members');
+  const empty=document.getElementById('circle-empty');
+  const count=document.getElementById('circle-count');
+  if(!members||!empty) return;
+  const keys=Object.keys(_localCircle);
+  if(count) count.textContent=keys.length>0?keys.length+' member'+(keys.length!==1?'s':''):'';
+  if(keys.length===0){
+    members.innerHTML='';
+    empty.style.display='';
+    return;
+  }
+  empty.style.display='none';
+  members.innerHTML=keys.map(uid=>{
+    const m=_localCircle[uid];
+    const safeName=_escHtml(m.displayName||uid);
+    const avatarHTML=m.photoURL
+      ? `<img src="${_escHtml(m.photoURL)}" alt="" class="w-10 h-10 rounded-full border border-slate-600 mx-auto mb-1.5">`
+      : `<div class="w-10 h-10 rounded-full bg-gradient-to-br from-blue-600 to-violet-600 flex items-center justify-center text-white font-semibold text-sm mx-auto mb-1.5">${safeName.charAt(0).toUpperCase()}</div>`;
+    return `<div class="panel-card rounded-xl p-3 text-center hover:bg-slate-700/30 transition-colors">
+      ${avatarHTML}
+      <div class="text-xs font-medium text-gray-200 truncate">${safeName}</div>
+    </div>`;
+  }).join('');
+}
+
+// --- Render Circle Section (called on auth change + circle updates) ---
+function renderCircleSection(){
+  const gate=document.getElementById('circle-auth-gate');
+  const content=document.getElementById('circle-content');
+  if(!gate||!content) return;
+  if(!_currentUser){
+    gate.style.display='';
+    content.style.display='none';
+    return;
+  }
+  gate.style.display='none';
+  content.style.display='';
+  renderCircleMembers();
+  // Bidirectional repair check
+  repairCircleLinks();
+}
+
+async function repairCircleLinks(){
+  if(!_currentUser||!_fbDb) return;
+  const myUid=_currentUser.uid;
+  for(const friendUid of Object.keys(_localCircle)){
+    try{
+      const friendDoc=await _fbDb.collection('users').doc(friendUid).get();
+      if(!friendDoc.exists) continue;
+      const friendCircle=friendDoc.data()?.circle||{};
+      if(!friendCircle[myUid]){
+        // Repair: add myself to their circle
+        const repair={};
+        repair['circle.'+myUid]={displayName:_currentUser.displayName||'',photoURL:_currentUser.photoURL||'',addedAt:firebase.firestore.FieldValue.serverTimestamp()};
+        repair.lastUpdated=firebase.firestore.FieldValue.serverTimestamp();
+        await _fbDb.collection('users').doc(friendUid).update(repair);
+        console.log('[IF] Repaired circle link with',friendUid);
+      }
+    }catch(e){
+      // Non-critical — skip silently
+    }
+  }
+}
+
+// Load circle and sentInvites from cloud data
+function loadCircleFromCloud(cloud){
+  if(cloud.circle&&typeof cloud.circle==='object'){
+    _localCircle={...cloud.circle};
+  } else {
+    _localCircle={};
+  }
+  if(cloud.sentInvites&&typeof cloud.sentInvites==='object'){
+    _localSentInvites={...cloud.sentInvites};
+  } else {
+    _localSentInvites={};
+  }
+  renderCircleSection();
 }
 
 // Initialize Firebase after deferred scripts load
