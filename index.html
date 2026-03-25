@@ -12134,11 +12134,14 @@ function updateWatchlistProgress(done,total){
 async function refreshActivePortfolio(){
   const raw=getWatchlist();
   if(!raw.length||!FINNHUB_KEY) return;
-  // Prioritize live market stocks first
   const usLive=getMarketState('sp')==='open'||getMarketState('sp')==='pre-market';
   const inLive=getMarketState('nifty')==='open'||getMarketState('nifty')==='pre-market';
   const india=raw.filter(_isLikelyIndianSymbol), us=raw.filter(s=>!_isLikelyIndianSymbol(s));
-  const list=inLive&&!usLive?[...india,...us]:usLive&&!inLive?[...us,...india]:inLive&&usLive?[...india,...us]:[...raw];
+  // Skip closed-market stocks on manual portfolio refresh
+  const activeIndia=inLive?india:[];
+  const activeUs=usLive?us:[];
+  const list=inLive&&!usLive?[...activeIndia,...activeUs]:usLive&&!inLive?[...activeUs,...activeIndia]
+    :inLive&&usLive?[...activeIndia,...activeUs]:[...activeIndia,...activeUs];
   const btn=document.getElementById('pf-refresh-btn');
   const status=document.getElementById('pf-refresh-status');
   const svg=btn?.querySelector('svg');
@@ -12180,13 +12183,16 @@ async function fetchWatchlistQuotes(){
   // Fetch quotes for ALL symbols across ALL portfolios
   const all=getAllWatchlistSymbols();
   if(!all.length||!FINNHUB_KEY) return;
-  // Prioritize: load stocks from the live market first
   const usLive=getMarketState('sp')==='open'||getMarketState('sp')==='pre-market';
   const inLive=getMarketState('nifty')==='open'||getMarketState('nifty')==='pre-market';
   const india=all.filter(_isLikelyIndianSymbol);
   const us=all.filter(s=>!_isLikelyIndianSymbol(s));
-  const list=inLive&&!usLive?[...india,...us]:usLive&&!inLive?[...us,...india]
-    :inLive&&usLive?[...india,...us]:[...all]; // both open → India first (opens earlier)
+  // Skip closed-market stocks on auto-refresh (initial load always fetches all)
+  const activeIndia=(_isInitialLoad||inLive)?india:[];
+  const activeUs=(_isInitialLoad||usLive)?us:[];
+  // Prioritize: load stocks from the live market first
+  const list=inLive&&!usLive?[...activeIndia,...activeUs]:usLive&&!inLive?[...activeUs,...activeIndia]
+    :inLive&&usLive?[...activeIndia,...activeUs]:[...activeIndia,...activeUs];
   let done=0;
   updateWatchlistProgress(0,list.length);
   for(let i=0;i<list.length;i+=6){
@@ -12508,11 +12514,16 @@ function startChartAutoRefresh(){
   _chartAutoRefreshTimer=setInterval(()=>{
     const usState=getMarketState('sp');
     const inState=getMarketState('nifty');
-    if(usState==='open'||usState==='pre-market'||inState==='open'||inState==='pre-market'){
+    const usLive=usState==='open'||usState==='pre-market';
+    const inLive=inState==='open'||inState==='pre-market';
+    if(usLive||inLive){
       const fetchChartBg=async(key,ySym)=>{
         try{ const pts=await fetchYahooIntraday(ySym); updateIntradayChart(key,pts); updateChartPriceInfo(key,pts); }catch(e){}
       };
-      Promise.allSettled([fetchChartBg('sp','^GSPC'),fetchChartBg('nasdaq','^IXIC'),fetchChartBg('nifty','^NSEI')]);
+      const jobs=[];
+      if(usLive){ jobs.push(fetchChartBg('sp','^GSPC')); jobs.push(fetchChartBg('nasdaq','^IXIC')); }
+      if(inLive){ jobs.push(fetchChartBg('nifty','^NSEI')); }
+      Promise.allSettled(jobs);
     }
     updateMarketStateBadges();
     updateHeaderMarketStatus();
@@ -12614,6 +12625,7 @@ async function fetchTreasuryYields(){
 }
 
 // ========== MASTER REFRESH ==========
+let _isInitialLoad=true; // first load fetches everything; subsequent refreshes skip closed-market stocks
 async function refreshAll(){
   if(isRefreshing)return;
   isRefreshing=true;
@@ -12815,6 +12827,7 @@ async function refreshAll(){
     status.className=ok===total?'text-[10px] text-emerald-500 font-medium':'text-[10px] text-amber-500 font-medium';
   }
 
+  _isInitialLoad=false;
   isRefreshing=false;
   btn.disabled=false;
   btn.style.opacity='1';
