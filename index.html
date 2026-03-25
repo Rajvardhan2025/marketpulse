@@ -12652,11 +12652,8 @@ async function refreshActivePortfolio(){
   const usLive=getMarketState('sp')==='open'||getMarketState('sp')==='pre-market';
   const inLive=getMarketState('nifty')==='open'||getMarketState('nifty')==='pre-market';
   const india=raw.filter(_isLikelyIndianSymbol), us=raw.filter(s=>!_isLikelyIndianSymbol(s));
-  // Skip closed-market stocks on manual portfolio refresh
-  const activeIndia=inLive?india:[];
-  const activeUs=usLive?us:[];
-  const list=inLive&&!usLive?[...activeIndia,...activeUs]:usLive&&!inLive?[...activeUs,...activeIndia]
-    :inLive&&usLive?[...activeIndia,...activeUs]:[...activeIndia,...activeUs];
+  // Manual refresh fetches ALL symbols — show last-close data even when markets are closed
+  const list=inLive&&!usLive?[...india,...us]:usLive&&!inLive?[...us,...india]:[...india,...us];
   const btn=document.getElementById('pf-refresh-btn');
   const status=document.getElementById('pf-refresh-status');
   const svg=btn?.querySelector('svg');
