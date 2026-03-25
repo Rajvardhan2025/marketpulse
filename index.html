@@ -9664,6 +9664,7 @@ function _saveExchangeCache(){ try{ sessionStorage.setItem('sigint_exchange_cach
 async function fetchFHWithFallback(symbol){
   const normalized=symbol.trim().toUpperCase();
   const cached=_exchangeCache[normalized];
+  const knownMarket=getSymbolMarket(normalized); // 'US', 'INDIA', or null
 
   // If we know which exchange works, try it first
   if(cached){
@@ -9679,8 +9680,33 @@ async function fetchFHWithFallback(symbol){
     }
   }
 
-  // US stocks: Finnhub direct (unchanged)
-  // India stocks: Yahoo → Screener (skip Finnhub NSE:)
+  // Known INDIA stock → Yahoo first, then Screener. Skip Finnhub entirely.
+  if(knownMarket==='INDIA'){
+    try{
+      const r=await fetchYahooQuote(normalized);
+      _exchangeCache[normalized]='yahoo'; _saveExchangeCache();
+      return r;
+    }catch(err){
+      console.warn('[SIGINT] Yahoo India failed for',normalized,err.message);
+    }
+    try{
+      const r=await fetchScreenerQuote(normalized);
+      _exchangeCache[normalized]='screener'; _saveExchangeCache();
+      return r;
+    }catch(err){
+      console.warn('[SIGINT] Screener.in failed for',normalized,err.message);
+    }
+    throw new Error('All India sources failed for '+normalized);
+  }
+
+  // Known US stock → Finnhub only
+  if(knownMarket==='US'){
+    const r=await fetchFH(normalized);
+    _exchangeCache[normalized]='us'; _saveExchangeCache();
+    return r;
+  }
+
+  // Unknown market (old stocks) → Finnhub US first, then Yahoo → Screener
   try{
     const r=await fetchFH(symbol);
     _exchangeCache[normalized]='us'; _saveExchangeCache();
@@ -9689,7 +9715,6 @@ async function fetchFHWithFallback(symbol){
     const hasPrefix=normalized.includes(':');
 
     if(!hasPrefix){
-      // Yahoo Finance first for Indian stocks
       try{
         const r=await fetchYahooQuote(normalized);
         _exchangeCache[normalized]='yahoo'; _saveExchangeCache();
@@ -9698,7 +9723,6 @@ async function fetchFHWithFallback(symbol){
         console.warn('[SIGINT] fallback to Yahoo India failed for',normalized,err2.message);
       }
 
-      // Screener.in last (4s throttle between calls)
       try{
         const r=await fetchScreenerQuote(normalized);
         _exchangeCache[normalized]='screener'; _saveExchangeCache();
@@ -10513,6 +10537,14 @@ function ensureDefaultPortfolio(){
 }
 ensureDefaultPortfolio();
 
+// Symbol → market registry (US or INDIA), persisted in localStorage
+const _symbolMarketMap=(function(){
+  try{ return JSON.parse(localStorage.getItem('sigint_symbol_markets')||'{}'); }catch(e){ return {}; }
+})();
+function _saveSymbolMarketMap(){ try{ localStorage.setItem('sigint_symbol_markets',JSON.stringify(_symbolMarketMap)); }catch(e){} }
+function setSymbolMarket(sym,market){ _symbolMarketMap[sym.toUpperCase()]=market; _saveSymbolMarketMap(); }
+function getSymbolMarket(sym){ return _symbolMarketMap[sym.toUpperCase()]||null; }
+
 // Per-portfolio watchlist (symbols)
 function getWatchlist(){
   const all=getAllPortfolios();
@@ -10741,6 +10773,8 @@ function addWatchlistSymbol(){
   const list=getWatchlist();
   if(list.includes(sym)){ inp.value=''; return; }
   list.push(sym);
+  // Record which market this symbol belongs to based on the toggle
+  setSymbolMarket(sym,_tickerMarketMode);
   saveWatchlist(list);
   inp.value='';
   // Navigate to last page so the newly added stock is visible
@@ -12098,8 +12132,13 @@ function updateWatchlistProgress(done,total){
 }
 
 async function refreshActivePortfolio(){
-  const list=getWatchlist();
-  if(!list.length||!FINNHUB_KEY) return;
+  const raw=getWatchlist();
+  if(!raw.length||!FINNHUB_KEY) return;
+  // Prioritize live market stocks first
+  const usLive=getMarketState('sp')==='open'||getMarketState('sp')==='pre-market';
+  const inLive=getMarketState('nifty')==='open'||getMarketState('nifty')==='pre-market';
+  const india=raw.filter(_isLikelyIndianSymbol), us=raw.filter(s=>!_isLikelyIndianSymbol(s));
+  const list=inLive&&!usLive?[...india,...us]:usLive&&!inLive?[...us,...india]:inLive&&usLive?[...india,...us]:[...raw];
   const btn=document.getElementById('pf-refresh-btn');
   const status=document.getElementById('pf-refresh-status');
   const svg=btn?.querySelector('svg');
@@ -12126,10 +12165,28 @@ async function refreshActivePortfolio(){
   if(status){status.textContent=list.length+' updated';status.className='text-[10px] text-emerald-500 font-mono';setTimeout(()=>{status.textContent='';status.className='text-[10px] font-mono hidden';},3000);}
 }
 
+function _isLikelyIndianSymbol(sym){
+  const s=sym.toUpperCase();
+  // 1. Check explicit market registry (set when user adds stock via toggle)
+  const mkt=getSymbolMarket(s);
+  if(mkt==='INDIA') return true;
+  if(mkt==='US') return false;
+  // 2. Fallback: suffix/prefix heuristic + exchange cache (for older stocks)
+  if(s.endsWith('.NS')||s.endsWith('.BO')||s.startsWith('NSE:')||s.startsWith('BSE:')) return true;
+  const c=_exchangeCache[s.replace(/^NSE:|^BSE:/,'').replace(/\.NS$|\.BO$/,'')];
+  return c==='yahoo'||c==='screener';
+}
 async function fetchWatchlistQuotes(){
   // Fetch quotes for ALL symbols across ALL portfolios
-  const list=getAllWatchlistSymbols();
-  if(!list.length||!FINNHUB_KEY) return;
+  const all=getAllWatchlistSymbols();
+  if(!all.length||!FINNHUB_KEY) return;
+  // Prioritize: load stocks from the live market first
+  const usLive=getMarketState('sp')==='open'||getMarketState('sp')==='pre-market';
+  const inLive=getMarketState('nifty')==='open'||getMarketState('nifty')==='pre-market';
+  const india=all.filter(_isLikelyIndianSymbol);
+  const us=all.filter(s=>!_isLikelyIndianSymbol(s));
+  const list=inLive&&!usLive?[...india,...us]:usLive&&!inLive?[...us,...india]
+    :inLive&&usLive?[...india,...us]:[...all]; // both open → India first (opens earlier)
   let done=0;
   updateWatchlistProgress(0,list.length);
   for(let i=0;i<list.length;i+=6){
