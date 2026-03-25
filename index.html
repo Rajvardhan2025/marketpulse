@@ -11127,7 +11127,8 @@ function updateWatchlistCard(sym,data){
     const down=pct<0;
     const color=down?'text-red-500':'text-gray-100';
     const badge=pctBadge(pct);
-    const currencySymbol = data.currency === 'INR' ? '₹' : '$';
+    const isIndian = getSymbolMarket(sym)==='INDIA';
+    const currencySymbol = isIndian ? '₹' : '$';
     el.className='text-xl font-bold flex items-baseline gap-2 '+color;
     el.innerHTML=currencySymbol+fmtNum(data.price)+' '+badge;
   }
@@ -11142,9 +11143,9 @@ function updateWatchlistCard(sym,data){
     const costBasis=holding.avgPrice*holding.shares;
     const pl=posValue-costBasis;
     const plPct=costBasis>0?((pl/costBasis)*100):0;
-    const isInr=data.currency==='INR';
+    const isInrStock=getSymbolMarket(sym)==='INDIA';
     const usdInrRate=getUsdInrRate();
-    const positionDisplay=isInr
+    const positionDisplay=isInrStock
       ? '$'+(posValue/usdInrRate).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})
       : '$'+posValue.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
     if(posEl) posEl.textContent=positionDisplay;
@@ -11153,7 +11154,7 @@ function updateWatchlistCard(sym,data){
       const plColor=pl>=0?'text-emerald-400':'text-red-400';
       plEl.className='text-xs font-bold wl-pl '+plColor;
       const absPl=Math.abs(pl);
-      const plDisplay=isInr
+      const plDisplay=isInrStock
         ? sign+'$'+(absPl/usdInrRate).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})
         : sign+'$'+absPl.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
       plEl.innerHTML=plDisplay+' <span class="text-[9px] font-semibold">('+sign+plPct.toFixed(1)+'%)</span>';
@@ -11173,18 +11174,19 @@ function updatePortfolioSummary(){
   // Compute stock values
   let stocksValue=0, totalCost=0, dayPL=0;
   const usdInrRate=getUsdInrRate();
-  const normalizeToUsd=(value,currency)=>currency==='INR'?value/usdInrRate:value;
+  const normalizeToUsd=(value,isIndia)=>isIndia?value/usdInrRate:value;
   if(hasHoldings&&hasAnyPrice){
     syms.forEach(sym=>{
       const h=pf[sym];
       const d=wlPriceCache[sym];
       if(!d) return;
-      const mv=normalizeToUsd(d.price*h.shares,d.currency);
-      const cb=normalizeToUsd(h.avgPrice*h.shares,d.currency);
+      const isIndia=getSymbolMarket(sym)==='INDIA';
+      const mv=normalizeToUsd(d.price*h.shares,isIndia);
+      const cb=normalizeToUsd(h.avgPrice*h.shares,isIndia);
       stocksValue+=mv;
       totalCost+=cb;
       const prev=d.prev||d.price;
-      dayPL+=normalizeToUsd((d.price-prev)*h.shares,d.currency);
+      dayPL+=normalizeToUsd((d.price-prev)*h.shares,isIndia);
     });
   }
   const totalValue=stocksValue+cash;
@@ -12415,7 +12417,7 @@ function openStockDetail(sym){
   const priceEl=document.getElementById('sd-price');
   const cached=wlPriceCache[sym];
   if(cached){
-    const cur=cached.currency==='INR'?'\u20B9':'$';
+    const cur=mkt==='INDIA'?'\u20B9':'$';
     const pct=cached.changePct||0;
     const up=pct>=0;
     const color=pct<0?'text-red-500':'text-gray-100';
@@ -12429,13 +12431,15 @@ function openStockDetail(sym){
   const pf=getPortfolio();
   const h=pf[sym];
   if(h&&h.shares>0&&cached){
-    const cur=cached.currency==='INR'?'\u20B9':'$';
+    const cur=mkt==='INDIA'?'\u20B9':'$';
     const posVal=cached.price*h.shares;
     const cost=h.avgPrice*h.shares;
     const pl=posVal-cost;
     const plPct=cost>0?((pl/cost)*100):0;
     const sign=pl>=0?'+':'';
-    holdEl.textContent=`${h.shares} shares @ ${cur}${h.avgPrice.toFixed(2)} | Pos: ${cur}${fmtNum(posVal)} | P&L: ${sign}${plPct.toFixed(1)}%`;
+    const usdInrRate=getUsdInrRate();
+    const posUsd=mkt==='INDIA'?posVal/usdInrRate:posVal;
+    holdEl.textContent=`${h.shares} shares @ ${cur}${h.avgPrice.toFixed(2)} | Pos: $${fmtNum(posUsd)} | P&L: ${sign}${plPct.toFixed(1)}%`;
     holdEl.classList.remove('hidden');
   }else{
     holdEl.classList.add('hidden');
