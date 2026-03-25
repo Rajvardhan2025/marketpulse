@@ -67,6 +67,7 @@ body{font-family:'Inter',system-ui,sans-serif;background:#0a0f1a;color:#e2e8f0;o
 /* Journal card hover pencil icon */
 .metric-card .journal-pencil,.sub-card .journal-pencil{opacity:0;transition:opacity 0.15s}
 .metric-card:hover .journal-pencil,.sub-card:hover .journal-pencil{opacity:1}
+@media(max-width:1023px){.journal-pencil-news{opacity:0.6!important}}
 /* Journal note badge */
 .journal-badge{font-size:9px;padding:1px 5px;border-radius:9999px;background:rgba(59,130,246,0.15);color:#60a5fa;font-weight:600;font-variant-numeric:tabular-nums}
 /* Journal sentiment colors */
@@ -10178,10 +10179,14 @@ function updateNews(articles){
     const borderCls=isFirst?'border-l-[3px] border-l-red-400':'';
     const breakTag=isFirst?'<span class="font-bold text-red-500">LATEST</span> — ':'';
     const sourceName=a.source||'News';
-    return `<a href="${a.link}" target="_blank" rel="noopener" class="news-item p-3.5 ${borderCls} cursor-pointer transition-colors block hover:bg-slate-700">
-      <div class="text-[12.5px] text-gray-300 leading-relaxed">${breakTag}${a.title.replace(/ - .+$/,'')}</div>
-      <div class="text-[10px] text-gray-400 font-mono mt-1.5">${sourceName} · ${dateStr}</div>
-    </a>`;
+    const cleanTitle=a.title.replace(/ - .+$/,'');
+    return `<div class="news-item-wrap relative group">
+      <a href="${a.link}" target="_blank" rel="noopener" class="news-item p-3.5 pr-9 ${borderCls} cursor-pointer transition-colors block hover:bg-slate-700" data-headline="${escapeHTML(cleanTitle)}" data-source="${escapeHTML(sourceName+' · '+dateStr)}">
+        <div class="text-[12.5px] text-gray-300 leading-relaxed">${breakTag}${cleanTitle}</div>
+        <div class="text-[10px] text-gray-400 font-mono mt-1.5">${sourceName} · ${dateStr}</div>
+      </a>
+      <button class="journal-pencil-news absolute top-3 right-2 text-gray-500 hover:text-blue-400 transition-colors opacity-0 group-hover:opacity-100" aria-label="Add journal note" onclick="event.stopPropagation();openJournalPopup(this.closest('.news-item-wrap'))"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
+    </div>`;
   }).join('');
 }
 
@@ -11216,7 +11221,18 @@ function archiveOldJournalEntries(entries){
 let _journalPopupContext=null; // {itemKey, itemType, snapshot}
 
 function getCardInfo(cardEl){
-  // Extract info from a metric-card or sub-card
+  // --- News item (global or watchlist) ---
+  const newsLink=cardEl.querySelector?.('.news-item')||cardEl.querySelector?.('.wl-news-item');
+  if(cardEl.classList?.contains('news-item-wrap')||cardEl.classList?.contains('wl-news-item-wrap')||newsLink){
+    const link=newsLink||(cardEl.classList.contains('news-item')?cardEl:null)||(cardEl.classList.contains('wl-news-item')?cardEl:null);
+    if(link){
+      const headline=link.dataset.headline||link.querySelector('.text-gray-300')?.textContent?.trim()||'News';
+      const source=link.dataset.source||'';
+      const sym=link.dataset.sym||'';
+      return {itemKey:sym?sym+': '+headline.slice(0,70):headline.slice(0,80), itemType:'news', snapshot:{value:source,change:''}};
+    }
+  }
+  // --- Metric card / sub-card ---
   const labelEl=cardEl.querySelector('.tracking-wide');
   if(!labelEl) return null;
   const label=labelEl.textContent.trim();
@@ -11580,17 +11596,20 @@ function renderJournalBadges(){
 let _longPressTimer=null;
 let _longPressStartX=0;
 let _longPressStartY=0;
+let _longPressFired=false;
 
 function initJournalLongPress(){
   const main=document.querySelector('.flex-1.lg\\:ml-\\[230px\\]');
   if(!main) return;
   main.addEventListener('touchstart',function(ev){
-    const card=ev.target.closest('.metric-card,.sub-card');
+    const card=ev.target.closest('.metric-card,.sub-card')||ev.target.closest('.news-item-wrap,.wl-news-item-wrap');
     if(!card) return;
+    _longPressFired=false;
     _longPressStartX=ev.touches[0].clientX;
     _longPressStartY=ev.touches[0].clientY;
     _longPressTimer=setTimeout(()=>{
       _longPressTimer=null;
+      _longPressFired=true;
       if(navigator.vibrate) navigator.vibrate(30);
       openJournalPopup(card);
     },500);
@@ -11610,6 +11629,15 @@ function initJournalLongPress(){
   main.addEventListener('touchcancel',function(){
     if(_longPressTimer){ clearTimeout(_longPressTimer); _longPressTimer=null; }
   },{passive:true});
+  // Prevent link navigation after long-press opens journal popup
+  main.addEventListener('click',function(ev){
+    if(_longPressFired){
+      _longPressFired=false;
+      if(ev.target.closest('.news-item-wrap,.wl-news-item-wrap')){
+        ev.preventDefault(); ev.stopPropagation();
+      }
+    }
+  },true);
 }
 
 // Init journal on DOM ready
@@ -12105,15 +12133,18 @@ function renderWlNewsPage(){
     const newsHTML=pageItems.map(n=>{
       const timeStr=n.time?n.time.toLocaleDateString('en-US',{month:'short',day:'numeric'}):'';
       const src=[n.source,timeStr].filter(Boolean).join(' \u00b7 ');
-      return `<a href="${n.url}" target="_blank" rel="noopener" class="block px-3 sm:px-4 py-2.5 sm:py-3 hover:bg-slate-700/50 transition-colors">
-        <div class="flex items-start gap-2">
-          <span class="text-[10px] font-bold font-mono text-violet-400 bg-violet-900/30 px-1.5 py-0.5 rounded mt-0.5 shrink-0">${n.sym}</span>
-          <div>
-            <div class="text-[12px] text-gray-300 leading-relaxed">${n.title}</div>
-            <div class="text-[10px] text-gray-500 font-mono mt-1">${src}</div>
+      return `<div class="wl-news-item-wrap relative group">
+        <a href="${n.url}" target="_blank" rel="noopener" class="wl-news-item block px-3 sm:px-4 py-2.5 sm:py-3 pr-9 hover:bg-slate-700/50 transition-colors" data-headline="${escapeHTML(n.title)}" data-source="${escapeHTML(src)}" data-sym="${escapeHTML(n.sym)}">
+          <div class="flex items-start gap-2">
+            <span class="text-[10px] font-bold font-mono text-violet-400 bg-violet-900/30 px-1.5 py-0.5 rounded mt-0.5 shrink-0">${n.sym}</span>
+            <div>
+              <div class="text-[12px] text-gray-300 leading-relaxed">${n.title}</div>
+              <div class="text-[10px] text-gray-500 font-mono mt-1">${src}</div>
+            </div>
           </div>
-        </div>
-      </a>`;
+        </a>
+        <button class="journal-pencil-news absolute top-2.5 right-2 text-gray-500 hover:text-blue-400 transition-colors opacity-0 group-hover:opacity-100" aria-label="Add journal note" onclick="event.stopPropagation();openJournalPopup(this.closest('.wl-news-item-wrap'))"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
+      </div>`;
     });
     const half=Math.ceil(newsHTML.length/2);
     newsCol1.innerHTML=newsHTML.slice(0,half).join('');
