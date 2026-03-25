@@ -10767,6 +10767,42 @@ function _makeTwitterCardEmbed(a){
   </div>`;
 }
 
+// Attempt to embed a Twitter timeline with retry on 429
+async function _tryEmbedTimeline(el,handle){
+  const _embedTimeout=(fn,ms)=>Promise.race([fn(),new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),ms))]);
+  for(let attempt=0;attempt<2;attempt++){
+    if(attempt>0){
+      el.innerHTML='<div class="p-3 text-[10px] text-gray-600 font-mono">Retrying @'+_escHtml(handle)+'…</div>';
+      await new Promise(r=>setTimeout(r,5000));
+    }
+    try{
+      const w=await _embedTimeout(()=>twttr.widgets.createTimeline(
+        {sourceType:'profile',screenName:handle},el,
+        {tweetLimit:1,chrome:'noheader nofooter noborders transparent',theme:'dark',dnt:true}
+      ),12000);
+      if(w) return true;
+    }catch(e){
+      console.warn('[SIGINT] createTimeline attempt '+(attempt+1)+' for @'+handle+':',e.message);
+    }
+  }
+  return false;
+}
+
+function _showEmbedFailed(el,handle){
+  el.innerHTML=`<div class="p-3 flex items-center justify-between">
+    <span class="text-xs text-gray-500 italic">Could not load — <a href="https://x.com/${_escHtml(handle)}" target="_blank" class="text-blue-400 hover:underline">view on X</a></span>
+    <button onclick="retryTwitterEmbed(this,'${_escHtml(handle)}')" class="text-[10px] text-gray-500 hover:text-blue-400 font-mono flex items-center gap-1 transition-colors"><svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 4v5h5"/><path d="M20 20v-5h-5"/><path d="M4 9a8 8 0 0113.6-4.2L20 7M4 17l2.4 2.2A8 8 0 0020 15"/></svg>Retry</button>
+  </div>`;
+}
+
+async function retryTwitterEmbed(btn,handle){
+  const el=btn.closest('.tweet-embed-target');
+  if(!el||!window.twttr?.widgets) return;
+  el.innerHTML='<div class="p-3 text-[10px] text-gray-600 font-mono animate-pulse">Loading @'+_escHtml(handle)+'…</div>';
+  const loaded=await _tryEmbedTimeline(el,handle);
+  if(!loaded) _showEmbedFailed(el,handle);
+}
+
 // Track which tabs have been loaded to avoid reloading
 const _twitterTabLoaded={};
 
@@ -10782,31 +10818,23 @@ function _loadTwitterTab(tabId){
   const canEmbed=!!(window.twttr&&twttr.widgets)&&location.protocol!=='file:';
 
   if(canEmbed){
-    grid.innerHTML=accounts.map(_makeTwitterCardEmbed).join('');
-    // Sequentially create 1-tweet embeds (avoids 429 rate limit burst)
+    // Only auto-embed first 2 accounts to avoid Twitter 429 rate limits; rest get static cards
+    const autoEmbedCount=2;
+    const embedAccounts=accounts.slice(0,autoEmbedCount);
+    const staticAccounts=accounts.slice(autoEmbedCount);
+    grid.innerHTML=embedAccounts.map(_makeTwitterCardEmbed).join('')+staticAccounts.map(_makeTwitterCardStatic).join('');
+    // Sequentially create embeds with retry on 429 rate limit
     const targets=[...grid.querySelectorAll('.tweet-embed-target')];
-    const _embedTimeout=(fn,ms)=>Promise.race([fn(),new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),ms))]);
     (async()=>{
-      for(const el of targets){
+      for(let ti=0;ti<targets.length;ti++){
+        const el=targets[ti];
         const handle=el.closest('[data-twitter-handle]')?.dataset?.twitterHandle;
         if(!handle) continue;
         el.innerHTML='';
-        let loaded=false;
-        try{
-          const w=await _embedTimeout(()=>twttr.widgets.createTimeline(
-            {sourceType:'profile',screenName:handle},
-            el,
-            {tweetLimit:1,chrome:'noheader nofooter noborders transparent',theme:'dark',dnt:true}
-          ),8000);
-          if(w) loaded=true;
-        }catch(e){
-          console.warn('[SIGINT] createTimeline failed for @'+handle+':',e.message);
-        }
-        if(!loaded){
-          el.innerHTML=`<div class="p-3 text-xs text-gray-500 italic">Could not load — <a href="https://x.com/${_escHtml(handle)}" target="_blank" class="text-blue-400 hover:underline">view on X</a></div>`;
-        }
-        // Delay between embeds to stay under Twitter rate limit
-        await new Promise(r=>setTimeout(r,2000));
+        const loaded=await _tryEmbedTimeline(el,handle);
+        if(!loaded) _showEmbedFailed(el,handle);
+        // 5s delay between embeds to stay under Twitter rate limit
+        if(ti<targets.length-1) await new Promise(r=>setTimeout(r,5000));
       }
       const st=document.getElementById('twitter-embed-status');
       if(st){st.textContent='Live from X';st.classList.remove('hidden');}
