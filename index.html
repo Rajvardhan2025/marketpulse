@@ -313,7 +313,7 @@ table{table-layout:fixed}
   <!-- TOPBAR -->
   <header class="sticky top-0 z-30 bg-[#0c1222]/90 backdrop-blur-xl border-b border-slate-800/60 px-4 sm:px-6 py-3 flex items-center justify-between gap-2">
     <div class="flex items-center gap-2 sm:gap-3 shrink-0">
-      <button onclick="toggleSidebar()" class="lg:hidden w-8 h-8 rounded-lg bg-slate-700 flex items-center justify-center text-gray-400 hover:text-gray-200 transition-colors">
+      <button onclick="toggleSidebar()" aria-label="Toggle sidebar menu" class="lg:hidden w-8 h-8 rounded-lg bg-slate-700 flex items-center justify-center text-gray-400 hover:text-gray-200 transition-colors">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
       </button>
       <h1 class="text-base sm:text-lg font-semibold text-gray-100">Dashboard</h1>
@@ -329,7 +329,7 @@ table{table-layout:fixed}
         <svg id="refresh-icon" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
         <span class="hidden sm:inline">Refresh</span>
       </button>
-      <button class="w-8 h-8 rounded-lg bg-slate-700 border border-slate-700 flex items-center justify-center text-gray-400 hover:text-gray-300 transition-colors hidden sm:flex">
+      <button aria-label="Notifications" class="w-8 h-8 rounded-lg bg-slate-700 border border-slate-700 flex items-center justify-center text-gray-400 hover:text-gray-300 transition-colors hidden sm:flex">
         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
       </button>
     </div>
@@ -342,9 +342,9 @@ table{table-layout:fixed}
       <span class="text-[11px] text-amber-300">For stocks, indices, gold, oil, VIX & news — add a free <a href="https://finnhub.io/register" target="_blank" class="underline font-semibold hover:text-amber-200">Finnhub API key</a> (takes 30s)</span>
     </div>
     <div class="flex items-center gap-2">
-      <input type="text" id="finnhub-key-input" placeholder="Paste API key here" class="text-xs px-3 py-1.5 rounded-lg border border-amber-600 bg-slate-700 text-gray-200 w-52 focus:outline-none focus:ring-2 focus:ring-amber-400 font-mono">
+      <input type="text" id="finnhub-key-input" placeholder="Paste API key here" aria-label="Finnhub API key" class="text-xs px-3 py-1.5 rounded-lg border border-amber-600 bg-slate-700 text-gray-200 w-52 focus:outline-none focus:ring-2 focus:ring-amber-400 font-mono">
       <button onclick="saveFinnhubKey()" class="text-[11px] font-semibold px-3 py-1.5 rounded-lg bg-amber-500 text-white hover:bg-amber-500 transition-colors">Save</button>
-      <button onclick="document.getElementById('api-key-banner').style.display='none'" class="text-amber-400 hover:text-amber-600 text-lg leading-none">&times;</button>
+      <button onclick="document.getElementById('api-key-banner').style.display='none'" aria-label="Dismiss API key banner" class="text-amber-400 hover:text-amber-600 text-lg leading-none">&times;</button>
     </div>
   </div>
 
@@ -11852,6 +11852,10 @@ async function refreshAll(){
     status.textContent='Fetching news...';
     const [newsRes]=await Promise.allSettled([fetchFHNews()]);
     if(newsRes.status==='fulfilled'){ results.news=newsRes.value; ok++; }
+  }else{
+    // Show helpful hint on Finnhub-dependent cards when no API key
+    const noKeyHtml='<span class="text-[11px] text-gray-500 italic">Add API key</span>';
+    ['S&P 500','DOW 30','NASDAQ','RUSSELL 2000','NIKKEI 225','NIFTY 50','SHANGHAI (CSI)'].forEach(k=>updateCard(k,noKeyHtml));
   }
 
   const total=Object.keys(FH_QUOTES).length+12; // +crypto+fg+dxy+usdInr+gold+oil+news+yahoo30d×3
