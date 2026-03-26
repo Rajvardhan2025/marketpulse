@@ -3,7 +3,66 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>IndexFusion — Dashboard</title>
+<title>IndexFusion — Real-Time Market Dashboard | Stocks, Crypto, Macro, Portfolio Tracker</title>
+<meta name="description" content="Free real-time financial dashboard — US & India stocks, crypto, treasury yields, VIX, portfolio tracking, investment journal, stock chat with friends, and prediction markets. All in one tab.">
+<meta name="keywords" content="stock market dashboard, real-time stocks, portfolio tracker, investment journal, crypto dashboard, treasury yields, VIX, NIFTY, S&P 500, market signals, IndexFusion, free stock tracker, macro dashboard, prediction markets, Polymarket">
+<meta name="author" content="Saurav Behera">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://indexfusion.org/">
+
+<!-- Open Graph / Facebook -->
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://indexfusion.org/">
+<meta property="og:title" content="IndexFusion — Your Investing Brain, In One Tab">
+<meta property="og:description" content="Real-time markets, portfolio tracking, investment journal, and stock chat with friends. All in a single HTML file. No build tools. No backend. Just open it.">
+<meta property="og:image" content="https://indexfusion.org/index-fusion.png">
+<meta property="og:image:width" content="1613">
+<meta property="og:image:height" content="958">
+<meta property="og:site_name" content="IndexFusion">
+
+<!-- Twitter Card -->
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="IndexFusion — Your Investing Brain, In One Tab">
+<meta name="twitter:description" content="Real-time markets, portfolio tracking, investment journal, and stock chat with friends. All in a single HTML file.">
+<meta name="twitter:image" content="https://indexfusion.org/index-fusion.png">
+
+<!-- Structured Data — WebApplication -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "IndexFusion",
+  "url": "https://indexfusion.org",
+  "description": "Free real-time financial dashboard with US & India stocks, crypto, treasury yields, portfolio tracking, investment journal, stock chat, and prediction markets.",
+  "applicationCategory": "FinanceApplication",
+  "operatingSystem": "Any",
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  },
+  "author": {
+    "@type": "Person",
+    "name": "Saurav Behera",
+    "url": "https://github.com/sauravbehera"
+  },
+  "license": "https://opensource.org/licenses/MIT",
+  "screenshot": "https://indexfusion.org/index-fusion.png",
+  "featureList": [
+    "Real-time US & India stock quotes",
+    "Multiple portfolio tracking with P&L",
+    "Investment journal with sentiment tags",
+    "Per-stock chat with investing circle",
+    "Crypto prices and Fear & Greed Index",
+    "US Treasury yield curve",
+    "Signal Matrix with macro regime detection",
+    "Polymarket prediction markets",
+    "Pre-market and after-hours prices",
+    "Earnings history accumulator"
+  ]
+}
+</script>
+
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230c1222'/%3E%3Cpath d='M14 46h36' stroke='%239ca3af' stroke-width='4' stroke-linecap='round'/%3E%3Cpath d='M18 40l10-11 8 7 12-15' fill='none' stroke='%233b82f6' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M44 21h8v8' fill='none' stroke='%2334d399' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <script defer src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
 <script defer src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
