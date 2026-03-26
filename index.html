@@ -221,6 +221,10 @@ table{table-layout:fixed}
 
 <!-- ====== SIDEBAR ====== -->
 <div id="sidebar-overlay" class="fixed inset-0 bg-black/50 z-40 hidden lg:hidden" onclick="toggleSidebar()"></div>
+<!-- Fixed mobile menu FAB — always visible on scroll -->
+<button id="mobile-menu-fab" onclick="toggleSidebar()" aria-label="Open menu" class="fixed bottom-5 left-4 z-40 lg:hidden w-11 h-11 rounded-full bg-blue-600 shadow-lg shadow-blue-600/30 flex items-center justify-center text-white active:scale-95 transition-transform">
+  <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+</button>
 <aside id="sidebar" class="w-[230px] bg-[#0c1222] border-r border-slate-800/80 flex flex-col fixed top-0 bottom-0 left-0 z-50 -translate-x-full lg:translate-x-0 transition-transform duration-200">
   <!-- Logo -->
   <div class="flex items-center gap-2.5 px-5 py-4 border-b border-slate-800/60">
@@ -9323,10 +9327,12 @@ EUROTEXIND,EUROTEX INDUSTRIES LTD
 function toggleSidebar(){
   const sb=document.getElementById('sidebar');
   const ov=document.getElementById('sidebar-overlay');
+  const fab=document.getElementById('mobile-menu-fab');
   const open=sb.classList.contains('-translate-x-full');
   sb.classList.toggle('-translate-x-full',!open);
   sb.classList.toggle('translate-x-0',open);
   ov.classList.toggle('hidden',!open);
+  if(fab) fab.classList.toggle('hidden',open);
 }
 
 // ========== SIDEBAR NAV ==========
