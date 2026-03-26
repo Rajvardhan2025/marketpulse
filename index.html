@@ -438,6 +438,7 @@ table{table-layout:fixed}
             <span id="sd-market-badge" class="text-[9px] font-bold px-1.5 py-0.5 rounded"></span>
           </div>
           <div id="sd-price" class="text-xl font-bold text-gray-100 mt-1"></div>
+          <div id="sd-extended-hours" class="hidden mt-0.5"></div>
           <div id="sd-fundamentals" class="flex items-center gap-3 mt-1 hidden">
             <span id="sd-pe" class="text-[10px] font-mono text-gray-400"></span>
             <span id="sd-mcap" class="text-[10px] font-mono text-gray-400"></span>
@@ -598,10 +599,10 @@ table{table-layout:fixed}
         <h2 class="sec-heading text-xs font-semibold text-gray-300 tracking-wider uppercase">US equity indices</h2>
       </div>
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-        <div class="metric-card rounded-xl p-4"><div class="text-[10px] font-semibold text-gray-400 tracking-wide font-mono mb-1">S&P 500</div><div class="text-xl font-bold text-gray-500">—</div></div>
-        <div class="metric-card rounded-xl p-4"><div class="text-[10px] font-semibold text-gray-400 tracking-wide font-mono mb-1">DOW 30</div><div class="text-xl font-bold text-gray-500">—</div></div>
-        <div class="metric-card rounded-xl p-4"><div class="text-[10px] font-semibold text-gray-400 tracking-wide font-mono mb-1">NASDAQ</div><div class="text-xl font-bold text-gray-500">—</div></div>
-        <div class="metric-card rounded-xl p-4"><div class="text-[10px] font-semibold text-gray-400 tracking-wide font-mono mb-1">RUSSELL 2000</div><div class="text-xl font-bold text-gray-500">—</div></div>
+        <div class="metric-card rounded-xl p-4"><div class="text-[10px] font-semibold text-gray-400 tracking-wide font-mono mb-1">S&P 500</div><div class="text-xl font-bold text-gray-500">—</div><div id="ext-sp500" class="hidden mt-1"></div></div>
+        <div class="metric-card rounded-xl p-4"><div class="text-[10px] font-semibold text-gray-400 tracking-wide font-mono mb-1">DOW 30</div><div class="text-xl font-bold text-gray-500">—</div><div id="ext-dow" class="hidden mt-1"></div></div>
+        <div class="metric-card rounded-xl p-4"><div class="text-[10px] font-semibold text-gray-400 tracking-wide font-mono mb-1">NASDAQ</div><div class="text-xl font-bold text-gray-500">—</div><div id="ext-nasdaq" class="hidden mt-1"></div></div>
+        <div class="metric-card rounded-xl p-4"><div class="text-[10px] font-semibold text-gray-400 tracking-wide font-mono mb-1">RUSSELL 2000</div><div class="text-xl font-bold text-gray-500">—</div><div id="ext-russell" class="hidden mt-1"></div></div>
       </div>
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-3 mt-3">
         <div class="panel-card rounded-xl p-4 sm:p-5">
@@ -10195,7 +10196,18 @@ async function fetchStockFundamentals(symbol){
         console.warn('[IF] Earnings sync read failed:',e.message);
       }
     }
-    return {pe, marketCap:mcapRaw, earnings};
+    // Extract pre-market / after-hours data from Yahoo price module
+    const preMarketPrice=price.preMarketPrice&&price.preMarketPrice.raw!=null?price.preMarketPrice.raw:null;
+    const preMarketChange=price.preMarketChange&&price.preMarketChange.raw!=null?price.preMarketChange.raw:null;
+    const preMarketChangePct=price.preMarketChangePercent&&price.preMarketChangePercent.raw!=null?(price.preMarketChangePercent.raw*100):null;
+    const postMarketPrice=price.postMarketPrice&&price.postMarketPrice.raw!=null?price.postMarketPrice.raw:null;
+    const postMarketChange=price.postMarketChange&&price.postMarketChange.raw!=null?price.postMarketChange.raw:null;
+    const postMarketChangePct=price.postMarketChangePercent&&price.postMarketChangePercent.raw!=null?(price.postMarketChangePercent.raw*100):null;
+    const extendedHours={};
+    if(preMarketPrice!=null) extendedHours.pre={price:preMarketPrice,change:preMarketChange,changePct:preMarketChangePct};
+    if(postMarketPrice!=null) extendedHours.post={price:postMarketPrice,change:postMarketChange,changePct:postMarketChangePct};
+
+    return {pe, marketCap:mcapRaw, earnings, extendedHours};
   }catch(e){
     console.warn('[IF] Fundamentals fetch failed for',symbol,e.message);
     return null;
@@ -11040,7 +11052,10 @@ function switchPortfolio(name){
 
 function reapplyCachedPrices(){
   const list=getWatchlist();
-  list.forEach(sym=>{ if(wlPriceCache[sym]) updateWatchlistCard(sym,wlPriceCache[sym]); });
+  list.forEach(sym=>{
+    if(wlPriceCache[sym]) updateWatchlistCard(sym,wlPriceCache[sym]);
+    if(_extHoursCache[sym]) updateWatchlistExtHours(sym,_extHoursCache[sym]);
+  });
   updatePortfolioSummary();
 }
 
@@ -11084,6 +11099,7 @@ function makeWatchlistCardHTML(sym){
       </button>
       <div class="text-[10px] font-semibold text-gray-400 tracking-wide font-mono mb-1 text-center">${safeSym}</div>
       <div class="text-xl font-bold text-gray-500 wl-value">\u2014</div>
+      <div class="wl-ext-hours hidden text-center mt-0.5"></div>
       ${hasHolding?`<div class="wl-holding mt-2 pt-2 border-t border-slate-700/40">
         <div class="flex justify-between text-[10px] text-gray-400 font-mono"><span>${holding.shares} shares @ ${getSymbolMarket(sym)==='INDIA'?'\u20B9':'$'}${holding.avgPrice.toFixed(2)}</span></div>
         <div class="flex justify-between items-baseline mt-1"><span class="text-[10px] text-gray-500 font-mono">Position</span><span class="text-xs font-bold text-gray-300 wl-position">\u2014</span></div>
@@ -13087,6 +13103,87 @@ async function fetchWatchlistQuotes(){
   }
 }
 
+// Extended hours price cache (pre-market / after-hours from Yahoo)
+const _extHoursCache={};
+async function fetchExtendedHoursForWatchlist(){
+  if(!PROXY_BASE) return;
+  const state=getMarketState('sp');
+  // Only fetch during pre-market, after-hours, or when market is closed (show most recent extended data)
+  if(state==='open') return;
+  const all=getWatchlist().filter(s=>getSymbolMarket(s)==='US'||(!_isLikelyIndianSymbol(s)&&!getSymbolMarket(s)));
+  if(!all.length) return;
+  // Batch — fetch fundamentals in groups of 3 (Yahoo quota-friendly)
+  for(let i=0;i<all.length;i+=3){
+    const batch=all.slice(i,i+3);
+    const settled=await Promise.allSettled(batch.map(sym=>fetchStockFundamentals(sym).then(f=>({sym,f}))));
+    settled.forEach(s=>{
+      if(s.status==='fulfilled'&&s.value.f&&s.value.f.extendedHours){
+        const sym=s.value.sym;
+        const ext=s.value.f.extendedHours;
+        _extHoursCache[sym]=ext;
+        updateWatchlistExtHours(sym,ext);
+      }
+    });
+    if(i+3<all.length) await new Promise(r=>setTimeout(r,500));
+  }
+}
+
+function updateWatchlistExtHours(sym,ext){
+  const card=document.getElementById('wl-'+sym);
+  if(!card) return;
+  const el=card.querySelector('.wl-ext-hours');
+  if(!el) return;
+  const state=getMarketState('sp');
+  const data=state==='pre-market'?ext.pre
+             :state==='after-hours'?ext.post
+             :(ext.pre||ext.post);
+  const label=state==='pre-market'?'Pre'
+             :state==='after-hours'?'AH'
+             :(ext.pre?'Pre':'AH');
+  if(!data||data.price==null){ el.classList.add('hidden'); return; }
+  const mkt=getSymbolMarket(sym);
+  const cur=mkt==='INDIA'?'\u20B9':'$';
+  const color=data.changePct!=null&&data.changePct<0?'text-red-400':'text-emerald-400';
+  const sign=data.changePct!=null&&data.changePct>=0?'+':'';
+  const pctStr=data.changePct!=null?`${sign}${data.changePct.toFixed(2)}%`:'';
+  const labelColor=state==='pre-market'?'text-amber-400':state==='after-hours'?'text-blue-400':'text-gray-500';
+  el.innerHTML=`<span class="text-[9px] font-mono ${labelColor}">${label}</span> <span class="text-xs font-semibold text-gray-300">${cur}${fmtNum(data.price)}</span> <span class="text-[9px] font-semibold ${color}">${pctStr}</span>`;
+  el.classList.remove('hidden');
+}
+
+// Fetch pre-market / after-hours data for US equity index cards (S&P 500, Dow, Nasdaq, Russell)
+async function fetchIndexExtendedHours(){
+  if(!PROXY_BASE) return;
+  const state=getMarketState('sp');
+  if(state==='open') return; // no extended hours during regular session
+  const indices=[
+    {sym:'SPY', elId:'ext-sp500'},
+    {sym:'DIA', elId:'ext-dow'},
+    {sym:'QQQ', elId:'ext-nasdaq'},
+    {sym:'IWM', elId:'ext-russell'}
+  ];
+  const settled=await Promise.allSettled(indices.map(idx=>fetchStockFundamentals(idx.sym).then(f=>({...idx,f}))));
+  settled.forEach(s=>{
+    if(s.status!=='fulfilled') return;
+    const {elId,f}=s.value;
+    const el=document.getElementById(elId);
+    if(!el||!f||!f.extendedHours) { if(el) el.classList.add('hidden'); return; }
+    const ext=state==='pre-market'?f.extendedHours.pre
+             :state==='after-hours'?f.extendedHours.post
+             :(f.extendedHours.pre||f.extendedHours.post);
+    const label=state==='pre-market'?'Pre-Market'
+               :state==='after-hours'?'After Hours'
+               :(f.extendedHours.pre?'Pre-Market':'After Hours');
+    if(!ext||ext.price==null){ el.classList.add('hidden'); return; }
+    const color=ext.changePct!=null&&ext.changePct<0?'text-red-400':'text-emerald-400';
+    const sign=ext.changePct!=null&&ext.changePct>=0?'+':'';
+    const pctStr=ext.changePct!=null?`${sign}${ext.changePct.toFixed(2)}%`:'';
+    const labelColor=state==='pre-market'?'text-amber-400':state==='after-hours'?'text-blue-400':'text-gray-500';
+    el.innerHTML=`<span class="text-[9px] font-mono ${labelColor}">${label}</span> <span class="text-sm font-semibold text-gray-300">$${fmtNum(ext.price)}</span> <span class="text-[10px] font-semibold ${color}">${pctStr}</span>`;
+    el.classList.remove('hidden');
+  });
+}
+
 // Render watchlist on page load
 renderWatchlist();
 
@@ -13327,11 +13424,13 @@ function openStockDetail(sym){
     priceEl.innerHTML='<span class="text-gray-500">\u2014</span>';
   }
 
-  // Reset fundamentals + earnings
+  // Reset fundamentals + earnings + extended hours
   const fundEl=document.getElementById('sd-fundamentals');
   if(fundEl) fundEl.classList.add('hidden');
   const earnSec=document.getElementById('sd-earnings-section');
   if(earnSec) earnSec.classList.add('hidden');
+  const extHrsEl=document.getElementById('sd-extended-hours');
+  if(extHrsEl) extHrsEl.classList.add('hidden');
 
   // Holdings
   const holdEl=document.getElementById('sd-holdings');
@@ -13440,6 +13539,33 @@ async function _fetchStockDetailData(sym){
       earnSection.classList.remove('hidden');
     }else if(earnSection){
       earnSection.classList.add('hidden');
+    }
+
+    // Render extended hours (pre-market / after-hours) price
+    const extEl=document.getElementById('sd-extended-hours');
+    if(extEl&&f.extendedHours){
+      const mkt=getSymbolMarket(sym);
+      const cur=mkt==='INDIA'?'\u20B9':'$';
+      const state=getMarketState(mkt==='INDIA'?'nifty':'sp');
+      // Show pre-market data during pre-market or closed hours, after-hours data during after-hours or closed
+      const ext=state==='pre-market'?f.extendedHours.pre
+               :state==='after-hours'?f.extendedHours.post
+               :(f.extendedHours.pre||f.extendedHours.post);
+      const label=state==='pre-market'?'Pre-Market'
+                 :state==='after-hours'?'After Hours'
+                 :(f.extendedHours.pre?'Pre-Market':'After Hours');
+      if(ext&&ext.price!=null){
+        const color=ext.changePct!=null&&ext.changePct<0?'text-red-400':'text-emerald-400';
+        const sign=ext.changePct!=null&&ext.changePct>=0?'+':'';
+        const chgStr=ext.changePct!=null?` <span class="${color} text-[10px] font-semibold">${sign}${ext.changePct.toFixed(2)}%</span>`:'';
+        const labelColor=state==='pre-market'?'text-amber-400':state==='after-hours'?'text-blue-400':'text-gray-400';
+        extEl.innerHTML=`<span class="text-[10px] font-mono ${labelColor} mr-1.5">${label}</span><span class="text-sm font-bold text-gray-200">${cur}${fmtNum(ext.price)}</span>${chgStr}`;
+        extEl.classList.remove('hidden');
+      }else{
+        extEl.classList.add('hidden');
+      }
+    }else if(document.getElementById('sd-extended-hours')){
+      document.getElementById('sd-extended-hours').classList.add('hidden');
     }
   }
 
@@ -13761,6 +13887,13 @@ function startChartAutoRefresh(){
       if(usLive){ jobs.push(fetchChartBg('sp','^GSPC')); jobs.push(fetchChartBg('nasdaq','^IXIC')); }
       if(inLive){ jobs.push(fetchChartBg('nifty','^NSEI')); }
       Promise.allSettled(jobs);
+      // During pre-market: refresh watchlist quotes + extended hours for live pre-market prices
+      if(usState==='pre-market'){
+        fetchExtendedHoursForWatchlist().catch(()=>{});
+        fetchIndexExtendedHours().catch(()=>{});
+      }
+      // Refresh watchlist quotes during any live session (already runs for open, now also pre-market)
+      fetchWatchlistQuotes().catch(()=>{});
     }
     updateMarketStateBadges();
     updateHeaderMarketStatus();
@@ -14052,8 +14185,13 @@ async function refreshAll(){
   // Stagger news start by 2s to avoid Finnhub rate limit burst (60 calls/min free tier)
   const wlQuoteWork=fetchWatchlistQuotes();
   const wlNewsWork=new Promise(r=>setTimeout(r,2000)).then(()=>fetchAllWatchlistNewsAndEvents());
+  // Extended hours (pre-market / after-hours) — fetch for watchlist + index cards during extended hours
+  const wlExtWork=wlQuoteWork.then(()=>fetchExtendedHoursForWatchlist());
+  const idxExtWork=fetchIndexExtendedHours();
   wlQuoteWork.catch(e=>console.warn('[SIGINT] watchlist quotes failed:',e.message));
   wlNewsWork.catch(e=>console.warn('[SIGINT] watchlist news failed:',e.message));
+  wlExtWork.catch(e=>console.warn('[SIGINT] extended hours fetch failed:',e.message));
+  idxExtWork.catch(e=>console.warn('[SIGINT] index extended hours failed:',e.message));
   yahooWork.catch(e=>console.warn('[SIGINT] background chart fetch failed:',e.message));
 
   // Status
