@@ -10388,6 +10388,56 @@ async function fetchVolatilityGauges(){
   return out;
 }
 
+// ========== GLOBAL BONDS (Japan, India, China 10Y yields via CORS proxy) ==========
+async function fetchGlobalBonds(){
+  if(!PROXY_BASE) return null;
+  try{
+    const res=await fetchT(PROXY_BASE+'/bonds',10000);
+    if(!res.ok) throw new Error('bonds proxy returned '+res.status);
+    const json=await res.json();
+    // CNBC JSON format: { FormattedQuoteResult: { FormattedQuote: [...] } }
+    const quotes=json?.FormattedQuoteResult?.FormattedQuote;
+    if(!quotes||!Array.isArray(quotes)) return null;
+    const out={};
+    quotes.forEach(q=>{
+      const sym=(q.symbol||'').toUpperCase();
+      const yld=parseFloat(q.last);
+      const chg=parseFloat(q.change);
+      const chgPct=parseFloat((q.change_pct||'').replace('%',''));
+      if(isNaN(yld)) return;
+      if(sym.startsWith('JP10Y')) out.jp={yield:yld,change:isNaN(chg)?null:chg,changePct:isNaN(chgPct)?null:chgPct,name:q.name||'Japan 10Y'};
+      else if(sym.startsWith('IN10Y')) out.in={yield:yld,change:isNaN(chg)?null:chg,changePct:isNaN(chgPct)?null:chgPct,name:q.name||'India 10Y'};
+      else if(sym.startsWith('CN10Y')) out.cn={yield:yld,change:isNaN(chg)?null:chg,changePct:isNaN(chgPct)?null:chgPct,name:q.name||'China 10Y'};
+    });
+    return out;
+  }catch(e){
+    console.warn('[SIGINT] Global bonds fetch failed:',e.message);
+    return null;
+  }
+}
+
+function updateGlobalBondsUI(bonds){
+  if(!bonds) return;
+  const map=[
+    {key:'jp',label:'JGB 10-YEAR'},
+    {key:'in',label:'INDIA 10Y BOND'},
+    {key:'cn',label:'CHINA 10Y BOND'}
+  ];
+  map.forEach(({key,label})=>{
+    const b=bonds[key];
+    if(!b) return;
+    const yldStr=b.yield.toFixed(2)+'%';
+    const chgHtml=b.changePct!=null?' '+pctBadge(b.changePct):'';
+    const color=b.changePct!=null&&b.changePct<0?'text-red-400':'text-gray-100';
+    updateCard(label,yldStr+chgHtml,{color});
+    // Update sub text with change context
+    if(b.change!=null){
+      const dir=b.change>=0?'Up':'Down';
+      updateSub(label,dir+' '+Math.abs(b.change).toFixed(3)+' today');
+    }
+  });
+}
+
 function _vixLevel(val,thresholds){
   // thresholds: [low,mod,elevated] — anything above elevated is extreme
   if(val<thresholds[0]) return {label:'LOW',bg:'bg-emerald-900/30',text:'text-emerald-400',bar:'bg-emerald-400',valColor:'text-emerald-500'};
@@ -14032,8 +14082,8 @@ async function refreshAll(){
     fetchChartDirect('nifty','^NSEI')
   ]);
 
-  const [cryptoRes,fgRes,dxyRes,yieldRes,volRes]=await Promise.allSettled([
-    fetchCrypto(),fetchFearGreed(),fetchDXY(),fetchTreasuryYields(),fetchVolatilityGauges()
+  const [cryptoRes,fgRes,dxyRes,yieldRes,volRes,bondsRes]=await Promise.allSettled([
+    fetchCrypto(),fetchFearGreed(),fetchDXY(),fetchTreasuryYields(),fetchVolatilityGauges(),fetchGlobalBonds()
   ]);
   if(cryptoRes.status==='fulfilled'){ results.crypto=cryptoRes.value; ok++; }
   if(fgRes.status==='fulfilled'){ results.fearGreed=fgRes.value; ok++; }
@@ -14042,6 +14092,7 @@ async function refreshAll(){
   else console.warn('[SIGINT] Treasury yields failed:',yieldRes.reason?.message);
   if(volRes.status==='fulfilled'){ results.vol=volRes.value; ok++; }
   else console.warn('[SIGINT] Volatility gauges failed:',volRes.reason?.message);
+  if(bondsRes.status==='fulfilled'&&bondsRes.value){ results.bonds=bondsRes.value; ok++; }
 
   // Phase 2: Finnhub APIs (requires API key)
   if(FINNHUB_KEY){
@@ -14171,6 +14222,9 @@ async function refreshAll(){
     const c=results.shanghai.changePct<0?'text-red-500':'text-gray-100';
     updateCard('SHANGHAI COMP.',fmtNum(results.shanghai.price)+' '+pctBadge(results.shanghai.changePct),{color:c});
   }
+
+  // Global bond yields (Japan, India, China 10Y)
+  if(results.bonds) updateGlobalBondsUI(results.bonds);
 
   // Signal matrix (computed from all collected data)
   updateSignalMatrix(results);
