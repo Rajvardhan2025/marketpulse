@@ -32,7 +32,7 @@
 
 Most retail investors live across **10 browser tabs** — Yahoo Finance for quotes, TradingView for charts, Twitter for sentiment, Google for news, a spreadsheet for tracking, WhatsApp for discussing trades with friends.
 
-**IndexFusion collapses all of that into one dark-mode dashboard.**
+**IndexFusion collapses all of that into one dashboard.**
 
 Live macro data. Multiple portfolio tracking. An investment journal that remembers what you were thinking. Real-time stock chat with your investing friends. Prediction markets. Earnings history that grows over time. Pre-market quotes before the bell.
 
