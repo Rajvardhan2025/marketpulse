@@ -10256,20 +10256,22 @@ async function fetchWti(){
 }
 
 // ========== VOLATILITY GAUGES (live) ==========
-// Throttle Deribit calls — 5s gap between requests
-let _deribitLastCall=0;
+// BTC 30-day realized volatility from CoinGecko (no API key, no proxy)
 async function fetchBtcDvol(){
-  const now=Date.now(), wait=_deribitLastCall+5000-now;
-  if(wait>0) await new Promise(r=>setTimeout(r,wait));
-  _deribitLastCall=Date.now();
-  // Deribit public API — route through Worker proxy (Deribit blocks browser CORS)
-  const url=PROXY_BASE?PROXY_BASE+'/deribit?index_name=btc_dvol':'https://deribit.com/api/v2/public/get_index_price?index_name=btc_dvol';
-  const res=await fetchT(url,8000);
+  const res=await fetchT('https://api.coingecko.com/api/v3/coins/bitcoin/market_chart?vs_currency=usd&days=30&interval=daily',10000);
   if(!res.ok) throw new Error('HTTP '+res.status);
   const json=await res.json();
-  const price=json&&json.result&&json.result.index_price;
-  if(typeof price!=='number') throw new Error('No DVOL data');
-  return {price, changePct:0};
+  const prices=json&&json.prices;
+  if(!prices||prices.length<3) throw new Error('Not enough price data');
+  // Calculate annualized realized volatility from daily log returns
+  const logReturns=[];
+  for(let i=1;i<prices.length;i++){
+    logReturns.push(Math.log(prices[i][1]/prices[i-1][1]));
+  }
+  const mean=logReturns.reduce((s,v)=>s+v,0)/logReturns.length;
+  const variance=logReturns.reduce((s,v)=>s+(v-mean)*(v-mean),0)/(logReturns.length-1);
+  const vol=Math.sqrt(variance)*Math.sqrt(365)*100; // annualized %
+  return {price:vol, changePct:0};
 }
 
 async function fetchVolatilityGauges(){
@@ -10332,20 +10334,20 @@ function updateVolatilityUI(volData){
     _vixFailCard('INDIA VIX','Yahoo Finance');
   }
 
-  // BTC Volatility (Deribit DVOL)
+  // BTC Volatility (30-day realized)
   if(volData.btcVol){
     const v=volData.btcVol;
     const lv=_vixLevel(v.price,[40,60,80]);
     const chgHtml=v.changePct?(' '+pctBadge(v.changePct)):'';
     updateCard('BTC VOLATILITY (BVIV)',v.price.toFixed(1)+chgHtml,{color:lv.valColor});
-    updateSub('BTC VOLATILITY (BVIV)','Deribit DVOL index');
+    updateSub('BTC VOLATILITY (BVIV)','30-day realized vol');
     const card=cardMap['BTC VOLATILITY (BVIV)'];
     if(card){
       const bar=card.querySelector('[style*="width"]');
       if(bar){bar.style.width=Math.min(v.price/150*100,100).toFixed(0)+'%';bar.className='h-full rounded-full '+lv.bar;}
     }
   } else {
-    _vixFailCard('BTC VOLATILITY (BVIV)','Deribit');
+    _vixFailCard('BTC VOLATILITY (BVIV)','CoinGecko');
   }
 
   // Update section header badge
@@ -10512,7 +10514,7 @@ function updateSignalMatrix(results){
     else if(v<80){bias=_sigBadge('Elevated','bearish');impl='Crypto vol rising — uncertainty';score-=0.5;}
     else{bias=_sigBadge('Extreme','bearish');impl='Crypto in turmoil — capitulation zone';score-=1;}
     count++;
-    addRow('BTC Volatility (DVOL)',v.toFixed(1),bias,impl);
+    addRow('BTC Volatility (30D)',v.toFixed(1),bias,impl);
   }
 
   // Render rows (or "no data" message)
