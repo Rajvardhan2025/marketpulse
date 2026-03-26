@@ -13295,12 +13295,27 @@ async function fetchExtendedHoursForWatchlist(){
   }
 }
 
+function hideAllExtendedHours(){
+  // Hide all watchlist card extended hours labels
+  document.querySelectorAll('.wl-ext-hours').forEach(el=>el.classList.add('hidden'));
+  // Hide index card extended hours labels
+  ['ext-sp500','ext-dow','ext-nasdaq','ext-russell'].forEach(id=>{
+    const el=document.getElementById(id);
+    if(el) el.classList.add('hidden');
+  });
+  // Hide stock detail popup extended hours
+  const sdExt=document.getElementById('sd-extended-hours');
+  if(sdExt) sdExt.classList.add('hidden');
+}
+
 function updateWatchlistExtHours(sym,ext){
   const card=document.getElementById('wl-'+sym);
   if(!card) return;
   const el=card.querySelector('.wl-ext-hours');
   if(!el) return;
   const state=getMarketState('sp');
+  // Hide during regular market hours — live prices are showing
+  if(state==='open'){ el.classList.add('hidden'); return; }
   const data=state==='pre-market'?ext.pre
              :state==='after-hours'?ext.post
              :(ext.pre||ext.post);
@@ -13714,6 +13729,9 @@ async function _fetchStockDetailData(sym){
       const mkt=getSymbolMarket(sym);
       const cur=mkt==='INDIA'?'\u20B9':'$';
       const state=getMarketState(mkt==='INDIA'?'nifty':'sp');
+      // Hide during regular market hours — live prices are showing
+      if(state==='open'){ extEl.classList.add('hidden'); }
+      else{
       // Show pre-market data during pre-market or closed hours, after-hours data during after-hours or closed
       const ext=state==='pre-market'?f.extendedHours.pre
                :state==='after-hours'?f.extendedHours.post
@@ -13731,6 +13749,7 @@ async function _fetchStockDetailData(sym){
       }else{
         extEl.classList.add('hidden');
       }
+      } // end else (not open)
     }else if(document.getElementById('sd-extended-hours')){
       document.getElementById('sd-extended-hours').classList.add('hidden');
     }
@@ -14059,6 +14078,8 @@ function startChartAutoRefresh(){
         fetchExtendedHoursForWatchlist().catch(()=>{});
         fetchIndexExtendedHours().catch(()=>{});
       }
+      // Market is open — hide stale pre-market/after-hours labels
+      if(usState==='open') hideAllExtendedHours();
       // Refresh watchlist quotes during any live session (already runs for open, now also pre-market)
       fetchWatchlistQuotes().catch(()=>{});
     }
@@ -14357,6 +14378,8 @@ async function refreshAll(){
   const wlQuoteWork=fetchWatchlistQuotes();
   const wlNewsWork=new Promise(r=>setTimeout(r,2000)).then(()=>fetchAllWatchlistNewsAndEvents());
   // Extended hours (pre-market / after-hours) — fetch for watchlist + index cards during extended hours
+  // When market is open, hide any stale pre-market labels instead of fetching
+  if(getMarketState('sp')==='open') hideAllExtendedHours();
   const wlExtWork=wlQuoteWork.then(()=>fetchExtendedHoursForWatchlist());
   const idxExtWork=fetchIndexExtendedHours();
   wlQuoteWork.catch(e=>console.warn('[SIGINT] watchlist quotes failed:',e.message));
