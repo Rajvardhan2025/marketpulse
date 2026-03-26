@@ -1,225 +1,52 @@
-<p align="center">
-  <img src="index-fusion.png" alt="IndexFusion Dashboard" width="100%"/>
-</p>
+# IndexFusion
 
-<h1 align="center">IndexFusion</h1>
+https://indexfusion.org/
 
-<p align="center">
-  <strong>Your investing brain, in one tab.</strong>
-  <br/>
-  Real-time markets. Portfolio tracking. Investment journal. Stock chat with friends.
-  <br/>
-  All in a single HTML file. No build tools. No backend. Just open it.
-</p>
+**A real-time financial intelligence dashboard that puts institutional-grade market data on your screen — for free.**
 
-<p align="center">
-  <a href="https://indexfusion.org">indexfusion.org</a>&nbsp;&nbsp;&bull;&nbsp;&nbsp;
-  <a href="https://github.com/sauravbehera/marketpulse">GitHub</a>&nbsp;&nbsp;&bull;&nbsp;&nbsp;
-  <a href="#quick-start">Get Started in 30 Seconds</a>
-</p>
+No build tools. No backend. One HTML file. Open it in a browser and you have live macro data, portfolio tracking, investment journaling, and social stock discussions — all synced across devices via Firebase.
 
-<p align="center">
-  <img src="https://img.shields.io/badge/build-none_needed-brightgreen?style=flat-square" alt="No Build" />
-  <img src="https://img.shields.io/badge/dependencies-0-blue?style=flat-square" alt="Zero Dependencies" />
-  <img src="https://img.shields.io/badge/file-1_HTML-orange?style=flat-square" alt="Single File" />
-  <img src="https://img.shields.io/badge/cost-free-success?style=flat-square" alt="Free" />
-  <img src="https://img.shields.io/badge/license-MIT-lightgrey?style=flat-square" alt="MIT License" />
-</p>
+![IndexFusion Dashboard](index-fusion.png)
 
 ---
 
-## Why IndexFusion!
+## Why IndexFusion?
 
-Most retail investors live across **10 browser tabs** — Yahoo Finance for quotes, TradingView for charts, Twitter for sentiment, Google for news, a spreadsheet for tracking, WhatsApp for discussing trades with friends.
+Most retail investors piece together their market view from 5-10 tabs — Yahoo Finance for quotes, TradingView for charts, Twitter for sentiment, Google for news, and a spreadsheet for tracking. IndexFusion collapses all of that into one dark-mode dashboard that loads instantly and stays current.
 
-**IndexFusion collapses all of that into one dark-mode dashboard.**
+### What you can do with it
 
-Live macro data. Multiple portfolio tracking. An investment journal that remembers what you were thinking. Real-time stock chat with your investing friends. Prediction markets. Earnings history that grows over time. Pre-market quotes before the bell.
+**See the macro picture in one glance.** Fed rates, treasury yields, equity indices, crypto, commodities, volatility, and forex — all updating live. The Signal Matrix scores 10 macro indicators and tells you whether the market is in RISK-ON, NEUTRAL, or RISK-OFF regime. You don't need to be a macro strategist to benefit — the signals do the interpretation for you.
 
-And the whole thing is **one HTML file**. No webpack. No npm. No framework. Download it, open it, and you're running institutional-grade market intelligence.
+**Track your portfolio across US and Indian markets.** Add stocks to your watchlist, record your holdings (shares + cost basis), and see real-time P&L. Create multiple portfolios for different strategies. Everything syncs to the cloud — check your portfolio on your laptop, then pick up on your phone.
 
----
+**Build conviction with an investment journal.** Hover over any card — any metric, any signal, any stock — and jot down what you're thinking. Tag it, mark your sentiment (bullish/bearish/neutral), and move on. Over time, your journal becomes a record of your decision-making. When a stock moves, you can see exactly what you thought three months ago and learn from it.
 
-## What Makes This Different
+**Discuss stocks with your circle.** Add friends, start per-stock discussions, and see who's thinking what about the stocks you both follow. Real-time chat, persistent history, notification bell when someone messages you.
 
-```
-┌──────────────────────────────────────────────────────────────────┐
-│                                                                  │
-│   Yahoo Finance    →  Quotes + Charts                            │
-│   TradingView      →  Technical Analysis                         │
-│   Twitter/X        →  Sentiment & Discussion    ═══╗             │
-│   Google News      →  Company News                 ║             │
-│   Google Sheets    →  Portfolio Tracking            ║             │
-│   WhatsApp         →  Stock Discussions             ╠══► ONE TAB │
-│   Polymarket       →  Prediction Markets            ║             │
-│   FRED / Treasury  →  Macro Data                    ║             │
-│   Your Notebook    →  Investment Thesis           ═══╝             │
-│                                                                  │
-└──────────────────────────────────────────────────────────────────┘
-```
+**Track Stock details like earnings beats and misses over time.** See which quarters a company beat or missed analyst estimates. Yahoo Finance only shows 4 quarters — IndexFusion syncs earnings data to Firebase so it accumulates over time. After a year, you'll have 8+ quarters of earnings history for every stock you've ever looked at.
 
 ---
 
-## Features at a Glance
+## Features
 
-| | Feature | What It Does |
-|---|---|---|
-| **1** | [My Investing Circle](#-my-investing-circle) | Find friends, build your investing circle, discuss stocks together |
-| **2** | [Per-Stock Chat](#-per-stock-chat) | 1:1 real-time chat about any stock with circle members |
-| **3** | [Investment Journal](#-investment-journal) | Capture your thesis on any metric, stock, or signal with sentiment tags |
-| **4** | [Multiple Portfolios](#-portfolio--watchlist) | Create portfolios, track holdings, see live P&L across US + India |
-| **5** | [Watchlist News & Events](#-watchlist-news--earnings) | Fresh news + upcoming earnings for YOUR stocks, not generic headlines |
-| **6** | [Polymarket & Predictions](#-polymarket--predictions) | Live prediction market odds sorted by volume |
-| **7** | [Signal Matrix](#-signal-matrix) | 10 macro signals scored in real-time: RISK-ON / NEUTRAL / RISK-OFF |
-| **8** | [Live Market Data](#-live-market-data) | Equities, crypto, forex, bonds, commodities, VIX — all updating |
-| **9** | [Pre-Market & After-Hours](#-pre-market--after-hours) | Extended hours prices on watchlist cards and index cards |
-| **10** | [Earnings Accumulator](#-earnings-accumulator) | Earnings data syncs to Firebase and grows over time — beyond Yahoo's 4Q limit |
+### Market Data (Live)
 
----
+| Category | What you get | Source |
+|----------|-------------|--------|
+| **US Equities** | S&P 500, Dow, Nasdaq, Russell 2000 — live quotes + intraday charts | Finnhub / Yahoo |
+| **India Equities** | NIFTY 50 + 6,000+ NSE/BSE stocks with search, charts, and news | Yahoo / Screener.in |
+| **Global Indices** | Nikkei 225, Shanghai Composite | Finnhub |
+| **Crypto** | Bitcoin, Ethereum — price + 24h change + Fear & Greed Index | CoinGecko / Alternative.me |
+| **Commodities** | Gold (XAU/USD), Crude Oil (WTI) | Finnhub forex |
+| **Treasury Yields** | 2Y, 10Y, 20Y, 30Y yields + interactive yield curve chart | treasury.gov |
+| **Forex** | USD/INR, DXY (Dollar Index — computed from real exchange rates) | Frankfurter API |
+| **Volatility** | CBOE VIX, India VIX, BTC Volatility (DVOL) | Yahoo / Deribit |
+| **Fed Policy** | Current rate, CPI, PCE, PPI | Dashboard reference |
 
-## The Social Layer
+### Signal Matrix
 
-### <img width="20" src="https://api.iconify.design/mdi:account-group.svg?color=%2334d399" /> My Investing Circle
-
-Investing is better with people you trust. IndexFusion has a lightweight social graph built on Firebase:
-
-**Find friends** — Search by name. Send an invitation. They get a real-time notification bell (no page refresh needed). One click to accept.
-
-**Build your circle** — Your circle is your inner ring. The people whose stock opinions you actually care about. Not Twitter randos — your friends, your colleagues, the people who text you "are you seeing NVDA right now?"
-
-**It's simple:**
-```
-  You                                        Your Friend
-  ────                                       ───────────
-  Search → "Priya"                           🔔 Bell lights up
-  Click [Invite]                             Sees: "Saurav wants to connect"
-  Toast: "Invitation sent"                   Clicks [Accept]
-                                             ↓
-  Your Circle: [Priya ✓]                     Their Circle: [Saurav ✓]
-```
-
-Everything syncs in real-time via Firestore. No refresh. No polling. It just works.
-
-### <img width="20" src="https://api.iconify.design/mdi:chat.svg?color=%2360a5fa" /> Per-Stock Chat
-
-This is where it gets good.
-
-Click any stock in your watchlist. The detail popup opens — price, PE, earnings, news. And at the bottom: **a chat section scoped to that stock.**
-
-Pick a friend from your circle. Start discussing. Every message is attached to that stock symbol, forever. Come back in 3 months and the conversation is still there — *"remember when we were debating AAPL at $180?"*
-
-```
-  ┌─────────────────────────────────────────────┐
-  │  AAPL — Stock Detail                        │
-  │  $213.45  ▲ +1.32%                          │
-  │  PE: 33.2  |  MCap: $3.28T                  │
-  ├─────────────────────────────────────────────┤
-  │  📰 Recent News                              │
-  │  📊 Earnings History (6 quarters)            │
-  ├─────────────────────────────────────────────┤
-  │  💬 Chat: Priya | Raj                        │
-  │  ┌─────────────────────────────────────┐    │
-  │  │ Priya: PE is stretched but the AI   │    │
-  │  │        revenue story is real         │    │
-  │  │ You:   Agreed. Adding on any dip    │    │
-  │  │        below $200                    │    │
-  │  │ Priya: Services margins are the     │    │
-  │  │        hidden gem nobody talks about │    │
-  │  └─────────────────────────────────────┘    │
-  │  [Type a message...]            [Send]      │
-  └─────────────────────────────────────────────┘
-```
-
-Add a new friend to the conversation later? They see the full history. No messages lost.
-
----
-
-## The Thinking Layer
-
-### <img width="20" src="https://api.iconify.design/mdi:pencil.svg?color=%23fbbf24" /> Investment Journal
-
-Every card on the dashboard — every stock price, every macro signal, every news headline, every chart — has a tiny pencil icon. Click it. Write what you're thinking. Tag it. Mark your sentiment (bullish / bearish / neutral). Done.
-
-**Why this matters:** Three months from now, when that stock has moved 40%, you can go back and read exactly what you were thinking. Were you right? Were you wrong? *What did you miss?*
-
-This is how professional investors build edge — by creating a feedback loop on their own decision-making.
-
-```
-  ┌─────────────────────────────────────────────┐
-  │  📝 Journal Entry                            │
-  │                                              │
-  │  "VIX at 14 while yield curve steepens.      │
-  │   This is the setup for a melt-up. Adding    │
-  │   to QQQ position. Will cut if VIX > 22."   │
-  │                                              │
-  │  Sentiment: [🟢 Bullish]                     │
-  │  Tags: [macro] [volatility] [thesis]         │
-  │  Attached to: CBOE VIX card                  │
-  │  Date: March 26, 2026                        │
-  └─────────────────────────────────────────────┘
-```
-
-**Journal views:**
-- **Timeline** — everything in chronological order
-- **By Symbol** — filter to see all notes on a specific stock
-- **Search** — full-text search across all entries
-
-Syncs to Firebase. Write on your laptop, review on your phone.
-
----
-
-## The Portfolio Layer
-
-### <img width="20" src="https://api.iconify.design/mdi:briefcase.svg?color=%23a78bfa" /> Portfolio & Watchlist
-
-Create multiple portfolios for different strategies:
-
-```
-  ┌──────────────────────────────────────────────┐
-  │  [Long-Term]  [Swing Trades]  [India]  [+]   │
-  ├──────────────────────────────────────────────┤
-  │                                              │
-  │  AAPL     $213.45  ▲ +1.32%   10 shares     │
-  │           Cost: $1,890   Value: $2,134       │
-  │           P&L: +$244 (+12.9%)                │
-  │                                              │
-  │  GOOG     $178.20  ▼ -0.45%    5 shares     │
-  │           Cost: $850    Value: $891          │
-  │           P&L: +$41 (+4.8%)                  │
-  │                                              │
-  │  TCS.NS   ₹3,842   ▲ +0.78%   20 shares    │
-  │           Cost: ₹72,000  Value: ₹76,840     │
-  │           P&L: +₹4,840 (+6.7%)              │
-  │                                              │
-  ├──────────────────────────────────────────────┤
-  │  Total Value: $5,025  |  P&L: +$285 (+6.0%) │
-  └──────────────────────────────────────────────┘
-```
-
-- **US + India markets** — search 6,000+ NSE/BSE stocks by company name
-- **Per-stock holdings** — shares, average cost, real-time P&L
-- **Portfolio summary** — total value, total gain/loss
-- **Cloud sync** — sign in with Google, your portfolios follow you
-
----
-
-## The Intelligence Layer
-
-### <img width="20" src="https://api.iconify.design/mdi:newspaper.svg?color=%2338bdf8" /> Watchlist News & Earnings
-
-Not generic market news. **News for YOUR stocks.**
-
-IndexFusion fetches fresh articles for every symbol in your watchlist — Finnhub for US stocks, Google News for Indian stocks. Toggle between US and India with one click.
-
-**Upcoming earnings** are pulled automatically for your watchlist. See the date, quarter, EPS estimate, and revenue estimate — so you never get blindsided by an earnings report.
-
-### <img width="20" src="https://api.iconify.design/mdi:chart-timeline-variant.svg?color=%23f472b6" /> Polymarket & Predictions
-
-Live prediction market odds from Polymarket, sorted by 24-hour trading volume. See what the crowd thinks about elections, Fed decisions, geopolitical events — and trade accordingly.
-
-### <img width="20" src="https://api.iconify.design/mdi:pulse.svg?color=%2334d399" /> Signal Matrix
-
-10 macro indicators. Scored in real-time. One regime badge.
+10 macro indicators scored in real-time — each one tells you if it's bullish, bearish, or neutral:
 
 ```
   Signal                  Value     Bias        Implication
@@ -229,8 +56,8 @@ Live prediction market odds from Polymarket, sorted by 24-hour trading volume. S
   WTI Crude               $78.50    Neutral     Stable energy costs
   DXY                     104.3     Bearish     Strong dollar pressures EM
   Gold                    $2,340    Bullish     Flight to safety bid
-  BTC Fear & Greed        72        Greed       Risk appetite rising
-  S&P 500 Trend           +0.8%     Bullish     Trend intact
+  Bitcoin Momentum        +12.4%    Bullish     Risk appetite rising
+  S&P 500 Momentum        +8.2%    Bullish     Trend intact
   India VIX               12.8      Calm        Low domestic fear
   Global Equities         Mixed     Neutral     Divergent signals
   BTC Volatility          52.3      Elevated    Crypto uncertainty
@@ -238,104 +65,92 @@ Live prediction market odds from Polymarket, sorted by 24-hour trading volume. S
   REGIME: RISK-ON                   Score: 7/10
 ```
 
-You don't need to be a macro strategist. The signals do the interpretation. Glance at the badge: **RISK-ON** (green), **NEUTRAL** (amber), or **RISK-OFF** (red). That's your two-second macro read.
+The composite score gives you a single number: is this a market to lean into or pull back from?
 
-### <img width="20" src="https://api.iconify.design/mdi:chart-line.svg?color=%236366f1" /> Live Market Data
+### Portfolio & Watchlist
 
-| Category | What You Get |
-|---|---|
-| **US Equities** | S&P 500, Dow, Nasdaq, Russell 2000 — live quotes + 5-min intraday charts |
-| **India Equities** | NIFTY 50 + 6,000+ NSE/BSE stocks with search, charts, and news |
-| **Global Indices** | Nikkei 225, Shanghai Composite — live via Finnhub |
-| **Crypto** | Bitcoin, Ethereum — price, 24h change, Fear & Greed Index |
-| **Commodities** | Gold (XAU/USD), Crude Oil (WTI) |
-| **Treasury Yields** | 2Y, 10Y, 20Y, 30Y + interactive 11-point yield curve |
-| **Forex** | USD/INR, DXY (computed from real exchange rates) |
-| **Volatility** | CBOE VIX, India VIX, BTC Volatility (DVOL from Deribit) |
-| **Global Bonds** | Japan 10Y, India 10Y, China 10Y — live yields via CNBC |
-| **Fed Policy** | Current rate, CPI, PCE, PPI |
+- Multiple portfolios with custom names
+- Per-stock holdings tracking (shares, cost basis, current value, P&L)
+- Portfolio summary: total value, gain/loss, cash balance
+- US + India market toggle — search 6,000+ Indian stocks by company name
+- Real-time price updates with color-coded changes
 
-### <img width="20" src="https://api.iconify.design/mdi:weather-sunset-up.svg?color=%23fb923c" /> Pre-Market & After-Hours
+### Investment Journal
 
-Before the bell rings, IndexFusion shows pre-market prices on:
-- Every US stock in your watchlist
-- S&P 500, Dow, Nasdaq, Russell 2000 index cards
-- Stock detail popups
+- Click the pencil icon on *any* card to capture your thoughts
+- Tag entries, mark sentiment (bullish/bearish/neutral)
+- Three views: Timeline, By Symbol, By Tag
+- Full-text search across all notes
+- Synced to Firebase — your journal follows you across devices
 
-Color-coded: amber for pre-market, blue for after-hours. Auto-refreshes every 60 seconds during extended hours. When the market opens, it seamlessly switches to live quotes.
+### Charts
 
-### <img width="20" src="https://api.iconify.design/mdi:calendar-check.svg?color=%2334d399" /> Earnings Accumulator
+- **Yield Curve** — interactive 11-point curve from 1M to 30Y
+- **Intraday** — S&P 500, Nasdaq, Nifty 50 (5-minute candles, auto-refresh)
+- **Historical** — Nasdaq / S&P / Nifty overlaid with 8 timeframes (30D to 5Y), normalized % view
 
-Yahoo Finance shows 4 quarters of earnings history. IndexFusion syncs every quarter it sees to Firebase. After a year, you'll have **8+ quarters** for every stock you've ever looked at.
+### News & Predictions
 
-```
-  AAPL Earnings History
-  ─────────────────────────────────────────────
-  Q1 2026    EPS: $2.35 vs $2.18 est    BEAT ✓
-  Q4 2025    EPS: $2.10 vs $2.05 est    BEAT ✓
-  Q3 2025    EPS: $1.64 vs $1.60 est    BEAT ✓
-  Q2 2025    EPS: $1.40 vs $1.35 est    BEAT ✓
-  Q1 2025    EPS: $1.52 vs $1.50 est    BEAT ✓  ← Yahoo
-  Q4 2024    EPS: $2.18 vs $2.11 est    BEAT ✓  ← wouldn't
-  Q3 2024    EPS: $1.64 vs $1.60 est    BEAT ✓  ← show
-  Q2 2024    EPS: $1.40 vs $1.35 est    BEAT ✓  ← these
-  ─────────────────────────────────────────────
-```
+- **Company News** — Finnhub for US, Google News for India
+- **Global Macro News** — aggregated from multiple queries
+- **Polymarket** — live prediction market odds sorted by 24h volume
+- **Trump / Truth Social** — RSS feed
 
-It just grows. Automatically. Every time anyone on IndexFusion looks at a stock, the data gets richer for everyone.
+### Social — My Investing Circle
+
+- Search and invite friends on IndexFusion
+- Real-time notification bell with pending invite count
+- Per-stock 1:1 chat with circle members
+- Persistent chat history synced via Firestore
+
+### Earnings Tracker
+
+- PE ratio and market cap in stock detail popup
+- Last 4+ quarters: EPS actual vs estimate, beat/miss percentage
+- **Firebase sync** — earnings data accumulates over time beyond Yahoo's 4-quarter limit
+- Color-coded: green for beats, red for misses
 
 ---
 
 ## Architecture
 
-The whole thing is one HTML file. Here's how:
-
 ```
-                            IndexFusion
-  ┌───────────────────────────────────────────────────────┐
-  │                     index.html                         │
-  │                  (single file, ~600 KB)                │
-  │                                                        │
-  │   Tailwind CSS (CDN)  ·  Chart.js  ·  Vanilla JS      │
-  │                                                        │
-  │   ┌────────────┐  ┌────────────┐  ┌────────────────┐  │
-  │   │  Dashboard  │  │ Portfolio  │  │    Social       │  │
-  │   │  signals,   │  │ watchlist, │  │  circle, chat,  │  │
-  │   │  charts,    │  │ holdings,  │  │  notifications, │  │
-  │   │  news       │  │ P&L       │  │  journal         │  │
-  │   └──────┬──────┘  └──────┬────┘  └───────┬─────────┘  │
-  │          └────────────────┼───────────────┘            │
-  └───────────────────────────┼────────────────────────────┘
-                              │
-               ┌──────────────┼──────────────┐
-               │              │              │
-               ▼              ▼              ▼
-  ┌─────────────────┐  ┌───────────┐  ┌──────────────────┐
-  │  Direct APIs     │  │  Firebase  │  │  CORS Proxy      │
-  │  (no proxy)      │  │           │  │  (Cloudflare      │
-  │                  │  │  Auth     │  │   Worker)         │
-  │  · Finnhub       │  │  Firestore│  │                   │
-  │  · CoinGecko     │  │           │  │  · Yahoo Finance  │
-  │  · Alternative.me│  │  Realtime │  │  · Screener.in    │
-  │  · Frankfurter   │  │  Sync     │  │  · Google News    │
-  │  · treasury.gov  │  │           │  │  · Polymarket     │
-  └─────────────────┘  └───────────┘  │  · CNBC Bonds     │
-                                       │  · Deribit DVOL   │
-                                       │  · TruthSocial    │
-                                       └──────────────────┘
+                           IndexFusion
+  ┌──────────────────────────────────────────────────────┐
+  │                   index.html                          │
+  │              (single file, ~580 KB)                   │
+  │                                                       │
+  │   Tailwind CSS (CDN)  ·  Chart.js  ·  Vanilla JS     │
+  │                                                       │
+  │   ┌─────────────┐  ┌──────────────┐  ┌────────────┐  │
+  │   │  Dashboard   │  │  Portfolio   │  │  Journal    │  │
+  │   │  (macro,     │  │  (watchlist, │  │  (notes,    │  │
+  │   │   signals,   │  │   holdings,  │  │   tags,     │  │
+  │   │   charts)    │  │   P&L)       │  │   sentiment)│  │
+  │   └──────┬───────┘  └──────┬───────┘  └──────┬──────┘  │
+  │          │                 │                  │         │
+  │          └─────────────────┼──────────────────┘         │
+  │                            │                            │
+  └────────────────────────────┼────────────────────────────┘
+                               │
+                ┌──────────────┼──────────────┐
+                │              │              │
+                ▼              ▼              ▼
+  ┌──────────────────┐  ┌───────────┐  ┌──────────────────┐
+  │  Direct APIs      │  │  Firebase  │  │  CORS Proxy      │
+  │  (no proxy)       │  │           │  │  (Cloudflare      │
+  │                   │  │  Auth     │  │   Worker)         │
+  │  · Finnhub        │  │  Firestore│  │                   │
+  │  · CoinGecko      │  │  Offline  │  │  · Yahoo Finance  │
+  │  · Alternative.me │  │  Sync     │  │  · Screener.in    │
+  │  · Frankfurter    │  │           │  │  · Google News    │
+  │  · treasury.gov   │  │           │  │  · Polymarket     │
+  └──────────────────┘  └───────────┘  │  · TruthSocial    │
+                                        │  · Deribit         │
+                                        └──────────────────┘
 ```
 
-**Zero build step.** No webpack. No npm scripts. No compilation. Open `index.html` in a browser and everything works.
-
-| Layer | Technology |
-|---|---|
-| Frontend | Vanilla JavaScript — no frameworks |
-| Styling | Tailwind CSS via CDN |
-| Charts | Chart.js 4.4.1 |
-| Fonts | Inter (UI), JetBrains Mono (data) |
-| Auth & Sync | Firebase Auth + Cloud Firestore |
-| Proxy | Cloudflare Workers (TypeScript) |
-| Build tools | **None** |
+**Zero build step.** No webpack, no npm scripts, no compilation. Open `index.html` in a browser.
 
 ---
 
@@ -353,15 +168,17 @@ The dashboard loads immediately with crypto, forex, treasury yields, and news. N
 
 ### 2. Add a Finnhub API key (free)
 
-To unlock US equity quotes, company news, and earnings:
+To unlock US equity quotes, company news, and earnings dates:
 
 1. Register at [finnhub.io](https://finnhub.io/) — the free tier (60 calls/min) is plenty
 2. Copy your API key
-3. Paste it in **Settings** (sidebar)
+3. Paste it in the **Settings** section of the dashboard (sidebar > Settings)
+
+The key is stored in `localStorage` and optionally synced to Firebase.
 
 ### 3. Deploy the CORS proxy (optional but recommended)
 
-Some APIs block direct browser requests. The included Cloudflare Worker handles this:
+Some APIs (Yahoo Finance, Screener.in, Google News) block direct browser requests. The included Cloudflare Worker handles this.
 
 ```bash
 cd workers/cors-proxy
@@ -369,94 +186,36 @@ npm install
 npx wrangler deploy
 ```
 
-Paste the Worker URL in Settings > Proxy URL.
+This gives you a URL like `https://your-worker.workers.dev`. Paste it in Settings > Proxy URL.
 
-> **Without the proxy:** Charts, India stock data, PE/earnings, Polymarket, bond yields, and some news won't load. Everything else works fine.
+> **Without the proxy:** Portfolio charts, India stock data, PE/earnings, Polymarket, and some news feeds won't load. Everything else works fine.
 
 ### 4. Sign in with Google (optional)
 
 Click **Sign In** in the header to unlock:
 - Cloud sync of portfolios, journal, and settings across devices
 - My Investing Circle (friends + stock chat)
-- Earnings accumulation in Firebase
+- Earnings history accumulation in Firebase
 
 Firebase is pre-configured — just sign in and go.
 
 ---
 
-## How to Use It
-
-### Morning routine (2 minutes)
-
-1. Open IndexFusion
-2. **Signal Matrix** — check the regime badge. RISK-ON? RISK-OFF? That's your macro read.
-3. **Treasury Yields** — yield curve inverting? That's a recession signal.
-4. **VIX** — below 15 is calm. Above 25, markets are nervous.
-5. **Portfolio P&L** — how did overnight moves affect your holdings?
-6. **Watchlist News** — anything market-moving for your stocks?
-
-You now have the same market context institutional analysts spend an hour building.
-
-### Before buying or selling
-
-1. Click the stock to open the detail popup
-2. Check **PE ratio** and **market cap**
-3. Check **Earnings History** — beating or missing estimates?
-4. Read **Recent News** — catalysts or red flags?
-5. **Chat with your circle** — what does Priya think? What's Raj's take?
-6. Click the **pencil icon** and write your thesis: *why* you're buying, *what* would change your mind
-7. Come back in 3 months. Your journal entry is waiting. Did your thesis play out?
-
-### Weekly review (5 minutes)
-
-1. Go to **My Journal** and filter by this week
-2. Review your bullish/bearish calls — were you right?
-3. Check the **Signal Matrix** trend — is the macro environment shifting?
-
-This feedback loop is how you get better at investing.
-
----
-
 ## Data Sources
 
-All free. No premium APIs required.
+All data sources are free. No premium APIs required.
 
-| Source | Key? | What It Powers |
-|---|---|---|
-| [Finnhub](https://finnhub.io/) | Free key | US equity quotes, forex (gold, oil), company news, earnings |
-| [Yahoo Finance](https://finance.yahoo.com/) | None (via proxy) | Charts, PE ratio, market cap, earnings history, pre-market |
+| Source | Key? | What it powers |
+|--------|------|----------------|
+| [Finnhub](https://finnhub.io/) | Free key | US equity quotes, forex candles (gold, oil), company news, earnings calendar |
+| [Yahoo Finance](https://finance.yahoo.com/) | None (via proxy) | Intraday/daily charts, PE ratio, market cap, earnings history, India indices |
 | [CoinGecko](https://www.coingecko.com/) | None | Bitcoin & Ethereum prices |
 | [Alternative.me](https://alternative.me/crypto/fear-and-greed-index/) | None | Crypto Fear & Greed Index |
-| [Frankfurter](https://www.frankfurter.app/) | None | Exchange rates for DXY computation |
-| [treasury.gov](https://home.treasury.gov/) | None | US Treasury yield curve (11 maturities) |
-| [CNBC](https://www.cnbc.com/) | None (via proxy) | Japan, India, China 10Y bond yields |
-| [Screener.in](https://www.screener.in/) | None (via proxy) | Indian company search (6,000+ stocks) |
+| [Frankfurter](https://www.frankfurter.app/) | None | Exchange rates for DXY calculation |
+| [treasury.gov](https://home.treasury.gov/) | None | US Treasury yield curve data |
+| [Screener.in](https://www.screener.in/) | None (via proxy) | Indian company search & charts |
 | [Polymarket](https://polymarket.com/) | None (via proxy) | Prediction market odds |
 | [Deribit](https://www.deribit.com/) | None (via proxy) | BTC volatility index (DVOL) |
-
----
-
-## CORS Proxy
-
-The Cloudflare Worker at `workers/cors-proxy/` proxies APIs that block browser CORS requests.
-
-| Route | Upstream | Purpose |
-|---|---|---|
-| `/yahoo?symbol=X&type=quote` | Yahoo Finance v10 | PE, market cap, earnings, pre-market (crumb auth) |
-| `/yahoo?symbol=X&type=intraday` | Yahoo Finance v8 | 5-minute candle data |
-| `/yahoo?symbol=X&type=daily` | Yahoo Finance v8 | 5-day daily candles |
-| `/screener?action=search&q=X` | Screener.in | Indian company search |
-| `/screener?action=chart&id=X&days=5` | Screener.in | Indian stock price chart |
-| `/google-news?q=X&count=N` | Google News RSS | News articles (parsed to JSON) |
-| `/polymarket?limit=N` | Polymarket Gamma API | Prediction markets |
-| `/bonds` | CNBC | Japan, India, China 10Y yields (cached 5 min) |
-| `/deribit` | Deribit API | BTC DVOL (cached 5 min) |
-| `/rss` | TruthSocial | RSS feed |
-| `/health` | — | Status check |
-
-```bash
-cd workers/cors-proxy && npm install && npx wrangler deploy
-```
 
 ---
 
@@ -467,7 +226,7 @@ If you want to run your own Firebase backend:
 1. Create a project at [console.firebase.google.com](https://console.firebase.google.com/)
 2. Enable **Authentication** (Google sign-in provider)
 3. Enable **Cloud Firestore**
-4. Replace the Firebase config in `index.html`:
+4. Replace the Firebase config in `index.html` (~line 12108):
 
 ```javascript
 const firebaseConfig = {
@@ -486,7 +245,86 @@ const firebaseConfig = {
 npx firebase-tools deploy --only firestore:rules
 ```
 
-The `firestore.rules` file covers users, invitations, stock chats, and earnings history.
+The `firestore.rules` file in the repo covers users, invitations, stock chats, and earnings history.
+
+---
+
+## CORS Proxy
+
+The Cloudflare Worker at `workers/cors-proxy/` proxies APIs that block browser CORS requests.
+
+| Route | Upstream | Purpose |
+|-------|----------|---------|
+| `GET /yahoo?symbol=X&type=quote` | Yahoo Finance v10 | PE, market cap, earnings (crumb auth) |
+| `GET /yahoo?symbol=X&type=intraday` | Yahoo Finance v8 | 5-minute candle data |
+| `GET /yahoo?symbol=X&type=daily` | Yahoo Finance v8 | 5-day daily candles |
+| `GET /screener?action=search&q=X` | Screener.in | Indian company search |
+| `GET /screener?action=chart&id=X&days=5` | Screener.in | Indian stock price chart |
+| `GET /google-news?q=X&count=N` | Google News RSS | News articles (parsed to JSON) |
+| `GET /polymarket?limit=N` | Polymarket Gamma API | Prediction markets |
+| `GET /deribit` | Deribit API | BTC DVOL (cached 5 min) |
+| `GET /rss` | TruthSocial | Trump posts RSS feed |
+| `GET /health` | — | Status check |
+
+Deploy your own:
+
+```bash
+cd workers/cors-proxy
+npm install
+npx wrangler deploy
+```
+
+---
+
+## How to Extract Maximum Value
+
+### Daily morning routine (2 minutes)
+
+1. Open IndexFusion
+2. Scan the **Signal Matrix** — check the regime badge (RISK-ON / NEUTRAL / RISK-OFF)
+3. Glance at **Treasury Yields** — is the yield curve inverting? (recession signal)
+4. Check **VIX** — is fear spiking? Below 15 = calm, above 25 = markets are nervous
+5. Check your **Portfolio P&L** — how did overnight moves affect your holdings?
+6. Skim **Macro News** — anything market-moving?
+
+You now have the same market context that institutional analysts spend an hour building.
+
+### Before buying or selling a stock
+
+1. Click the stock in your watchlist to open the detail popup
+2. Check **PE ratio** — is it expensive relative to history?
+3. Check **Earnings History** — has the company been beating or missing estimates?
+4. Read **Recent News** — any catalysts or red flags?
+5. Click the **pencil icon** and write your thesis: *why* you're buying/selling, *what* would change your mind
+6. Come back in 3 months — your journal entry is waiting. Did your thesis play out?
+
+### Weekly review (5 minutes)
+
+1. Go to **My Journal** and filter by this week
+2. Review what you were bullish/bearish on
+3. Check if those calls were right — this feedback loop is how you improve
+4. Look at the **Signal Matrix** trend — is the macro environment shifting?
+
+### For India-focused investors
+
+- Toggle the watchlist to **India mode** to search 6,000+ NSE/BSE stocks
+- NIFTY 50 tracks live with an intraday chart
+- India VIX is in the Signal Matrix — see domestic fear alongside global
+- Stock news pulls from Google News with India-specific filtering
+
+---
+
+## Tech Stack
+
+| Layer | Technology |
+|-------|-----------|
+| Frontend | Vanilla JavaScript — no frameworks |
+| Styling | Tailwind CSS via CDN |
+| Charts | Chart.js 4.4.1 |
+| Fonts | Inter (UI), JetBrains Mono (data) |
+| Auth & Sync | Firebase Auth + Cloud Firestore |
+| Proxy | Cloudflare Workers (TypeScript) |
+| Build tools | None |
 
 ---
 
@@ -494,11 +332,13 @@ The `firestore.rules` file covers users, invitations, stock chats, and earnings 
 
 ```
 marketpulse/
-├── index.html                 # The entire dashboard (~600 KB)
+├── index.html                 # The entire dashboard (~580 KB)
 ├── firestore.rules            # Firestore security rules
 ├── firebase.json              # Firebase deployment config
 ├── .firebaserc                # Firebase project binding
 ├── India-equity-clean.csv     # 6,000+ NSE/BSE stock tickers
+├── CLAUDE.md                  # AI assistant project conventions
+├── TODOS.md                   # Feature roadmap
 └── workers/
     └── cors-proxy/
         ├── src/index.ts       # Cloudflare Worker source
@@ -510,17 +350,16 @@ marketpulse/
 
 ## Contributing
 
-Contributions welcome. The codebase is one HTML file — big, but `Ctrl+F` is your best friend.
+Contributions are welcome. The codebase is one HTML file — large, but `Ctrl+F` is your best friend.
 
 **Areas where help is appreciated:**
 
 - Chart annotations — overlay journal entries on price charts
 - Light theme toggle
 - Journal export to CSV/PDF
-- Push notifications for circle messages and stock chats
+- Push notifications for circle messages
 - Additional macro signal indicators
 - Mobile PWA support
-- Circle member removal and privacy controls
 
 **To contribute:**
 
@@ -539,6 +378,4 @@ MIT — see [LICENSE](LICENSE) for details.
 
 ---
 
-<p align="center">
-  Built by <a href="https://github.com/sauravbehera">Saurav Behera</a>
-</p>
+*Built by [Saurav Behera](https://github.com/sauravbehera)*
