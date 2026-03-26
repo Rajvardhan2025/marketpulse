@@ -741,8 +741,12 @@ table{table-layout:fixed}
 
     <!-- ===== WATCHLIST NEWS ===== -->
     <section id="sec-watchlist-news">
-      <div class="flex items-center gap-2 mb-3">
+      <div class="flex items-center gap-2 mb-3 flex-wrap">
         <h2 class="sec-heading text-xs font-semibold text-gray-300 tracking-wider uppercase">Watchlist news</h2>
+        <div class="flex gap-1" role="radiogroup" aria-label="News region">
+          <button id="wl-news-mode-us" class="ticker-mode-btn active" role="radio" aria-checked="true" onclick="setWlNewsRegion('US',true)">US</button>
+          <button id="wl-news-mode-india" class="ticker-mode-btn" role="radio" aria-checked="false" onclick="setWlNewsRegion('INDIA',true)">India</button>
+        </div>
         <button id="wl-news-refresh-btn" onclick="refreshWatchlistNews()" class="text-gray-500 hover:text-blue-400 transition-colors p-0.5 rounded hover:bg-slate-700" title="Refresh watchlist news"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 4v5h5"/><path d="M20 20v-5h-5"/><path d="M4 9a8 8 0 0113.6-4.2L20 7M4 17l2.4 2.2A8 8 0 0020 15"/></svg></button>
         <span id="wl-news-count" class="text-[10px] text-gray-500 font-mono"></span>
       </div>
@@ -12853,6 +12857,8 @@ renderWatchlist();
 
 // ========== WATCHLIST NEWS & EARNINGS ==========
 async function fetchCompanyNews(sym,limit=3){
+  // Route Indian symbols through Yahoo Finance news (Finnhub doesn't support Indian stocks)
+  if(_isLikelyIndianSymbol(sym)) return fetchIndianCompanyNews(sym,limit);
   if(!FINNHUB_KEY) return [];
   const to=new Date().toISOString().split('T')[0];
   const from=new Date(Date.now()-7*86400000).toISOString().split('T')[0];
@@ -12863,6 +12869,26 @@ async function fetchCompanyNews(sym,limit=3){
     sym, title:a.headline||'', url:a.url||'#',
     source:a.source||'', time:a.datetime?new Date(a.datetime*1000):null
   }));
+}
+
+async function fetchIndianCompanyNews(sym,limit=3){
+  if(!PROXY_BASE) return [];
+  // Strip exchange prefixes/suffixes for a clean search query
+  const clean=sym.toUpperCase().replace(/^NSE:|^BSE:/,'').replace(/\.NS$|\.BO$/,'');
+  const query=clean+' NSE stock';
+  try{
+    const res=await fetchT(PROXY_BASE+'/google-news?q='+encodeURIComponent(query)+'&count='+limit,10000);
+    if(!res.ok) return [];
+    const data=await res.json();
+    const articles=data.articles||[];
+    return articles.slice(0,limit).map(a=>({
+      sym, title:a.title||'', url:a.link||'#',
+      source:a.source||'', time:a.pubDate?new Date(a.pubDate):null
+    }));
+  }catch(e){
+    console.warn('[IF] Indian news fetch failed for',sym,e.message);
+    return [];
+  }
 }
 
 async function fetchEarningsDate(sym){
@@ -12880,14 +12906,60 @@ async function fetchEarningsDate(sym){
 
 const WL_NEWS_PAGE_SIZE=16;
 const WL_NEWS_MAX=32;
-let _wlNewsAll=[];
+let _wlNewsAll=[];       // filtered by current region
+let _wlNewsAllRaw=[];    // unfiltered master list (all regions)
 let _wlNewsPage=0;
+let _wlNewsRegion='US';  // 'US' or 'INDIA'
+let _wlNewsRegionUserSet=false; // true after user manually toggles
 
 function renderWatchlistNews(allNews,newsCol1,newsCol2){
   allNews.sort((a,b)=>(b.time||0)-(a.time||0));
-  _wlNewsAll=allNews.slice(0,WL_NEWS_MAX);
-  _wlNewsPage=0;
+  _wlNewsAllRaw=allNews;
+  _applyWlNewsRegionFilter();
   renderWlNewsPage();
+}
+
+function _applyWlNewsRegionFilter(){
+  const isIndia=_wlNewsRegion==='INDIA';
+  const filtered=_wlNewsAllRaw.filter(n=>isIndia?_isLikelyIndianSymbol(n.sym):!_isLikelyIndianSymbol(n.sym));
+  _wlNewsAll=filtered.slice(0,WL_NEWS_MAX);
+  _wlNewsPage=0;
+}
+
+function _getDefaultWlNewsRegion(){
+  const indiaState=getMarketState('nifty');
+  const usState=getMarketState('sp');
+  const indiaLive=indiaState==='open'||indiaState==='pre-market';
+  const usLive=usState==='open'||usState==='pre-market';
+  if(indiaLive&&!usLive) return 'INDIA';
+  if(usLive&&!indiaLive) return 'US';
+  if(indiaLive&&usLive) return 'INDIA';
+  return 'US';
+}
+
+function setWlNewsRegion(region,userInitiated){
+  _wlNewsRegion=region==='INDIA'?'INDIA':'US';
+  if(userInitiated) _wlNewsRegionUserSet=true;
+  const usBtn=document.getElementById('wl-news-mode-us');
+  const indiaBtn=document.getElementById('wl-news-mode-india');
+  if(usBtn){ usBtn.classList.toggle('active',_wlNewsRegion==='US'); usBtn.setAttribute('aria-checked',_wlNewsRegion==='US'); }
+  if(indiaBtn){ indiaBtn.classList.toggle('active',_wlNewsRegion==='INDIA'); indiaBtn.setAttribute('aria-checked',_wlNewsRegion==='INDIA'); }
+  if(_wlNewsAllRaw.length){
+    _applyWlNewsRegionFilter();
+    const newsCol1=document.getElementById('wl-news-col1');
+    const newsCol2=document.getElementById('wl-news-col2');
+    if(_wlNewsAll.length){
+      renderWlNewsPage();
+    } else {
+      const label=_wlNewsRegion==='INDIA'?'Indian':'US';
+      if(newsCol1) newsCol1.innerHTML='<div class="p-4 text-center text-[12px] text-gray-500 font-mono">No '+label+' stocks in your watchlist.<br><span class="text-gray-600">Add '+label+' stocks to see their news.</span></div>';
+      if(newsCol2) newsCol2.innerHTML='<div class="p-4 text-center text-[12px] text-gray-500 font-mono">&nbsp;</div>';
+      const countEl=document.getElementById('wl-news-count');
+      if(countEl) countEl.textContent='';
+      const pag=document.getElementById('wl-news-pagination');
+      if(pag){ pag.classList.add('hidden'); pag.classList.remove('flex'); }
+    }
+  }
 }
 
 function renderWlNewsPage(){
@@ -13169,13 +13241,17 @@ async function fetchAllWatchlistNewsAndEvents(){
   const list=getAllWatchlistSymbols();
   if(!list.length||!FINNHUB_KEY) return;
 
+  // Auto-default region based on market hours (only on first load, not manual refresh)
+  if(!_wlNewsRegionUserSet) setWlNewsRegion(_getDefaultWlNewsRegion());
+
   const newsCol1=document.getElementById('wl-news-col1');
   const newsCol2=document.getElementById('wl-news-col2');
   const evtCol1=document.getElementById('wl-events-col1');
   const evtCol2=document.getElementById('wl-events-col2');
 
   // Show loading placeholders
-  if(newsCol1) newsCol1.innerHTML='<div class="p-4 text-center text-[12px] text-blue-400 font-mono">Loading news...</div>';
+  const regionLabel=_wlNewsRegion==='INDIA'?'India':'US';
+  if(newsCol1) newsCol1.innerHTML='<div class="p-4 text-center text-[12px] text-blue-400 font-mono">Loading '+regionLabel+' news...</div>';
   if(newsCol2) newsCol2.innerHTML='';
   if(evtCol1) evtCol1.innerHTML='<div class="p-4 text-center text-[12px] text-blue-400 font-mono">Loading earnings...</div>';
   if(evtCol2) evtCol2.innerHTML='';
@@ -13205,9 +13281,13 @@ async function fetchAllWatchlistNewsAndEvents(){
     if(i+4<list.length) await new Promise(r=>setTimeout(r,300));
   }
 
-  // Final render (handles empty states)
-  if(!allNews.length){
-    newsCol1.innerHTML='<div class="p-4 text-center text-[12px] text-gray-500 font-mono">No recent news found</div>';
+  // Final render (handles empty states — check filtered count, not raw)
+  if(!_wlNewsAll.length){
+    const label=_wlNewsRegion==='INDIA'?'Indian':'US';
+    const hasRaw=allNews.length>0;
+    newsCol1.innerHTML=hasRaw
+      ?'<div class="p-4 text-center text-[12px] text-gray-500 font-mono">No '+label+' stocks in your watchlist.<br><span class="text-gray-600">Add '+label+' stocks to see their news.</span></div>'
+      :'<div class="p-4 text-center text-[12px] text-gray-500 font-mono">No recent news found</div>';
     newsCol2.innerHTML='<div class="p-4 text-center text-[12px] text-gray-500 font-mono">&nbsp;</div>';
   }
   if(!allEarnings.length){
