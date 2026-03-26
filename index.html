@@ -12584,6 +12584,36 @@ function stopRealtimeSync(){
   }
 }
 
+// ========== NOTIFICATION SOUND ==========
+let _notifAudioCtx=null;
+let _prevInviteCount=-1;  // -1 = first snapshot (skip sound)
+let _prevChatMaxActivity=0;
+let _chatListenerFirstSnap=true;
+
+function playNotifSound(){
+  try{
+    if(!_notifAudioCtx) _notifAudioCtx=new (window.AudioContext||window.webkitAudioContext)();
+    const ctx=_notifAudioCtx;
+    if(ctx.state==='suspended') ctx.resume();
+    const now=ctx.currentTime;
+    // Two-tone chime: C5 then E5
+    [523.25, 659.25].forEach((freq,i)=>{
+      const osc=ctx.createOscillator();
+      const gain=ctx.createGain();
+      osc.type='sine';
+      osc.frequency.value=freq;
+      gain.gain.setValueAtTime(0.15,now+i*0.15);
+      gain.gain.exponentialRampToValueAtTime(0.001,now+i*0.15+0.3);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now+i*0.15);
+      osc.stop(now+i*0.15+0.3);
+    });
+  }catch(e){
+    // Audio not available — silent fallback
+  }
+}
+
 // ========== MY INVESTING CIRCLE ==========
 let _inviteUnsub=null;
 let _circleSearchTimeout=null;
@@ -12634,6 +12664,9 @@ function startInvitationListener(){
   _inviteUnsub=_fbDb.collection('users').doc(_currentUser.uid)
     .collection('invitations').where('status','==','pending')
     .onSnapshot(snap=>{
+      const newCount=snap.docs.filter(d=>d.data().status==='pending').length;
+      if(_prevInviteCount>=0&&newCount>_prevInviteCount) playNotifSound();
+      _prevInviteCount=newCount;
       updateNotificationBell(snap.docs);
     },err=>{
       console.warn('[IF] Invitation listener error:',err.message);
@@ -12643,6 +12676,7 @@ function startInvitationListener(){
 
 function stopInvitationListener(){
   if(_inviteUnsub){_inviteUnsub();_inviteUnsub=null;}
+  _prevInviteCount=-1;
 }
 
 // --- Notification Bell ---
@@ -12737,6 +12771,17 @@ function startChatActivityListener(){
           stockMap[data.stock].push(d.id);
         }
       });
+      // Check if any new activity happened since last snapshot
+      let maxAct=0;
+      snap.docs.forEach(d=>{
+        const la=d.data().lastActivity;
+        const t=la&&la.seconds?la.seconds:(la&&la.toMillis?la.toMillis()/1000:0);
+        if(t>maxAct) maxAct=t;
+      });
+      const hasNewUnread=Object.keys(stockMap).length>0;
+      if(!_chatListenerFirstSnap&&hasNewUnread&&maxAct>_prevChatMaxActivity) playNotifSound();
+      _chatListenerFirstSnap=false;
+      _prevChatMaxActivity=maxAct;
       _unreadChatStocks=Object.keys(stockMap).map(s=>({stock:s,chatIds:stockMap[s]}));
       updateChatBellSection();
       updateBellBadge();
@@ -12749,6 +12794,8 @@ function startChatActivityListener(){
 function stopChatActivityListener(){
   if(_chatActivityUnsub){_chatActivityUnsub();_chatActivityUnsub=null;}
   _unreadChatStocks=[];
+  _prevChatMaxActivity=0;
+  _chatListenerFirstSnap=true;
 }
 
 function updateChatBellSection(){
