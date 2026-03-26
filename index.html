@@ -845,22 +845,12 @@ table{table-layout:fixed}
         <div class="flex items-center gap-2">
           <div class="w-2 h-2 rounded-full bg-violet-500"></div>
           <h2 class="sec-heading text-xs font-semibold text-gray-300 tracking-wider uppercase">Polymarket predictions</h2>
+          <button id="polymarket-refresh-btn" onclick="refreshPolymarket()" class="p-1 rounded hover:bg-slate-700 transition-colors" title="Refresh predictions"><svg class="w-3.5 h-3.5 text-gray-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg></button>
         </div>
-        <span class="text-[10px] font-semibold tracking-wide bg-blue-900/30 text-blue-400 px-2.5 py-1 rounded-full">$540M+ VOL</span>
+        <span id="polymarket-vol-badge" class="text-[10px] font-semibold tracking-wide bg-blue-900/30 text-blue-400 px-2.5 py-1 rounded-full">LIVE</span>
       </div>
-      <div class="panel-card rounded-xl overflow-hidden grid grid-cols-1 lg:grid-cols-2" style="column-rule:1px solid rgba(51,65,85,0.3)">
-        <div class="divide-y divide-slate-700/30">
-          <div class="flex items-center justify-between flex-wrap gap-1 px-3 sm:px-4 py-2.5 sm:py-3 hover:bg-slate-700 transition-colors"><span class="text-[12.5px] text-gray-300">Fed rate hike in 2026?</span><span class="text-[10px] font-semibold bg-red-900/30 text-red-400 px-2 py-0.5 rounded">17% Yes</span></div>
-          <div class="flex items-center justify-between flex-wrap gap-1 px-3 sm:px-4 py-2.5 sm:py-3 hover:bg-slate-700 transition-colors"><span class="text-[12.5px] text-gray-300">Fed rate cuts in 2026?</span><div class="flex gap-1.5"><span class="text-[10px] font-semibold bg-amber-900/30 text-amber-400 px-2 py-0.5 rounded">0 cuts: 35%</span><span class="text-[10px] font-semibold bg-gray-700 text-gray-500 px-2 py-0.5 rounded">1 cut: 30%</span></div></div>
-          <div class="flex items-center justify-between flex-wrap gap-1 px-3 sm:px-4 py-2.5 sm:py-3 hover:bg-slate-700 transition-colors"><span class="text-[12.5px] text-gray-300">Fed rate end of 2026?</span><div class="flex gap-1.5"><span class="text-[10px] font-semibold bg-blue-900/30 text-blue-400 px-2 py-0.5 rounded">3.50%: 28%</span><span class="text-[10px] font-semibold bg-gray-700 text-gray-500 px-2 py-0.5 rounded">3.25%: 24%</span></div></div>
-          <div class="flex items-center justify-between flex-wrap gap-1 px-3 sm:px-4 py-2.5 sm:py-3 hover:bg-slate-700 transition-colors"><span class="text-[12.5px] text-gray-300">BTC hits $90K in 2026?</span><span class="text-[10px] font-semibold bg-emerald-900/30 text-emerald-400 px-2 py-0.5 rounded">87% Yes</span></div>
-        </div>
-        <div class="divide-y divide-slate-700/30 lg:border-l lg:border-slate-700/30">
-          <div class="flex items-center justify-between flex-wrap gap-1 px-3 sm:px-4 py-2.5 sm:py-3 hover:bg-slate-700 transition-colors"><span class="text-[12.5px] text-gray-300">BTC drops under $55K?</span><span class="text-[10px] font-semibold bg-red-900/30 text-red-400 px-2 py-0.5 rounded">73% Yes</span></div>
-          <div class="flex items-center justify-between flex-wrap gap-1 px-3 sm:px-4 py-2.5 sm:py-3 hover:bg-slate-700 transition-colors"><span class="text-[12.5px] text-gray-300">Fed emergency cut before 2027?</span><span class="text-[10px] font-semibold bg-gray-700 text-gray-500 px-2 py-0.5 rounded">~9% Yes</span></div>
-          <div class="flex items-center justify-between flex-wrap gap-1 px-3 sm:px-4 py-2.5 sm:py-3 hover:bg-slate-700 transition-colors"><span class="text-[12.5px] text-gray-300">US recession by Q4 2026?</span><span class="text-[10px] font-semibold bg-amber-900/30 text-amber-400 px-2 py-0.5 rounded">~12% Yes</span></div>
-          <div class="flex items-center justify-between flex-wrap gap-1 px-3 sm:px-4 py-2.5 sm:py-3 hover:bg-slate-700 transition-colors"><span class="text-[12.5px] text-gray-300">Gold outperforms BTC in H1?</span><span class="text-[10px] font-semibold bg-amber-900/30 text-amber-400 px-2 py-0.5 rounded">59% Yes</span></div>
-        </div>
+      <div id="polymarket-container" class="panel-card rounded-xl overflow-hidden grid grid-cols-1 lg:grid-cols-2" style="column-rule:1px solid rgba(51,65,85,0.3)">
+        <div class="col-span-full p-6 text-center text-[12px] text-gray-500 font-mono">Loading predictions...</div>
       </div>
     </section>
 
@@ -9961,6 +9951,94 @@ async function refreshNews(){
   if(btn) btn.disabled=false;
 }
 
+// ─── Polymarket Predictions — live from Gamma API ──────────────
+const _polyRe=/\b(fed |federal reserve|rate cut|rate hike|interest rate|recession|tariff|inflation|bitcoin|btc |crypto|economy|stock market|s&p|gdp|treasury|crude oil|gold price|war |china|india|trade war|market crash|rally|employment|jobs report|unemployment|cpi |pce |monetary|fomc|central bank|debt ceiling|default)\b/i;
+const _polySportsRe=/\b(nba|nfl|nhl|mlb|ncaa|premier league|champions league|ufc|boxing|tennis|formula|fifa|cricket|epl|wnba|mls|lpga|pga|atp|wta|game|match|finals|playoff|tournament|bout|fight|standings|longhorns|warriors|lakers|celtics|rockets|nets|bulls|bucks|knicks|cavaliers|pistons|thunder|spurs|heat|nuggets|76ers|pacers|hawks|grizzlies|pelicans|hornets|wizards|magic|raptors|timberwolves|blazers|mavericks|suns|kings|clippers|boilermakers)\b/i;
+
+async function fetchPolymarketData(){
+  if(!PROXY_BASE) return [];
+  try{
+    const res=await fetchT(PROXY_BASE+'/polymarket?limit=100',15000);
+    if(!res.ok) return [];
+    const markets=await res.json();
+    // Filter for finance/macro/geopolitics topics, exclude sports
+    const filtered=markets.filter(m=>{
+      if(!m.question||!m.outcomePrices) return false;
+      if(_polySportsRe.test(m.question)) return false;
+      return _polyRe.test(m.question);
+    }).map(m=>{
+      const prices=JSON.parse(m.outcomePrices||'[]').map(Number);
+      const outcomes=JSON.parse(m.outcomes||'[]');
+      const yesPrice=prices[0]||0;
+      const eventSlug=(m.events&&m.events[0]&&m.events[0].slug)||m.slug;
+      return {
+        question:m.question,
+        slug:eventSlug,
+        yesPrice,
+        noPrice:prices[1]||0,
+        outcomes,
+        prices,
+        volume24h:m.volume24hr||0,
+        change24h:m.oneDayPriceChange||0
+      };
+    });
+    // Sort by 24h volume descending
+    filtered.sort((a,b)=>b.volume24h-a.volume24h);
+    return filtered.slice(0,16);
+  }catch(e){
+    console.warn('[IF] Polymarket fetch failed:',e.message);
+    return [];
+  }
+}
+
+function polymarketBadge(pct){
+  if(pct>=70) return 'bg-emerald-900/30 text-emerald-400';
+  if(pct>=40) return 'bg-amber-900/30 text-amber-400';
+  if(pct>=15) return 'bg-blue-900/30 text-blue-400';
+  return 'bg-red-900/30 text-red-400';
+}
+
+function renderPolymarket(markets){
+  const container=document.getElementById('polymarket-container');
+  const badge=document.getElementById('polymarket-vol-badge');
+  if(!container) return;
+  if(!markets.length){
+    container.innerHTML='<div class="col-span-full p-6 text-center text-[12px] text-gray-500 font-mono">No predictions available</div>';
+    return;
+  }
+  // Total 24h volume
+  const totalVol=markets.reduce((s,m)=>s+m.volume24h,0);
+  if(badge){
+    if(totalVol>=1e9) badge.textContent='$'+Math.round(totalVol/1e9)+'B+ 24H VOL';
+    else if(totalVol>=1e6) badge.textContent='$'+Math.round(totalVol/1e6)+'M+ 24H VOL';
+    else badge.textContent='LIVE';
+  }
+  // Split into two columns
+  const half=Math.ceil(markets.length/2);
+  const col1=markets.slice(0,half);
+  const col2=markets.slice(half);
+  const renderItem=m=>{
+    const pct=Math.round(m.yesPrice*100);
+    const cls=polymarketBadge(pct);
+    const changeStr=m.change24h!==0?(' <span class="text-[9px] '+(m.change24h>0?'text-emerald-500':'text-red-500')+'">'+(m.change24h>0?'+':'')+Math.round(m.change24h*100)+'%</span>'):'';
+    return `<a href="https://polymarket.com/event/${_escHtml(m.slug)}" target="_blank" rel="noopener" class="flex items-center justify-between flex-wrap gap-1 px-3 sm:px-4 py-2.5 sm:py-3 hover:bg-slate-700 transition-colors cursor-pointer"><span class="text-[12.5px] text-gray-300">${_escHtml(m.question)}</span><span class="text-[10px] font-semibold ${cls} px-2 py-0.5 rounded whitespace-nowrap">${pct}% Yes${changeStr}</span></a>`;
+  };
+  container.innerHTML=`<div class="divide-y divide-slate-700/30">${col1.map(renderItem).join('')}</div><div class="divide-y divide-slate-700/30 lg:border-l lg:border-slate-700/30">${col2.map(renderItem).join('')}</div>`;
+}
+
+async function refreshPolymarket(){
+  const btn=document.getElementById('polymarket-refresh-btn');
+  const svg=btn?.querySelector('svg');
+  if(btn) btn.disabled=true;
+  if(svg) svg.classList.add('animate-spin');
+  try{
+    const markets=await fetchPolymarketData();
+    renderPolymarket(markets);
+  }catch(e){ console.warn('[IF] Polymarket refresh failed:',e.message); }
+  if(svg) svg.classList.remove('animate-spin');
+  if(btn) btn.disabled=false;
+}
+
 // Yahoo Finance 30D chart data (via CORS proxy, no key needed)
 function parseYahooIntraday(json){
   const result=json.chart&&json.chart.result&&json.chart.result[0];
@@ -13683,9 +13761,10 @@ async function refreshAll(){
   }
 
   // Critical Global News (multi-source, no API key required for Google News)
-  status.textContent='Fetching global news...';
-  const [newsRes]=await Promise.allSettled([fetchCriticalGlobalNews()]);
+  status.textContent='Fetching global news & predictions...';
+  const [newsRes,polyRes]=await Promise.allSettled([fetchCriticalGlobalNews(),fetchPolymarketData()]);
   if(newsRes.status==='fulfilled'){ results.news=newsRes.value; ok++; }
+  if(polyRes.status==='fulfilled'){ renderPolymarket(polyRes.value); ok++; }
 
   const total=Object.keys(FH_QUOTES).length+12; // +crypto+fg+dxy+usdInr+gold+oil+news+yahoo30d×3
 
