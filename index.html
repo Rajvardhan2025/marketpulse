@@ -13699,12 +13699,19 @@ async function loadStockChats(sym){
   msgsEl.innerHTML='<div class="text-xs text-gray-500 p-4 text-center">Loading discussions...</div>';
 
   try{
+    // Query by participant only (auto-indexed), filter by stock client-side
+    // Avoids needing a composite Firestore index
     const snap=await _fbDb.collection('stockChats')
-      .where('stock','==',sym)
       .where('participants','array-contains',_currentUser.uid)
-      .orderBy('lastActivity','desc')
       .get();
-    _loadedChats=snap.docs.map(d=>({id:d.id,...d.data()}));
+    _loadedChats=snap.docs
+      .map(d=>({id:d.id,...d.data()}))
+      .filter(c=>c.stock===sym)
+      .sort((a,b)=>{
+        const aT=a.lastActivity&&a.lastActivity.seconds?a.lastActivity.seconds:0;
+        const bT=b.lastActivity&&b.lastActivity.seconds?b.lastActivity.seconds:0;
+        return bT-aT;
+      });
   }catch(e){
     console.warn('[IF] loadStockChats error:',e.message);
     showToast('Failed to load chats','error');
