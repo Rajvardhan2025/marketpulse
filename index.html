@@ -826,35 +826,36 @@ table{table-layout:fixed}
       </div>
     </section>
 
-    <!-- ===== TWO COL: NEWS + POLYMARKET ===== -->
-    <section class="grid grid-cols-1 lg:grid-cols-2 gap-4" id="sec-news">
-      <!-- NEWS -->
-      <div>
-        <div class="flex items-center justify-between mb-3 flex-wrap gap-2">
-          <div class="flex items-center gap-2">
-            <h2 class="sec-heading text-xs font-semibold text-gray-300 tracking-wider uppercase">Critical global news</h2>
-            <button id="news-refresh-btn" onclick="refreshNews()" class="text-gray-500 hover:text-blue-400 transition-colors p-0.5 rounded hover:bg-slate-700" title="Refresh news"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 4v5h5"/><path d="M20 20v-5h-5"/><path d="M4 9a8 8 0 0113.6-4.2L20 7M4 17l2.4 2.2A8 8 0 0020 15"/></svg></button>
-          </div>
-        </div>
-        <div id="news-container" class="panel-card rounded-xl divide-y divide-slate-700/30 overflow-hidden">
-          <div class="p-6 text-center text-[12px] text-gray-500 font-mono">Click refresh to load latest news</div>
+    <!-- ===== CRITICAL GLOBAL NEWS (full width, 2-col) ===== -->
+    <section id="sec-news">
+      <div class="flex items-center justify-between mb-3 flex-wrap gap-2">
+        <div class="flex items-center gap-2">
+          <h2 class="sec-heading text-xs font-semibold text-gray-300 tracking-wider uppercase">Critical global news</h2>
+          <button id="news-refresh-btn" onclick="refreshNews()" class="text-gray-500 hover:text-blue-400 transition-colors p-0.5 rounded hover:bg-slate-700" title="Refresh news"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 4v5h5"/><path d="M20 20v-5h-5"/><path d="M4 9a8 8 0 0113.6-4.2L20 7M4 17l2.4 2.2A8 8 0 0020 15"/></svg></button>
         </div>
       </div>
+      <div id="news-container" class="panel-card rounded-xl overflow-hidden lg:columns-2 lg:gap-0" style="column-rule:1px solid rgba(51,65,85,0.3)">
+        <div class="p-6 text-center text-[12px] text-gray-500 font-mono">Click refresh to load latest news</div>
+      </div>
+    </section>
 
-      <!-- POLYMARKET -->
-      <div>
-        <div class="flex items-center justify-between mb-3 flex-wrap gap-2">
-          <div class="flex items-center gap-2">
-            <div class="w-2 h-2 rounded-full bg-violet-500"></div>
-            <h2 class="sec-heading text-xs font-semibold text-gray-300 tracking-wider uppercase">Polymarket predictions</h2>
-          </div>
-          <span class="text-[10px] font-semibold tracking-wide bg-blue-900/30 text-blue-400 px-2.5 py-1 rounded-full">$540M+ VOL</span>
+    <!-- ===== POLYMARKET PREDICTIONS (full width, 2-col) ===== -->
+    <section id="sec-polymarket">
+      <div class="flex items-center justify-between mb-3 flex-wrap gap-2">
+        <div class="flex items-center gap-2">
+          <div class="w-2 h-2 rounded-full bg-violet-500"></div>
+          <h2 class="sec-heading text-xs font-semibold text-gray-300 tracking-wider uppercase">Polymarket predictions</h2>
         </div>
-        <div class="panel-card rounded-xl divide-y divide-slate-700/30 overflow-hidden">
+        <span class="text-[10px] font-semibold tracking-wide bg-blue-900/30 text-blue-400 px-2.5 py-1 rounded-full">$540M+ VOL</span>
+      </div>
+      <div class="panel-card rounded-xl overflow-hidden grid grid-cols-1 lg:grid-cols-2" style="column-rule:1px solid rgba(51,65,85,0.3)">
+        <div class="divide-y divide-slate-700/30">
           <div class="flex items-center justify-between flex-wrap gap-1 px-3 sm:px-4 py-2.5 sm:py-3 hover:bg-slate-700 transition-colors"><span class="text-[12.5px] text-gray-300">Fed rate hike in 2026?</span><span class="text-[10px] font-semibold bg-red-900/30 text-red-400 px-2 py-0.5 rounded">17% Yes</span></div>
           <div class="flex items-center justify-between flex-wrap gap-1 px-3 sm:px-4 py-2.5 sm:py-3 hover:bg-slate-700 transition-colors"><span class="text-[12.5px] text-gray-300">Fed rate cuts in 2026?</span><div class="flex gap-1.5"><span class="text-[10px] font-semibold bg-amber-900/30 text-amber-400 px-2 py-0.5 rounded">0 cuts: 35%</span><span class="text-[10px] font-semibold bg-gray-700 text-gray-500 px-2 py-0.5 rounded">1 cut: 30%</span></div></div>
           <div class="flex items-center justify-between flex-wrap gap-1 px-3 sm:px-4 py-2.5 sm:py-3 hover:bg-slate-700 transition-colors"><span class="text-[12.5px] text-gray-300">Fed rate end of 2026?</span><div class="flex gap-1.5"><span class="text-[10px] font-semibold bg-blue-900/30 text-blue-400 px-2 py-0.5 rounded">3.50%: 28%</span><span class="text-[10px] font-semibold bg-gray-700 text-gray-500 px-2 py-0.5 rounded">3.25%: 24%</span></div></div>
           <div class="flex items-center justify-between flex-wrap gap-1 px-3 sm:px-4 py-2.5 sm:py-3 hover:bg-slate-700 transition-colors"><span class="text-[12.5px] text-gray-300">BTC hits $90K in 2026?</span><span class="text-[10px] font-semibold bg-emerald-900/30 text-emerald-400 px-2 py-0.5 rounded">87% Yes</span></div>
+        </div>
+        <div class="divide-y divide-slate-700/30 lg:border-l lg:border-slate-700/30">
           <div class="flex items-center justify-between flex-wrap gap-1 px-3 sm:px-4 py-2.5 sm:py-3 hover:bg-slate-700 transition-colors"><span class="text-[12.5px] text-gray-300">BTC drops under $55K?</span><span class="text-[10px] font-semibold bg-red-900/30 text-red-400 px-2 py-0.5 rounded">73% Yes</span></div>
           <div class="flex items-center justify-between flex-wrap gap-1 px-3 sm:px-4 py-2.5 sm:py-3 hover:bg-slate-700 transition-colors"><span class="text-[12.5px] text-gray-300">Fed emergency cut before 2027?</span><span class="text-[10px] font-semibold bg-gray-700 text-gray-500 px-2 py-0.5 rounded">~9% Yes</span></div>
           <div class="flex items-center justify-between flex-wrap gap-1 px-3 sm:px-4 py-2.5 sm:py-3 hover:bg-slate-700 transition-colors"><span class="text-[12.5px] text-gray-300">US recession by Q4 2026?</span><span class="text-[10px] font-semibold bg-amber-900/30 text-amber-400 px-2 py-0.5 rounded">~12% Yes</span></div>
@@ -9886,15 +9887,65 @@ async function fetchFHWithFallback(symbol){
   }
 }
 
-// Finnhub market news (CORS native)
+// ─── Critical Global News — multi-source aggregation ──────────
 async function fetchFHNews(){
-  if(!FINNHUB_KEY) throw new Error('No Finnhub key');
-  const res=await fetchT(`https://finnhub.io/api/v1/news?category=general&token=${FINNHUB_KEY}`);
-  const articles=await res.json();
-  return articles.slice(0,6).map(a=>({
-    title:a.headline||'', link:a.url||'#',
-    pubDate:new Date((a.datetime||0)*1000).toISOString(), source:a.source||'News'
-  }));
+  if(!FINNHUB_KEY) return [];
+  try{
+    const res=await fetchT(`https://finnhub.io/api/v1/news?category=general&token=${FINNHUB_KEY}`);
+    const articles=await res.json();
+    return articles.slice(0,6).map(a=>({
+      title:a.headline||'', link:a.url||'#',
+      pubDate:new Date((a.datetime||0)*1000).toISOString(), source:a.source||'News'
+    }));
+  }catch(e){ console.warn('[IF] Finnhub news failed:',e.message); return []; }
+}
+
+async function fetchGoogleNewsQuery(query,count=5){
+  if(!PROXY_BASE) return [];
+  try{
+    const res=await fetchT(PROXY_BASE+'/google-news?q='+encodeURIComponent(query)+'&count='+count,12000);
+    if(!res.ok) return [];
+    const data=await res.json();
+    return (data.articles||[]).map(a=>({
+      title:a.title||'', link:a.link||'#',
+      pubDate:a.pubDate||'', source:a.source||'News'
+    }));
+  }catch(e){ console.warn('[IF] Google News query failed:',query,e.message); return []; }
+}
+
+function dedupeNewsByTitle(articles){
+  const seen=new Map();
+  return articles.filter(a=>{
+    const key=(a.title||'').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,60);
+    if(!key||seen.has(key)) return false;
+    // Also check partial overlap (first 40 chars match)
+    const short=key.slice(0,40);
+    for(const k of seen.keys()){ if(k.startsWith(short)||short.startsWith(k.slice(0,40))) return false; }
+    seen.set(key,true);
+    return true;
+  });
+}
+
+async function fetchCriticalGlobalNews(){
+  const queries=[
+    {q:'"global markets" OR "world economy" OR "central bank" financial news',n:6},
+    {q:'"Sensex" OR "Nifty" OR "RBI" India market news',n:6},
+    {q:'"Federal Reserve" OR "tariffs" OR "trade war" OR "recession" stock market',n:6},
+    {q:'stock market crash OR rally OR "interest rate" OR "oil prices" global',n:6}
+  ];
+  const [finnhub,...googleResults]=await Promise.all([
+    fetchFHNews(),
+    ...queries.map(q=>fetchGoogleNewsQuery(q.q,q.n))
+  ]);
+  const all=[...finnhub,...googleResults.flat()];
+  // Sort by date (newest first)
+  all.sort((a,b)=>{
+    const da=a.pubDate?new Date(a.pubDate).getTime():0;
+    const db=b.pubDate?new Date(b.pubDate).getTime():0;
+    return db-da;
+  });
+  const deduped=dedupeNewsByTitle(all);
+  return deduped.slice(0,20);
 }
 
 async function refreshNews(){
@@ -9903,7 +9954,7 @@ async function refreshNews(){
   if(btn) btn.disabled=true;
   if(svg) svg.classList.add('animate-spin');
   try{
-    const articles=await fetchFHNews();
+    const articles=await fetchCriticalGlobalNews();
     updateNews(articles);
   }catch(e){ console.warn('[SIGINT] News refresh failed:',e.message); }
   if(svg) svg.classList.remove('animate-spin');
@@ -10430,10 +10481,10 @@ function updateNews(articles){
     const dateStr=date?date.toLocaleDateString('en-US',{month:'short',day:'numeric'}):'';
     const isFirst=i===0;
     const borderCls=isFirst?'border-l-[3px] border-l-red-400':'';
-    const breakTag=isFirst?'<span class="font-bold text-red-500">LATEST</span> — ':'';
+    const breakTag='';
     const sourceName=a.source||'News';
     const cleanTitle=a.title.replace(/ - .+$/,'');
-    return `<div class="news-item-wrap relative group">
+    return `<div class="news-item-wrap relative group border-b border-slate-700/30" style="break-inside:avoid">
       <a href="${a.link}" target="_blank" rel="noopener" class="news-item p-3.5 pr-9 ${borderCls} cursor-pointer transition-colors block hover:bg-slate-700" data-headline="${escapeHTML(cleanTitle)}" data-source="${escapeHTML(sourceName+' · '+dateStr)}">
         <div class="text-[12.5px] text-gray-300 leading-relaxed">${breakTag}${cleanTitle}</div>
         <div class="text-[10px] text-gray-400 font-mono mt-1.5">${sourceName} · ${dateStr}</div>
@@ -12873,14 +12924,28 @@ async function fetchCompanyNews(sym,limit=3){
 
 async function fetchIndianCompanyNews(sym,limit=3){
   if(!PROXY_BASE) return [];
-  // Strip exchange prefixes/suffixes for a clean search query
+  // Strip exchange prefixes/suffixes for a clean ticker
   const clean=sym.toUpperCase().replace(/^NSE:|^BSE:/,'').replace(/\.NS$|\.BO$/,'');
-  const query=clean+' NSE stock';
+  // Look up company name from India equity CSV for better search relevance
+  const idx=getIndiaTickerIndex();
+  const match=idx.find(r=>r.symbol===clean);
+  // Use quoted company name if available (e.g., "Reliance Industries" stock news)
+  // Falls back to ticker if no match in CSV
+  const searchTerm=match?'"'+match.description.replace(/\bLTD\.?$|\bLIMITED$/i,'').trim()+'"':clean;
+  const query=searchTerm+' stock news';
   try{
-    const res=await fetchT(PROXY_BASE+'/google-news?q='+encodeURIComponent(query)+'&count='+limit,10000);
+    // Fetch extra to allow filtering out noise
+    const fetchCount=limit+4;
+    const res=await fetchT(PROXY_BASE+'/google-news?q='+encodeURIComponent(query)+'&count='+fetchCount,10000);
     if(!res.ok) return [];
     const data=await res.json();
-    const articles=data.articles||[];
+    const articles=(data.articles||[]).filter(a=>{
+      const t=(a.title||'').toLowerCase();
+      // Filter out price pages, pre-market alerts, and chart pages (not real news)
+      if(t.includes('share price —')||t.includes('stock price and chart')) return false;
+      if(/^(close|open|intraday|volume spike|pre-market):/i.test(t)) return false;
+      return true;
+    });
     return articles.slice(0,limit).map(a=>({
       sym, title:a.title||'', url:a.link||'#',
       source:a.source||'', time:a.pubDate?new Date(a.pubDate):null
@@ -13595,14 +13660,16 @@ async function refreshAll(){
     Object.assign(results,quotes);
     ok+=Object.keys(quotes).length;
 
-    status.textContent='Fetching news...';
-    const [newsRes]=await Promise.allSettled([fetchFHNews()]);
-    if(newsRes.status==='fulfilled'){ results.news=newsRes.value; ok++; }
   }else{
     // Show helpful hint on Finnhub-dependent cards when no API key
     const noKeyHtml='<span class="text-[11px] text-gray-500 italic">Add API key</span>';
     ['S&P 500','DOW 30','NASDAQ','RUSSELL 2000','NIKKEI 225','NIFTY 50','SHANGHAI (CSI)'].forEach(k=>updateCard(k,noKeyHtml));
   }
+
+  // Critical Global News (multi-source, no API key required for Google News)
+  status.textContent='Fetching global news...';
+  const [newsRes]=await Promise.allSettled([fetchCriticalGlobalNews()]);
+  if(newsRes.status==='fulfilled'){ results.news=newsRes.value; ok++; }
 
   const total=Object.keys(FH_QUOTES).length+12; // +crypto+fg+dxy+usdInr+gold+oil+news+yahoo30d×3
 
