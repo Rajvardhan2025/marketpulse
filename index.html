@@ -10159,14 +10159,39 @@ async function fetchStockFundamentals(symbol){
     const pe=detail.trailingPE&&detail.trailingPE.raw!=null?detail.trailingPE.raw
             :(price.trailingPE&&price.trailingPE.raw!=null?price.trailingPE.raw:null);
     const mcapRaw=price.marketCap&&price.marketCap.raw!=null?price.marketCap.raw:null;
-    // Earnings history — last 4 quarters beat/miss
+    // Earnings history — last 4 quarters beat/miss from Yahoo
     const ehRaw=(summary.earningsHistory&&summary.earningsHistory.history)||[];
-    const earnings=ehRaw.map(h=>({
+    const liveEarnings=ehRaw.map(h=>({
       quarter:h.quarter&&h.quarter.fmt||null,
       epsActual:h.epsActual&&h.epsActual.raw!=null?h.epsActual.raw:null,
       epsEstimate:h.epsEstimate&&h.epsEstimate.raw!=null?h.epsEstimate.raw:null,
       surprise:h.surprisePercent&&h.surprisePercent.raw!=null?h.surprisePercent.raw:null
     })).filter(e=>e.quarter&&e.surprise!=null);
+
+    // Firebase earnings sync — merge live Yahoo with stored historical data
+    let earnings=liveEarnings;
+    if(_fbDb&&_currentUser){
+      try{
+        const docRef=_fbDb.collection('earningsHistory').doc(yfSym);
+        const snap=await docRef.get();
+        const stored=snap.exists?snap.data().quarters||{}:{};
+        // Build quarters map from live data (live wins on conflict)
+        const liveMap={};
+        liveEarnings.forEach(e=>{liveMap[e.quarter]={epsActual:e.epsActual,epsEstimate:e.epsEstimate,surprise:e.surprise};});
+        const merged={...stored,...liveMap};
+        // Check if there are new quarters not already in Firestore
+        const newKeys=Object.keys(liveMap).filter(k=>!stored[k]||stored[k].epsActual!==liveMap[k].epsActual);
+        if(newKeys.length){
+          docRef.set({symbol:yfSym,quarters:merged,lastUpdated:firebase.firestore.FieldValue.serverTimestamp()},{merge:true})
+            .catch(e=>console.warn('[IF] Earnings sync write failed:',e.message));
+        }
+        // Convert merged map back to array
+        earnings=Object.entries(merged).map(([q,d])=>({quarter:q,epsActual:d.epsActual,epsEstimate:d.epsEstimate,surprise:d.surprise}))
+          .filter(e=>e.quarter&&e.surprise!=null);
+      }catch(e){
+        console.warn('[IF] Earnings sync read failed:',e.message);
+      }
+    }
     return {pe, marketCap:mcapRaw, earnings};
   }catch(e){
     console.warn('[IF] Fundamentals fetch failed for',symbol,e.message);
