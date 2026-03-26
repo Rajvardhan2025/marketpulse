@@ -455,6 +455,11 @@ table{table-layout:fixed}
           <div class="flex items-center gap-1.5 animate-pulse"><svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" stroke-width="2" stroke-dasharray="4 4"/></svg>Loading...</div>
         </div>
       </div>
+      <!-- Earnings history section -->
+      <div id="sd-earnings-section" class="hidden">
+        <div class="text-[10px] font-bold text-gray-400 tracking-widest uppercase mb-2">Earnings</div>
+        <div id="sd-earnings" class="space-y-0"></div>
+      </div>
       <!-- News section -->
       <div>
         <div class="flex items-center justify-between mb-2">
@@ -10154,7 +10159,15 @@ async function fetchStockFundamentals(symbol){
     const pe=detail.trailingPE&&detail.trailingPE.raw!=null?detail.trailingPE.raw
             :(price.trailingPE&&price.trailingPE.raw!=null?price.trailingPE.raw:null);
     const mcapRaw=price.marketCap&&price.marketCap.raw!=null?price.marketCap.raw:null;
-    return {pe, marketCap:mcapRaw};
+    // Earnings history — last 4 quarters beat/miss
+    const ehRaw=(summary.earningsHistory&&summary.earningsHistory.history)||[];
+    const earnings=ehRaw.map(h=>({
+      quarter:h.quarter&&h.quarter.fmt||null,
+      epsActual:h.epsActual&&h.epsActual.raw!=null?h.epsActual.raw:null,
+      epsEstimate:h.epsEstimate&&h.epsEstimate.raw!=null?h.epsEstimate.raw:null,
+      surprise:h.surprisePercent&&h.surprisePercent.raw!=null?h.surprisePercent.raw:null
+    })).filter(e=>e.quarter&&e.surprise!=null);
+    return {pe, marketCap:mcapRaw, earnings};
   }catch(e){
     console.warn('[IF] Fundamentals fetch failed for',symbol,e.message);
     return null;
@@ -13286,9 +13299,11 @@ function openStockDetail(sym){
     priceEl.innerHTML='<span class="text-gray-500">\u2014</span>';
   }
 
-  // Reset fundamentals
+  // Reset fundamentals + earnings
   const fundEl=document.getElementById('sd-fundamentals');
   if(fundEl) fundEl.classList.add('hidden');
+  const earnSec=document.getElementById('sd-earnings-section');
+  if(earnSec) earnSec.classList.add('hidden');
 
   // Holdings
   const holdEl=document.getElementById('sd-holdings');
@@ -13375,6 +13390,29 @@ async function _fetchStockDetailData(sym){
       }else mcapEl.textContent='';
     }
     if(fundWrap){ if(hasData) fundWrap.classList.remove('hidden'); else fundWrap.classList.add('hidden'); }
+
+    // Render earnings history
+    const earnSection=document.getElementById('sd-earnings-section');
+    const earnContainer=document.getElementById('sd-earnings');
+    if(earnSection&&earnContainer&&f.earnings&&f.earnings.length){
+      // Sort most recent first
+      const sorted=[...f.earnings].sort((a,b)=>b.quarter.localeCompare(a.quarter));
+      earnContainer.innerHTML=sorted.map(e=>{
+        const d=new Date(e.quarter+'T00:00:00');
+        const label=d.toLocaleDateString('en-US',{month:'short',year:'numeric'});
+        const pct=e.surprise*100;
+        const beat=pct>=0;
+        const color=beat?'text-emerald-400':'text-red-400';
+        const text=beat?'EPS beaten by '+pct.toFixed(2)+'%':'EPS missed by '+pct.toFixed(2)+'%';
+        return `<div class="flex items-center justify-between py-2 border-b border-slate-700/30 last:border-b-0">
+          <span class="text-xs text-gray-300 font-mono">${_escHtml(label)}</span>
+          <span class="text-xs font-semibold ${color}">${_escHtml(text)}</span>
+        </div>`;
+      }).join('');
+      earnSection.classList.remove('hidden');
+    }else if(earnSection){
+      earnSection.classList.add('hidden');
+    }
   }
 
   // Render news
