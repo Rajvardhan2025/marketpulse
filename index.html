@@ -9703,18 +9703,24 @@ async function fetchFH(symbol){
 }
 
 // Yahoo Finance quote fallback (no key)
-async function fetchYahooQuote(symbol){
+async function fetchYahooQuote(symbol, market){
   const normalized=symbol.trim().toUpperCase();
   if(!normalized) throw new Error('No symbol');
+  // Determine market: explicit param > symbol market registry > detect from suffix
+  const mkt=market||(getSymbolMarket(normalized))||'US';
 
   let yfSym=normalized;
   if(yfSym.startsWith('NSE:')) yfSym=yfSym.slice(4);
   if(yfSym.startsWith('BSE:')) yfSym=yfSym.slice(4);
   if(yfSym.includes(':')) throw new Error('Unsupported symbol format for Yahoo: '+symbol);
 
-  if(!yfSym.endsWith('.NS')&& !yfSym.endsWith('.BO')){
-    yfSym=yfSym+'.NS';
+  if(mkt==='INDIA'){
+    // Indian stocks: add .NS suffix if not already present
+    if(!yfSym.endsWith('.NS')&&!yfSym.endsWith('.BO')){
+      yfSym=yfSym+'.NS';
+    }
   }
+  // US stocks: use symbol as-is (COIN, AAPL, etc.)
 
   const pts=await fetchYahooIntraday(yfSym);
   if(!pts||!pts.length) throw new Error('No Yahoo data for '+yfSym);
@@ -9723,7 +9729,7 @@ async function fetchYahooQuote(symbol){
   const price=last.close;
   const change=price-prev;
   const changePct=prev?((change/prev)*100):0;
-  return {price, prev, change, changePct, currency:'INR'};
+  return {price, prev, change, changePct, currency:mkt==='INDIA'?'INR':'USD'};
 }
 
 // Screener.in quote for Indian stocks — fast, reliable daily prices via CORS proxy
@@ -9818,12 +9824,12 @@ async function fetchFHWithFallback(symbol){
   const cached=_exchangeCache[normalized];
   const knownMarket=getSymbolMarket(normalized); // 'US', 'INDIA', or null
 
-  // If we know which exchange works, try it first
+  // If we know which exchange works, try it first (speed optimization)
   if(cached){
     try{
       let result;
       if(cached==='us') result=await fetchFH(normalized);
-      else if(cached==='yahoo') result=await fetchYahooQuote(normalized);
+      else if(cached==='yahoo') result=await fetchYahooQuote(normalized, knownMarket||'INDIA');
       else if(cached==='screener') result=await fetchScreenerQuote(normalized);
       if(result) return result;
     }catch(e){
@@ -9832,10 +9838,10 @@ async function fetchFHWithFallback(symbol){
     }
   }
 
-  // Known INDIA stock → Yahoo first, then Screener. Skip Finnhub entirely.
+  // ─── PATH 1: INDIA → Yahoo Finance first, then Screener ───
   if(knownMarket==='INDIA'){
     try{
-      const r=await fetchYahooQuote(normalized);
+      const r=await fetchYahooQuote(normalized,'INDIA');
       _exchangeCache[normalized]='yahoo'; _saveExchangeCache();
       return r;
     }catch(err){
@@ -9851,49 +9857,23 @@ async function fetchFHWithFallback(symbol){
     throw new Error('All India sources failed for '+normalized);
   }
 
-  // Known US stock → Finnhub only
-  if(knownMarket==='US'){
+  // ─── PATH 2: US (explicit or unknown) → Finnhub first, then Yahoo Finance ───
+  // Unknown/untagged stocks default to the US path (never fall into India APIs)
+  try{
     const r=await fetchFH(normalized);
     _exchangeCache[normalized]='us'; _saveExchangeCache();
     return r;
-  }
-
-  // Unknown market (old stocks) → Finnhub US first, then Yahoo → Screener
-  try{
-    const r=await fetchFH(symbol);
-    _exchangeCache[normalized]='us'; _saveExchangeCache();
-    return r;
   }catch(err){
-    const hasPrefix=normalized.includes(':');
-
-    if(!hasPrefix){
-      try{
-        const r=await fetchYahooQuote(normalized);
-        _exchangeCache[normalized]='yahoo'; _saveExchangeCache();
-        return r;
-      }catch(err2){
-        console.warn('[SIGINT] fallback to Yahoo India failed for',normalized,err2.message);
-      }
-
-      try{
-        const r=await fetchScreenerQuote(normalized);
-        _exchangeCache[normalized]='screener'; _saveExchangeCache();
-        return r;
-      }catch(err3){
-        console.warn('[SIGINT] fallback to Screener.in failed for',normalized,err3.message);
-      }
-    }else{
-      try{
-        const r=await fetchYahooQuote(normalized);
-        _exchangeCache[normalized]='yahoo'; _saveExchangeCache();
-        return r;
-      }catch(err3){
-        console.warn('[SIGINT] fallback to Yahoo failed for',normalized,err3.message);
-      }
-    }
-
-    throw err;
+    console.warn('[SIGINT] Finnhub failed for',normalized,err.message);
   }
+  try{
+    const r=await fetchYahooQuote(normalized,'US');
+    _exchangeCache[normalized]='us'; _saveExchangeCache(); // still tag as 'us' — don't reclassify
+    return r;
+  }catch(err2){
+    console.warn('[SIGINT] Yahoo US failed for',normalized,err2.message);
+  }
+  throw new Error('All US sources failed for '+normalized);
 }
 
 // ─── Critical Global News — multi-source aggregation ──────────
@@ -10966,12 +10946,12 @@ function _saveSymbolMarketMap(){ try{ localStorage.setItem('sigint_symbol_market
 function setSymbolMarket(sym,market){ _symbolMarketMap[sym.toUpperCase()]=market; _saveSymbolMarketMap(); }
 function getSymbolMarket(sym){
   const s=sym.toUpperCase();
+  // 1. Explicit market tag (set at creation time via toggle) — authoritative
   const mapped=_symbolMarketMap[s];
   if(mapped) return mapped;
-  // Fallback: detect from suffix/prefix/exchange cache for older stocks
+  // 2. Suffix/prefix heuristic for older stocks only
   if(s.endsWith('.NS')||s.endsWith('.BO')||s.startsWith('NSE:')||s.startsWith('BSE:')) return 'INDIA';
-  const c=_exchangeCache[s.replace(/^NSE:|^BSE:/,'').replace(/\.NS$|\.BO$/,'')];
-  if(c==='yahoo'||c==='screener') return 'INDIA';
+  // 3. No exchange cache fallback — never reclassify based on which API happened to work
   return null;
 }
 
@@ -13163,10 +13143,10 @@ function _isLikelyIndianSymbol(sym){
   const mkt=getSymbolMarket(s);
   if(mkt==='INDIA') return true;
   if(mkt==='US') return false;
-  // 2. Fallback: suffix/prefix heuristic + exchange cache (for older stocks)
+  // 2. Suffix/prefix heuristic only (for older stocks without explicit tag)
   if(s.endsWith('.NS')||s.endsWith('.BO')||s.startsWith('NSE:')||s.startsWith('BSE:')) return true;
-  const c=_exchangeCache[s.replace(/^NSE:|^BSE:/,'').replace(/\.NS$|\.BO$/,'')];
-  return c==='yahoo'||c==='screener';
+  // 3. Default: treat unknown as US — never reclassify based on exchange cache
+  return false;
 }
 async function fetchWatchlistQuotes(){
   // Fetch quotes for ALL symbols across ALL portfolios
