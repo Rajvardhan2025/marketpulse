@@ -435,6 +435,10 @@ table{table-layout:fixed}
             <span id="sd-market-badge" class="text-[9px] font-bold px-1.5 py-0.5 rounded"></span>
           </div>
           <div id="sd-price" class="text-xl font-bold text-gray-100 mt-1"></div>
+          <div id="sd-fundamentals" class="flex items-center gap-3 mt-1 hidden">
+            <span id="sd-pe" class="text-[10px] font-mono text-gray-400"></span>
+            <span id="sd-mcap" class="text-[10px] font-mono text-gray-400"></span>
+          </div>
           <div id="sd-holdings" class="text-[11px] text-gray-400 font-mono mt-1 hidden"></div>
         </div>
         <button onclick="closeStockDetail()" class="text-gray-500 hover:text-gray-300 transition-colors p-1" aria-label="Close">
@@ -10131,6 +10135,41 @@ async function fetchYahooDailyQuote(symbol){
   throw lastErr||new Error('All Yahoo daily quote sources failed');
 }
 
+// Yahoo quote summary — PE ratio and market cap
+async function fetchStockFundamentals(symbol){
+  if(!PROXY_BASE) return null;
+  // Normalize symbol for Yahoo Finance
+  let yfSym=symbol.trim().toUpperCase();
+  if(yfSym.startsWith('NSE:')) yfSym=yfSym.slice(4)+'.NS';
+  else if(yfSym.startsWith('BSE:')) yfSym=yfSym.slice(4)+'.BO';
+  else if(getSymbolMarket(symbol)==='INDIA'&&!yfSym.endsWith('.NS')&&!yfSym.endsWith('.BO')) yfSym=yfSym+'.NS';
+  try{
+    const res=await fetchT(PROXY_BASE+'/yahoo?symbol='+encodeURIComponent(yfSym)+'&type=quote',10000);
+    if(!res.ok) return null;
+    const json=await res.json();
+    const summary=json&&json.quoteSummary&&json.quoteSummary.result&&json.quoteSummary.result[0];
+    if(!summary) return null;
+    const price=summary.price||{};
+    const detail=summary.summaryDetail||{};
+    const pe=detail.trailingPE&&detail.trailingPE.raw!=null?detail.trailingPE.raw
+            :(price.trailingPE&&price.trailingPE.raw!=null?price.trailingPE.raw:null);
+    const mcapRaw=price.marketCap&&price.marketCap.raw!=null?price.marketCap.raw:null;
+    return {pe, marketCap:mcapRaw};
+  }catch(e){
+    console.warn('[IF] Fundamentals fetch failed for',symbol,e.message);
+    return null;
+  }
+}
+
+function fmtMarketCap(val){
+  if(val==null) return null;
+  if(val>=1e12) return (val/1e12).toFixed(2)+'T';
+  if(val>=1e9) return (val/1e9).toFixed(2)+'B';
+  if(val>=1e6) return (val/1e6).toFixed(1)+'M';
+  if(val>=1e3) return (val/1e3).toFixed(0)+'K';
+  return val.toString();
+}
+
 // Finnhub intraday candles — CORS native, real-time, no proxy needed
 async function fetchFinnhubIntraday(symbol){
   if(!FINNHUB_KEY) throw new Error('No Finnhub key');
@@ -13247,6 +13286,10 @@ function openStockDetail(sym){
     priceEl.innerHTML='<span class="text-gray-500">\u2014</span>';
   }
 
+  // Reset fundamentals
+  const fundEl=document.getElementById('sd-fundamentals');
+  if(fundEl) fundEl.classList.add('hidden');
+
   // Holdings
   const holdEl=document.getElementById('sd-holdings');
   const pf=getPortfolio();
@@ -13304,12 +13347,35 @@ async function _fetchStockDetailData(sym){
   const svg=document.getElementById('sd-refresh-btn')?.querySelector('svg');
   if(svg) svg.classList.add('animate-spin');
 
-  const [newsRes,earnRes]=await Promise.allSettled([
+  const [newsRes,earnRes,fundRes]=await Promise.allSettled([
     fetchCompanyNews(sym,10),
-    fetchEarningsDate(sym)
+    fetchEarningsDate(sym),
+    fetchStockFundamentals(sym)
   ]);
 
   if(_sdCurrentSym!==sym){ if(svg) svg.classList.remove('animate-spin'); return; }
+
+  // Render fundamentals (PE + Market Cap)
+  if(fundRes.status==='fulfilled'&&fundRes.value){
+    const f=fundRes.value;
+    const peEl=document.getElementById('sd-pe');
+    const mcapEl=document.getElementById('sd-mcap');
+    const fundWrap=document.getElementById('sd-fundamentals');
+    let hasData=false;
+    if(peEl){
+      if(f.pe!=null){ peEl.textContent='PE: '+f.pe.toFixed(1); hasData=true; }
+      else peEl.textContent='';
+    }
+    if(mcapEl){
+      if(f.marketCap!=null){
+        const mkt=getSymbolMarket(sym);
+        const cur=mkt==='INDIA'?'\u20B9':'$';
+        mcapEl.textContent='MCap: '+cur+fmtMarketCap(f.marketCap);
+        hasData=true;
+      }else mcapEl.textContent='';
+    }
+    if(fundWrap){ if(hasData) fundWrap.classList.remove('hidden'); else fundWrap.classList.add('hidden'); }
+  }
 
   // Render news
   if(newsRes.status==='fulfilled'&&newsRes.value.length){
