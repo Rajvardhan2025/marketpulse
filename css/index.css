@@ -1,0 +1,188 @@
+*{box-sizing:border-box;margin:0;padding:0}
+html{overflow-x:hidden}
+body{font-family:'Inter',system-ui,sans-serif;background:#0a0f1a;color:#e2e8f0;overflow-x:hidden;max-width:100vw}
+::-webkit-scrollbar{width:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:#334155;border-radius:3px}
+::-webkit-scrollbar-thumb:hover{background:#475569}
+
+/* Sidebar */
+.sidebar-link.active{background:linear-gradient(135deg,#1e3a5f,#172554);color:#60a5fa;font-weight:600;border-left:2px solid #3b82f6}
+.sidebar-link.active .sidebar-icon{color:#3b82f6}
+.sidebar-link:hover:not(.active){background:#1e293b;border-left:2px solid transparent}
+.sidebar-link{border-left:2px solid transparent}
+
+/* Cards — glowing border on hover */
+.metric-card{transition:all 0.25s cubic-bezier(.4,0,.2,1);border:1px solid rgba(51,65,85,0.6);background:linear-gradient(145deg,#1e293b 0%,#0f172a 100%)}
+.metric-card:hover{box-shadow:0 0 20px rgba(59,130,246,0.08),0 8px 25px rgba(0,0,0,0.4);transform:translateY(-2px);border-color:rgba(59,130,246,0.3)}
+
+/* Section panels */
+.panel-card{background:linear-gradient(145deg,#1e293b 0%,#0f172a 100%);border:1px solid rgba(51,65,85,0.6);transition:border-color 0.3s ease}
+.panel-card:hover{border-color:rgba(51,65,85,0.9)}
+
+/* Sub-cards (inside panels like global central banks) */
+.sub-card{background:linear-gradient(145deg,rgba(30,41,59,0.7) 0%,rgba(15,23,42,0.5) 100%);border:1px solid rgba(51,65,85,0.5);border-radius:0.5rem;padding:0.875rem;transition:all 0.25s cubic-bezier(.4,0,.2,1)}
+.sub-card:hover{border-color:rgba(59,130,246,0.25);box-shadow:0 0 12px rgba(59,130,246,0.06),0 4px 12px rgba(0,0,0,0.3)}
+
+/* News items */
+.news-item:hover{background:rgba(30,41,59,0.7)}
+
+/* Journal popup — mobile bottom sheet / desktop anchored */
+@media(max-width:1023px){
+  #journal-popup-card{position:fixed;bottom:0;left:0;right:0;border-radius:1rem 1rem 0 0;max-height:60vh}
+}
+@media(min-width:1024px){
+  #journal-popup-card{position:absolute;border-radius:0.75rem;width:320px;max-height:50vh}
+}
+/* Journal card hover pencil icon */
+.metric-card .journal-pencil,.sub-card .journal-pencil{opacity:0;transition:opacity 0.15s}
+.metric-card:hover .journal-pencil,.sub-card:hover .journal-pencil{opacity:1}
+@media(max-width:1023px){.journal-pencil-news{opacity:0.6!important}tr.signal-row .journal-pencil-news{opacity:0.5!important}}
+/* Journal note badge */
+.journal-badge{font-size:9px;padding:1px 5px;border-radius:9999px;background:rgba(59,130,246,0.15);color:#60a5fa;font-weight:600;font-variant-numeric:tabular-nums}
+/* Journal sentiment colors */
+.j-sent-bullish{background:rgba(16,185,129,0.12);color:#34d399;border-color:rgba(16,185,129,0.3)}
+.j-sent-bearish{background:rgba(239,68,68,0.12);color:#f87171;border-color:rgba(239,68,68,0.3)}
+.j-sent-neutral{background:rgba(156,163,175,0.12);color:#9ca3af;border-color:rgba(156,163,175,0.3)}
+
+/* Tabs */
+.tab-active{color:#2563eb;border-bottom-color:#2563eb;font-weight:600}
+
+/* Ticker */
+.ticker-scroll{animation:ticker-move 55s linear infinite}
+@keyframes ticker-move{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
+
+/* Animations */
+@keyframes pulse-dot{0%,100%{opacity:1}50%{opacity:0.3}}
+.pulse-dot{animation:pulse-dot 1.5s ease-in-out infinite}
+@keyframes spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+@keyframes glow-pulse{0%,100%{box-shadow:0 0 8px rgba(59,130,246,0.15)}50%{box-shadow:0 0 16px rgba(59,130,246,0.3)}}
+
+/* Section headings */
+.sec-heading{position:relative;padding-left:12px}
+.sec-heading::before{content:'';position:absolute;left:0;top:50%;transform:translateY(-50%);width:3px;height:16px;border-radius:2px;background:linear-gradient(180deg,#3b82f6,#8b5cf6)}
+
+/* Grid */
+.grid{min-width:0}
+.grid>*{min-width:0}
+table{table-layout:fixed}
+
+/* Toast notifications */
+.toast-container{position:fixed;bottom:1.5rem;right:1.5rem;z-index:9999;display:flex;flex-direction:column;gap:0.5rem;pointer-events:none}
+.toast{pointer-events:auto;padding:0.75rem 1rem;border-radius:0.75rem;font-size:0.75rem;font-weight:500;border:1px solid;backdrop-filter:blur(12px);animation:toast-in 0.3s ease-out;max-width:320px}
+.toast.toast-success{background:rgba(6,78,59,0.85);border-color:rgba(52,211,153,0.3);color:#6ee7b7}
+.toast.toast-error{background:rgba(127,29,29,0.85);border-color:rgba(248,113,113,0.3);color:#fca5a5}
+.toast.toast-warning{background:rgba(120,53,15,0.85);border-color:rgba(251,191,36,0.3);color:#fde68a}
+.toast-out{animation:toast-out 0.3s ease-in forwards}
+@keyframes toast-in{from{opacity:0;transform:translateY(1rem)}to{opacity:1;transform:translateY(0)}}
+@keyframes toast-out{from{opacity:1;transform:translateY(0)}to{opacity:0;transform:translateY(1rem)}}
+
+/* Shimmer loading placeholders */
+@keyframes shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
+.shimmer-card{background:linear-gradient(90deg,#334155 25%,#475569 50%,#334155 75%);background-size:200% 100%;animation:shimmer 1.5s infinite;border-radius:0.75rem}
+@media(prefers-reduced-motion:reduce){.shimmer-card{animation:none;background:#334155}}
+
+/* Notification dropdown */
+.notif-dropdown{position:absolute;top:calc(100% + 8px);right:0;width:320px;max-height:320px;overflow-y:auto;background:linear-gradient(145deg,#1e293b,#0f172a);border:1px solid rgba(51,65,85,0.6);border-radius:0.75rem;box-shadow:0 8px 25px rgba(0,0,0,0.5);z-index:50;display:none}
+.notif-dropdown.open{display:block}
+@media(max-width:639px){.notif-dropdown{position:fixed;top:auto;bottom:0;left:0;right:0;width:100%;max-height:60vh;border-radius:0.75rem 0.75rem 0 0}}
+
+/* Circle user card */
+.circle-card{transition:opacity 0.2s ease}
+.circle-card.fade-out{opacity:0}
+
+/* Sync indicator */
+@keyframes sync-spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+.sync-spinning svg{animation:sync-spin 1s linear infinite}
+
+/* Subtle noise texture overlay */
+.content-area{background-image:radial-gradient(ellipse at top,rgba(59,130,246,0.03) 0%,transparent 60%)}
+
+/* === Critical Tailwind fallbacks (ensures theme renders even if CDN fails) === */
+.bg-\[\#0c1222\]{background:#0c1222}
+.bg-\[\#0a0e19\]{background:#0a0e19}
+.border-slate-800\/80{border-color:rgba(30,41,59,0.8)}
+.border-slate-800\/60{border-color:rgba(30,41,59,0.6)}
+.border-slate-700{border-color:#334155}
+.border-slate-700\/50{border-color:rgba(51,65,85,0.5)}
+.border-slate-700\/40{border-color:rgba(51,65,85,0.4)}
+.border-slate-600{border-color:#475569}
+.text-gray-100{color:#f3f4f6}
+.text-gray-200{color:#e5e7eb}
+.text-gray-300{color:#d1d5db}
+.text-gray-400{color:#9ca3af}
+.text-gray-500{color:#6b7280}
+.text-blue-400{color:#60a5fa}
+.text-blue-400\/60{color:rgba(96,165,250,0.6)}
+.text-emerald-400{color:#34d399}
+.text-red-400{color:#f87171}
+.text-amber-400{color:#fbbf24}
+.bg-amber-900\/30{background:rgba(120,53,15,0.3)}
+.bg-emerald-900\/30{background:rgba(6,78,59,0.3)}
+.bg-red-900\/30{background:rgba(127,29,29,0.3)}
+.bg-blue-900\/30{background:rgba(30,58,138,0.3)}
+.bg-gray-700{background:#374151}
+.rounded-xl{border-radius:0.75rem}
+.rounded-lg{border-radius:0.5rem}
+.rounded{border-radius:0.25rem}
+.font-mono{font-family:'JetBrains Mono',monospace}
+.font-bold{font-weight:700}
+.font-semibold{font-weight:600}
+.font-medium{font-weight:500}
+.tracking-wide{letter-spacing:0.025em}
+.hidden{display:none}
+.flex{display:flex}
+.grid{display:grid}
+.block{display:block}
+.inline-flex{display:inline-flex}
+.items-center{align-items:center}
+.justify-between{justify-content:space-between}
+.gap-1{gap:0.25rem}
+.gap-1\.5{gap:0.375rem}
+.gap-2{gap:0.5rem}
+.gap-3{gap:0.75rem}
+.gap-4{gap:1rem}
+.p-3{padding:0.75rem}
+.p-4{padding:1rem}
+.p-5{padding:1.25rem}
+.px-3{padding-left:0.75rem;padding-right:0.75rem}
+.px-4{padding-left:1rem;padding-right:1rem}
+.px-5{padding-left:1.25rem;padding-right:1.25rem}
+.py-1{padding-top:0.25rem;padding-bottom:0.25rem}
+.py-1\.5{padding-top:0.375rem;padding-bottom:0.375rem}
+.py-2{padding-top:0.5rem;padding-bottom:0.5rem}
+.py-2\.5{padding-top:0.625rem;padding-bottom:0.625rem}
+.py-3{padding-top:0.75rem;padding-bottom:0.75rem}
+.py-4{padding-top:1rem;padding-bottom:1rem}
+.mb-1{margin-bottom:0.25rem}
+.mb-2{margin-bottom:0.5rem}
+.mb-3{margin-bottom:0.75rem}
+.mb-4{margin-bottom:1rem}
+.mt-1{margin-top:0.25rem}
+.text-xs{font-size:0.75rem;line-height:1rem}
+.text-sm{font-size:0.875rem;line-height:1.25rem}
+.text-lg{font-size:1.125rem;line-height:1.75rem}
+.text-xl{font-size:1.25rem;line-height:1.75rem}
+.text-\[10px\]{font-size:10px}
+.text-\[11px\]{font-size:11px}
+.text-\[12\.5px\]{font-size:12.5px}
+.w-full{width:100%}
+.w-8{width:2rem}
+.h-8{height:2rem}
+.h-4{height:1rem}
+.min-h-screen{min-height:100vh}
+.overflow-hidden{overflow:hidden}
+.overflow-x-auto{overflow-x:auto}
+.relative{position:relative}
+.absolute{position:absolute}
+.fixed{position:fixed}
+.border-b{border-bottom-width:1px;border-bottom-style:solid}
+.border{border-width:1px;border-style:solid}
+.transition-colors{transition:color 0.15s,background-color 0.15s,border-color 0.15s}
+.transition-all{transition:all 0.15s}
+#ticker-search-dropdown{position:absolute;top:100%;left:0;right:0;margin-top:4px;background:#1e293b;border:1px solid #334155;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,0.5);z-index:200;max-height:280px;overflow-y:auto}
+.ticker-result{padding:8px 12px;cursor:pointer;display:flex;align-items:baseline;gap:8px;transition:background 0.1s}
+.ticker-result:hover,.ticker-result.active{background:rgba(139,92,246,0.15)}
+.ticker-mode-btn,.twitter-tab-btn{padding:6px 10px;border-radius:8px;border:1px solid rgba(71,85,105,0.8);background:rgba(15,23,42,0.8);color:#94a3b8;font-size:11px;font-weight:700;letter-spacing:0.04em;transition:all 0.15s;cursor:pointer}
+.ticker-mode-btn.active,.twitter-tab-btn.active{background:rgba(124,58,237,0.18);border-color:rgba(139,92,246,0.7);color:#c4b5fd;box-shadow:inset 0 0 0 1px rgba(139,92,246,0.15)}
+.ticker-result-meta{font-size:9px;color:#64748b;font-family:'JetBrains Mono',monospace;flex-shrink:0;text-transform:uppercase;letter-spacing:0.08em}
