@@ -1,19 +1,19 @@
 // ========== MULTI-PORTFOLIO ==========
 // Structure: { "Default": { symbols:["AAPL","GOOG"], holdings:{ AAPL:{shares,avgPrice}, ... } }, ... }
-function getAllPortfolios(){ return JSON.parse(localStorage.getItem('sigint_portfolios')||'{}'); }
+function getAllPortfolios(){ return AppState.getLocalJSON(AppState.KEYS.PORTFOLIOS,{}); }
 // Firebase state — declared early so syncField() can safely check _currentUser during migration/init
 let _fbDb=null, _fbAuth=null, _currentUser=null, _unsubSnapshot=null, _syncFromCloud=false;
 let _pendingPortfolioSyncJSON=null, _pendingActivePortfolioSync=null;
 
-function saveAllPortfolios(all){ localStorage.setItem('sigint_portfolios',JSON.stringify(all)); if(typeof syncField==='function') syncField('portfolios',all); }
-function getActivePortfolioName(){ return localStorage.getItem('sigint_active_portfolio')||'Default'; }
-function setActivePortfolioName(n){ localStorage.setItem('sigint_active_portfolio',n); if(typeof syncField==='function') syncField('activePortfolio',n); }
+function saveAllPortfolios(all){ AppState.setLocalJSON(AppState.KEYS.PORTFOLIOS,all); if(typeof syncField==='function') syncField('portfolios',all); }
+function getActivePortfolioName(){ return AppState.getLocal(AppState.KEYS.ACTIVE_PORTFOLIO,'Default'); }
+function setActivePortfolioName(n){ AppState.setLocal(AppState.KEYS.ACTIVE_PORTFOLIO,n); if(typeof syncField==='function') syncField('activePortfolio',n); }
 
 // Migrate old data: sigint_watchlist (shared symbols) + sigint_portfolio (single holdings) → per-portfolio
 (function migratePortfolio(){
   const all=getAllPortfolios();
-  const oldWL=localStorage.getItem('sigint_watchlist');
-  const oldPF=localStorage.getItem('sigint_portfolio');
+  const oldWL=AppState.getLocal(AppState.KEYS.LEGACY_WATCHLIST,'');
+  const oldPF=AppState.getLocal(AppState.KEYS.LEGACY_PORTFOLIO,'');
   // Already migrated to new structure — check if any portfolio has .symbols array
   const alreadyMigrated=Object.values(all).some(p=>Array.isArray(p.symbols));
   if(alreadyMigrated&&!oldWL&&!oldPF) return;
@@ -25,8 +25,8 @@ function setActivePortfolioName(n){ localStorage.setItem('sigint_active_portfoli
       all[name]={symbols:[...syms], holdings:oldHoldings||{}};
     }
     saveAllPortfolios(all);
-    if(oldWL) localStorage.removeItem('sigint_watchlist');
-    if(oldPF) localStorage.removeItem('sigint_portfolio');
+    if(oldWL) AppState.removeLocal(AppState.KEYS.LEGACY_WATCHLIST);
+    if(oldPF) AppState.removeLocal(AppState.KEYS.LEGACY_PORTFOLIO);
     return;
   }
   // Fresh migration from old single-portfolio format
@@ -37,8 +37,8 @@ function setActivePortfolioName(n){ localStorage.setItem('sigint_active_portfoli
       all['Default']={symbols:syms, holdings:holdings};
       saveAllPortfolios(all);
     }
-    if(oldWL) localStorage.removeItem('sigint_watchlist');
-    if(oldPF) localStorage.removeItem('sigint_portfolio');
+    if(oldWL) AppState.removeLocal(AppState.KEYS.LEGACY_WATCHLIST);
+    if(oldPF) AppState.removeLocal(AppState.KEYS.LEGACY_PORTFOLIO);
   }
 })();
 
@@ -60,9 +60,9 @@ ensureDefaultPortfolio();
 
 // Symbol → market registry (US or INDIA), persisted in localStorage
 const _symbolMarketMap=(function(){
-  try{ return JSON.parse(localStorage.getItem('sigint_symbol_markets')||'{}'); }catch(e){ return {}; }
+  return AppState.getLocalJSON(AppState.KEYS.SYMBOL_MARKETS,{});
 })();
-function _saveSymbolMarketMap(){ try{ localStorage.setItem('sigint_symbol_markets',JSON.stringify(_symbolMarketMap)); }catch(e){} }
+function _saveSymbolMarketMap(){ try{ AppState.setLocalJSON(AppState.KEYS.SYMBOL_MARKETS,_symbolMarketMap); }catch(e){} }
 function setSymbolMarket(sym,market){ _symbolMarketMap[sym.toUpperCase()]=market; _saveSymbolMarketMap(); }
 function getSymbolMarket(sym){
   const s=sym.toUpperCase();
@@ -156,8 +156,8 @@ function deletePortfolio(name){
   _pendingPortfolioSyncJSON=JSON.stringify(updated);
   _pendingActivePortfolioSync=nextActive;
   persistPendingPortfolioSyncState();
-  localStorage.setItem('sigint_portfolios',JSON.stringify(updated));
-  localStorage.setItem('sigint_active_portfolio',nextActive);
+  AppState.setLocalJSON(AppState.KEYS.PORTFOLIOS,updated);
+  AppState.setLocal(AppState.KEYS.ACTIVE_PORTFOLIO,nextActive);
   if(typeof syncField==='function'){
     syncField('portfolios',updated);
     syncField('activePortfolio',nextActive);
@@ -475,7 +475,7 @@ function onTickerInput(val){
 async function fetchTickerSearch(q){
   if(!FINNHUB_KEY) return;
   try{
-    const res=await fetchT(`https://finnhub.io/api/v1/search?q=${encodeURIComponent(q)}&token=${FINNHUB_KEY}`,5000);
+    const res=await fetchT(DataService.getFinnhubSearchUrl(q),5000);
     if(!res.ok) return;
     const data=await res.json();
     const results=(data.result||[]).filter(r=>r.type==='Common Stock'||r.type==='ETP'||r.type==='').slice(0,8);

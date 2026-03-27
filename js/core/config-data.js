@@ -1,11 +1,11 @@
 // ========== API CONFIG ==========
-let FINNHUB_KEY = localStorage.getItem('sigint_finnhub_key') || '';
+let FINNHUB_KEY = AppState.getFinnhubKey();
 if(!FINNHUB_KEY){ document.getElementById('api-key-banner').style.display='flex'; }
 // CORS proxy — Cloudflare Worker (override via localStorage if needed)
-let PROXY_BASE = localStorage.getItem('sigint_proxy_url') || 'https://indexfusion-proxy.sauravkumarbehera.workers.dev';
+let PROXY_BASE = AppState.getProxyBase();
 function saveProxyUrl(){
   let v=document.getElementById('proxy-url-input').value.trim().replace(/\/+$/,'');
-  if(v){ localStorage.setItem('sigint_proxy_url',v); PROXY_BASE=v;
+  if(v){ AppState.setProxyBase(v); PROXY_BASE=AppState.getProxyBase();
     document.getElementById('proxy-banner').style.display='none';
     if(typeof showToast==='function') showToast('CORS proxy saved — refreshing…','success');
     refreshAll(); }
@@ -13,7 +13,7 @@ function saveProxyUrl(){
 
 function saveFinnhubKey(){
   const v=document.getElementById('finnhub-key-input').value.trim();
-  if(v){ localStorage.setItem('sigint_finnhub_key',v); FINNHUB_KEY=v;
+  if(v){ AppState.setFinnhubKey(v); FINNHUB_KEY=AppState.getFinnhubKey();
     document.getElementById('api-key-banner').style.display='none';
     if(typeof syncField==='function') syncField('settings',{finnhubKey:v});
     refreshAll(); }
@@ -39,7 +39,7 @@ function initSettingsFields(){
 function saveSettingsFinnhubKey(){
   const v=document.getElementById('settings-fh-key').value.trim();
   if(!v){ showToast('Please enter an API key','error'); return; }
-  localStorage.setItem('sigint_finnhub_key',v); FINNHUB_KEY=v;
+  AppState.setFinnhubKey(v); FINNHUB_KEY=AppState.getFinnhubKey();
   document.getElementById('api-key-banner').style.display='none';
   // Also update the banner input if visible
   const bannerInp=document.getElementById('finnhub-key-input');
@@ -52,7 +52,7 @@ function saveSettingsFinnhubKey(){
 function saveSettingsProxyUrl(){
   let v=document.getElementById('settings-proxy-url').value.trim().replace(/\/+$/,'');
   if(!v){ showToast('Please enter a proxy URL','error'); return; }
-  localStorage.setItem('sigint_proxy_url',v); PROXY_BASE=v;
+  AppState.setProxyBase(v); PROXY_BASE=AppState.getProxyBase();
   document.getElementById('proxy-banner').style.display='none';
   // Also update the banner input if visible
   const bannerInp=document.getElementById('proxy-url-input');
@@ -78,19 +78,17 @@ const cardMap = {};
 })();
 
 // ========== FETCH HELPERS ==========
-let isRefreshing = false;
+let isRefreshing = AppState.runtime.isRefreshing;
 
 // Fetch with timeout
 function fetchT(url, ms=8000){
-  const ctrl=new AbortController();
-  const tid=setTimeout(()=>ctrl.abort(),ms);
-  return fetch(url,{signal:ctrl.signal,credentials:'omit'}).finally(()=>clearTimeout(tid));
+  return DataService.fetchWithTimeout(url,ms);
 }
 
 // Finnhub stock/ETF quote (CORS native, free tier)
 async function fetchFH(symbol){
   if(!FINNHUB_KEY) throw new Error('No Finnhub key');
-  const res=await fetchT(`https://finnhub.io/api/v1/quote?symbol=${encodeURIComponent(symbol)}&token=${FINNHUB_KEY}`);
+  const res=await fetchT(DataService.getFinnhubQuoteUrl(symbol));
   if(!res.ok) throw new Error('HTTP '+res.status);
   const d=await res.json();
   if(d.c===0&&d.d===null&&d.dp===null) throw new Error('No data for '+symbol);
@@ -129,9 +127,9 @@ async function fetchYahooQuote(symbol, market){
 
 // Screener.in quote for Indian stocks — fast, reliable daily prices via CORS proxy
 const _screenerIdCache=(function(){
-  try{ return JSON.parse(sessionStorage.getItem('sigint_screener_ids')||'{}'); }catch(e){ return {}; }
+  return AppState.getSessionJSON(AppState.KEYS.SCREENER_IDS,{});
 })();
-function _saveScreenerIdCache(){ try{ sessionStorage.setItem('sigint_screener_ids',JSON.stringify(_screenerIdCache)); }catch(e){} }
+function _saveScreenerIdCache(){ try{ AppState.setSessionJSON(AppState.KEYS.SCREENER_IDS,_screenerIdCache); }catch(e){} }
 // Throttle Screener.in calls — 4s gap between requests
 let _screenerLastCall=0;
 async function _screenerThrottle(){
@@ -210,9 +208,9 @@ async function fetchScreenerQuote(symbol){
 // Finnhub stock quote with fallback: direct US first, then NSE → Screener → Yahoo
 // Exchange cache — remembers which API succeeded for each symbol to skip slow fallbacks
 const _exchangeCache=(function(){
-  try{ return JSON.parse(sessionStorage.getItem('sigint_exchange_cache')||'{}'); }catch(e){ return {}; }
+  return AppState.getSessionJSON(AppState.KEYS.EXCHANGE_CACHE,{});
 })();
-function _saveExchangeCache(){ try{ sessionStorage.setItem('sigint_exchange_cache',JSON.stringify(_exchangeCache)); }catch(e){} }
+function _saveExchangeCache(){ try{ AppState.setSessionJSON(AppState.KEYS.EXCHANGE_CACHE,_exchangeCache); }catch(e){} }
 
 async function fetchFHWithFallback(symbol){
   const normalized=symbol.trim().toUpperCase();
@@ -887,4 +885,3 @@ function updateVolatilityUI(volData){
   badge.className=`text-[10px] font-semibold tracking-wide ${lv.bg} ${lv.text} px-2.5 py-1 rounded-full`;
   badge.textContent=lv.label;
 }
-

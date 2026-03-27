@@ -495,10 +495,21 @@ The `firestore.rules` file covers users, invitations, stock chats, and earnings 
 ```
 marketpulse/
 ├── index.html                 # The entire dashboard (~600 KB)
+├── js/
+│   ├── core/
+│   │   ├── app-state.js       # Centralized app/runtime state + storage keys
+│   │   ├── data-service.js    # Shared network/data helper layer
+│   │   └── config-data.js     # Market/data integration services
+│   └── features/
+│       ├── ui/                # Layout + charts + shell interactions
+│       ├── portfolio/         # Portfolios, watchlist, stock detail
+│       ├── social/            # Circle, stock chat, watchlist social feeds
+│       ├── journal/           # Journal + cloud sync
+│       └── signals/           # Signal matrix and social signals
 ├── firestore.rules            # Firestore security rules
 ├── firebase.json              # Firebase deployment config
 ├── .firebaserc                # Firebase project binding
-├── India-equity-clean.csv     # 6,000+ NSE/BSE stock tickers
+├── data/india-equity.json     # 8,000+ NSE/BSE stock tickers (lazy-loaded JSON)
 └── workers/
     └── cors-proxy/
         ├── src/index.ts       # Cloudflare Worker source

@@ -1,10 +1,10 @@
 // ========== JOURNAL DATA LAYER ==========
 function getJournal(){
-  try{ const raw=localStorage.getItem('sigint_journal'); return raw?JSON.parse(raw):[]; }
+  try{ return AppState.getLocalJSON(AppState.KEYS.JOURNAL,[]); }
   catch(e){ console.warn('[IF-Journal] Corrupted data, resetting:',e.message); return []; }
 }
 function saveJournal(entries){
-  try{ localStorage.setItem('sigint_journal',JSON.stringify(entries)); }
+  try{ AppState.setLocalJSON(AppState.KEYS.JOURNAL,entries); }
   catch(e){ showToast('Journal storage full — delete old entries','warning'); console.warn('[IF-Journal] Save failed:',e.message); return; }
   if(typeof syncField==='function') syncField('journal',entries);
 }
@@ -525,18 +525,18 @@ function renderAll(){
 
 function loadPendingPortfolioSyncState(){
   if(_pendingPortfolioSyncJSON===null){
-    _pendingPortfolioSyncJSON=localStorage.getItem('sigint_pending_portfolio_sync');
+    _pendingPortfolioSyncJSON=AppState.getLocal(AppState.KEYS.PENDING_PORTFOLIO_SYNC,'');
   }
   if(_pendingActivePortfolioSync===null){
-    _pendingActivePortfolioSync=localStorage.getItem('sigint_pending_active_portfolio_sync');
+    _pendingActivePortfolioSync=AppState.getLocal(AppState.KEYS.PENDING_ACTIVE_PORTFOLIO_SYNC,'');
   }
 }
 
 function persistPendingPortfolioSyncState(){
-  if(_pendingPortfolioSyncJSON) localStorage.setItem('sigint_pending_portfolio_sync',_pendingPortfolioSyncJSON);
-  else localStorage.removeItem('sigint_pending_portfolio_sync');
-  if(_pendingActivePortfolioSync) localStorage.setItem('sigint_pending_active_portfolio_sync',_pendingActivePortfolioSync);
-  else localStorage.removeItem('sigint_pending_active_portfolio_sync');
+  if(_pendingPortfolioSyncJSON) AppState.setLocal(AppState.KEYS.PENDING_PORTFOLIO_SYNC,_pendingPortfolioSyncJSON);
+  else AppState.removeLocal(AppState.KEYS.PENDING_PORTFOLIO_SYNC);
+  if(_pendingActivePortfolioSync) AppState.setLocal(AppState.KEYS.PENDING_ACTIVE_PORTFOLIO_SYNC,_pendingActivePortfolioSync);
+  else AppState.removeLocal(AppState.KEYS.PENDING_ACTIVE_PORTFOLIO_SYNC);
 }
 
 const FIREBASE_CONFIG={
@@ -729,7 +729,7 @@ async function loadFromCloud(){
   catch(e){ doc=await ref.get(); } // fallback to cache if offline
   if(!doc.exists){
     // First login — initialize cloud with an empty default portfolio.
-    const key=localStorage.getItem('sigint_finnhub_key')||'';
+    const key=AppState.getFinnhubKey()||'';
     const emptyPortfolios={Default:{symbols:[],holdings:{},cash:0}};
     await ref.set({
       portfolios:emptyPortfolios,
@@ -804,8 +804,8 @@ function mergeLocalAndCloud(cloud){
   // Settings — cloud wins if present
   if(cloud.settings?.finnhubKey){
     const key=cloud.settings.finnhubKey;
-    localStorage.setItem('sigint_finnhub_key',key);
-    FINNHUB_KEY=key;
+    AppState.setFinnhubKey(key);
+    FINNHUB_KEY=AppState.getFinnhubKey();
     document.getElementById('api-key-banner').style.display='none';
   } else if(FINNHUB_KEY){
     // Local has key but cloud doesn't — push to cloud
@@ -817,7 +817,7 @@ function mergeLocalAndCloud(cloud){
     const cloudJ=Array.isArray(cloud.journal)?cloud.journal:[];
     const merged=mergeJournalEntries(localJ,cloudJ);
     _syncFromCloud=true;
-    try{ localStorage.setItem('sigint_journal',JSON.stringify(merged)); }catch(e){}
+    try{ AppState.setLocalJSON(AppState.KEYS.JOURNAL,merged); }catch(e){}
     _syncFromCloud=false;
     // If local had entries but cloud didn't, push to cloud
     if(!cloud.journal&&localJ.length) syncField('journal',merged);
@@ -877,8 +877,8 @@ function startRealtimeSync(){
       setActivePortfolioName(cloud.activePortfolio);
     }
     if(cloud.settings?.finnhubKey&&cloud.settings.finnhubKey!==FINNHUB_KEY){
-      localStorage.setItem('sigint_finnhub_key',cloud.settings.finnhubKey);
-      FINNHUB_KEY=cloud.settings.finnhubKey;
+      AppState.setFinnhubKey(cloud.settings.finnhubKey);
+      FINNHUB_KEY=AppState.getFinnhubKey();
       document.getElementById('api-key-banner').style.display='none';
     }
     // Journal — merge cloud changes
@@ -889,7 +889,7 @@ function startRealtimeSync(){
       const cloudJSON_j=JSON.stringify(cloudJ);
       if(cloudJSON_j!==localJSON_j){
         const merged=mergeJournalEntries(localJ,cloudJ);
-        try{ localStorage.setItem('sigint_journal',JSON.stringify(merged)); }catch(e){}
+        try{ AppState.setLocalJSON(AppState.KEYS.JOURNAL,merged); }catch(e){}
         renderJournalBadges();
         renderJournalPage();
         console.log('[IF] Journal synced from cloud:',merged.length,'entries');
@@ -953,4 +953,3 @@ function playNotifSound(){
     // Audio not available — silent fallback
   }
 }
-

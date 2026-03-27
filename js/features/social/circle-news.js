@@ -690,7 +690,7 @@ async function fetchCompanyNews(sym,limit=3){
   if(!FINNHUB_KEY) return [];
   const to=new Date().toISOString().split('T')[0];
   const from=new Date(Date.now()-7*86400000).toISOString().split('T')[0];
-  const res=await fetchT(`https://finnhub.io/api/v1/company-news?symbol=${encodeURIComponent(sym)}&from=${from}&to=${to}&token=${FINNHUB_KEY}`,10000);
+  const res=await fetchT(DataService.getFinnhubCompanyNewsUrl(sym,from,to),10000);
   if(!res.ok) return [];
   const articles=await res.json();
   return (articles||[]).slice(0,limit).map(a=>({
@@ -713,7 +713,7 @@ async function fetchIndianCompanyNews(sym,limit=3){
   try{
     // Fetch extra to allow filtering out noise
     const fetchCount=limit+4;
-    const res=await fetchT(PROXY_BASE+'/google-news?q='+encodeURIComponent(query)+'&count='+fetchCount,10000);
+    const res=await fetchT(DataService.buildProxyUrl('/google-news?q='+encodeURIComponent(query)+'&count='+fetchCount),10000);
     if(!res.ok) return [];
     const data=await res.json();
     const articles=(data.articles||[]).filter(a=>{
@@ -737,7 +737,7 @@ async function fetchEarningsDate(sym){
   if(!FINNHUB_KEY) return null;
   const from=new Date().toISOString().split('T')[0];
   const to=new Date(Date.now()+90*86400000).toISOString().split('T')[0];
-  const res=await fetchT(`https://finnhub.io/api/v1/calendar/earnings?symbol=${encodeURIComponent(sym)}&from=${from}&to=${to}&token=${FINNHUB_KEY}`,10000);
+  const res=await fetchT(DataService.getFinnhubEarningsUrl(sym,from,to),10000);
   if(!res.ok) return null;
   const data=await res.json();
   const ec=data.earningsCalendar||[];
